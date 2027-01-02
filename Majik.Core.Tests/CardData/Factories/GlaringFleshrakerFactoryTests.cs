@@ -8,6 +8,7 @@ using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 
@@ -98,6 +99,35 @@ public class GlaringFleshrakerFactoryTests
         // cost deferred, same posture as Treasure/Food, see TokenFactory).
         spawn.Abilities.OfType<ManaAbility>().Should().HaveCount(1,
             "the Spawn carries the Add {C} mana ability");
+    }
+
+    [Fact]
+    public async Task AStolenFleshrakerMakesSpawnOnlyForItsControllersColorlessSpell()
+    {
+        using var game = new TestGame();
+        var source = game.Place(game.Alice, GlaringFleshrakerFactory.CardName, ZoneType.Hand);
+        game.MoveOntoBattlefield(game.Bob, source);
+        Assert.Same(game.Bob, source.Controller);
+
+        // CR 109.5, 603.3a: Bob controls the cast trigger and the damage trigger from the Spawn.
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "1");
+        var ownersSpell = game.Place(game.Alice, "Sol Ring", ZoneType.Hand);
+        Assert.True(await game.CastAsync(game.Alice, ownersSpell));
+        await game.ResolveAsync();
+        Assert.DoesNotContain(game.Alice.Zones.Battlefield.GetCards(), card => card.IsToken);
+        Assert.DoesNotContain(game.Bob.Zones.Battlefield.GetCards(), card => card.IsToken);
+
+        game.SetTurn(game.Bob, turn: 2);
+        game.AddMana(game.Bob, "1");
+        var controllersSpell = game.Place(game.Bob, "Sol Ring", ZoneType.Hand);
+        Assert.True(await game.CastAsync(game.Bob, controllersSpell));
+        await game.ResolveAsync();
+        Assert.DoesNotContain(game.Alice.Zones.Battlefield.GetCards(), card => card.IsToken);
+        var spawn = Assert.Single(game.Bob.Zones.Battlefield.GetCards().OfType<Creature>(), card => card.IsToken);
+        Assert.True(spawn.HasSubtype(CardSubtype.Spawn));
+        Assert.Equal(19, game.Alice.LifeTotal);
+        Assert.Equal(20, game.Bob.LifeTotal);
     }
 
     [Fact]

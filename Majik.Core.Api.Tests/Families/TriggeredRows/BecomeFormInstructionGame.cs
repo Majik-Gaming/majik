@@ -59,7 +59,7 @@ internal sealed class BecomeFormInstructionGame : TriggerInstructionGame
         for (var i = 0; i < 4; i++)
             game.Script(you).QueueTargetChoice(request =>
             {
-                if (words.Contains("up to one other target creature", StringComparison.Ordinal))
+                if (words.Contains("up to one other target ", StringComparison.Ordinal))
                     Assert.DoesNotContain(source, request.LegalCandidates);
                 return request.LegalCandidates.Contains(target) ? [target] : [];
             });
@@ -98,8 +98,9 @@ internal sealed class BecomeFormInstructionGame : TriggerInstructionGame
                 };
             }
             var check = InstructionGame.WatchBaseSize(target, words);
-            if (words.Contains("this creature remains on the battlefield", StringComparison.Ordinal)
-                && !source.IsPresentOnBattlefield)
+            if (!source.IsPresentOnBattlefield
+                && (words.Contains("this creature remains on the battlefield", StringComparison.Ordinal)
+                    || words.Contains("~ remains on the battlefield", StringComparison.Ordinal)))
                 return _ => check(0);
             var hadFlying = target.HasEffectiveKeyword("Flying");
             var hadCreature = CurrentCharacteristics.HasType(target, CardType.Creature);

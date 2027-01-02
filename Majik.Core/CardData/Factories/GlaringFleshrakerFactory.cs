@@ -135,13 +135,13 @@ public static class GlaringFleshrakerFactory
         // ----------------------------------------------------------------
         var spawnEffect = Effect.WithContext(
             $"{CardName}: create a 0/1 colorless Eldrazi Spawn (cast a colorless spell)",
-            rc => TokenFactory.CreateEldraziSpawn(owner, ResolvingGame.Zones(rc, zoneService)));
+            rc => TokenFactory.CreateEldraziSpawn(rc.You(abilitySource), ResolvingGame.Zones(rc, zoneService)));
 
         var castTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: new EventTriggerCondition<SpellCastEvent>((e, _) =>
-                ReferenceEquals(e.Spell.Controller, owner)
+            condition: new EventTriggerCondition<SpellCastEvent>((e, ability) =>
+                ReferenceEquals(e.Spell.Controller, Triggers.You(ability, owner))
                 && CardColors.GetColors(e.Spell.Card).Count == 0),
             effects: new IEffect[] { spawnEffect },
             activeZones: new[] { ZoneType.Battlefield });
@@ -161,11 +161,12 @@ public static class GlaringFleshrakerFactory
         // Epicure shape). The self-made Eldrazi Spawn tokens are colorless
         // creatures, so they feed this trigger.
         // ----------------------------------------------------------------
-        var colorlessEntersCondition = Triggers.AfterZoneChange((e, _) =>
+        // CR 603.3a: a stolen Fleshraker watches its new controller's creatures.
+        var colorlessEntersCondition = Triggers.AfterZoneChange((e, ability) =>
             e.ToZone == ZoneType.Battlefield
             && CurrentCharacteristics.HasType(e.Card, CardType.Creature)
             && !ReferenceEquals(e.Card, abilitySource)
-            && ReferenceEquals(e.Card.Controller, owner)
+            && ReferenceEquals(e.Card.Controller, Triggers.You(ability, owner))
             && CardColors.GetColors(e.Card).Count == 0);
 
         var damageEffect = new Effect(

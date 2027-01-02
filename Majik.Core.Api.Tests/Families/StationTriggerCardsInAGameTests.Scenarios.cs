@@ -78,17 +78,21 @@ public sealed partial class StationTriggerCardsInAGameTests
             Assert.Same(artifact, Assert.Single(request.LegalCandidates));
             return [artifact];
         });
-        await game.BeginStepAsync(StepStateType.BeginningOfCombat);
+        var watchedEndStep = false;
+        game.Script(you).QueuePriorityAt(StepStateType.End, _ =>
+        {
+            Assert.False(ship.IsEffectivelyCreature());
+            Assert.False(theirs.IsEffectivelyCreature());
+            Assert.True(artifact.IsEffectivelyCreature());
+            Assert.True(artifact.HasType(CardType.Artifact));
+            Assert.True(artifact.HasEffectiveKeyword("Flying"));
+            Assert.Equal((2, 2), (artifact.GetEffectivePower(), artifact.GetEffectiveToughness()));
+            watchedEndStep = true;
+            return PriorityAction.Pass;
+        });
+        await game.PlayOnAsync(you, turn: 1, lastTurn: 1);
+        Assert.True(watchedEndStep);
         Assert.Single(game.Script(you).TargetRequestsSeen);
-        Assert.False(ship.IsEffectivelyCreature());
-        Assert.False(theirs.IsEffectivelyCreature());
-        Assert.True(artifact.IsEffectivelyCreature());
-        Assert.True(artifact.HasType(CardType.Artifact));
-        Assert.True(artifact.HasEffectiveKeyword("Flying"));
-        Assert.Equal((2, 2), (artifact.GetEffectivePower(), artifact.GetEffectiveToughness()));
-        game.Script(you).QueueTargets([]);
-        await game.RunTurnAsync(you, turn: 1);
-        Assert.Equal(2, game.Script(you).TargetRequestsSeen.Count);
         Assert.False(artifact.IsEffectivelyCreature());
 
         game.SetTurn(you, turn: 2);
@@ -99,7 +103,7 @@ public sealed partial class StationTriggerCardsInAGameTests
         Assert.Equal((4, 4), (ship.GetEffectivePower(), ship.GetEffectiveToughness()));
         game.Script(you).QueueTargets([]);
         await game.BeginStepAsync(StepStateType.BeginningOfCombat);
-        Assert.Equal(3, game.Script(you).TargetRequestsSeen.Count);
+        Assert.Equal(2, game.Script(you).TargetRequestsSeen.Count);
         Assert.False(artifact.IsEffectivelyCreature());
     }
 
