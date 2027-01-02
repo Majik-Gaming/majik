@@ -330,6 +330,16 @@ public abstract partial record EffectDef
         {
         }
 
+        internal bool HasNamedDiscard
+        {
+            get
+            {
+                for (var index = 0; index < Steps.Count; index++)
+                    if (Steps[index] is PlayersDiscard) return true;
+                return false;
+            }
+        }
+
         internal override double OpenHitReward => Steps.Sum(step => step.OpenHitReward);
 
         // "Destroy all artifacts, then ~ deals damage ...": the damage is counted and dealt after the step before it.

@@ -6,7 +6,7 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>The subject and verb of an instruction that names players. Reading a target leaves its
 /// declaration to the caller, once the rest of the instruction has been read (CR 115.1, 603.3d).</summary>
-internal sealed class NamedPlayerWords(string verb, string thirdPerson)
+internal sealed class NamedPlayerWords(string verb, string thirdPerson, bool eachOther = false)
 {
     private const string Player = "target player ";
     private const string Opponent = "target opponent ";
@@ -46,7 +46,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
     private readonly string _conjugated = " " + thirdPerson + " ";
 
     internal ImmutableArray<string> Prefixes =>
-        [_player, _opponent, _eachPlayer, _eachOtherPlayer, _eachOpponent, _eventPlayer, _eventOpponent, _defender, _itsController, _thatCreaturesController,
+        [_player, _opponent, _eachPlayer, .. (eachOther ? new[] { _eachOtherPlayer } : []), _eachOpponent, _eventPlayer, _eventOpponent, _defender, _itsController, _thatCreaturesController,
             _thatPermanentsController, _self];
 
     internal (Drawers Who, TargetSpec? Target, int Offset)? Read(ReadOnlySpan<char> text, int targets)
@@ -58,7 +58,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
         if (text.StartsWith(_optionalOpponent, StringComparison.Ordinal))
             return (new Drawers.Target(targets), TargetSpec.Opponent(), _optionalOpponent.Length);
         if (text.StartsWith(_eachPlayer, StringComparison.Ordinal)) return (new Drawers.Each(DamagedPlayers.Each), null, _eachPlayer.Length);
-        if (text.StartsWith(_eachOtherPlayer, StringComparison.Ordinal))
+        if (eachOther && text.StartsWith(_eachOtherPlayer, StringComparison.Ordinal))
             return (new Drawers.EachOtherPlayer(), null, _eachOtherPlayer.Length);
         if (text.StartsWith(_eachOpponent, StringComparison.Ordinal))
             return (new Drawers.Each(DamagedPlayers.Opponents), null, _eachOpponent.Length);
@@ -91,7 +91,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
         Drawers.Target target when renderer.Target(target.Slot) == TargetSpec.Opponent() => _opponent,
         Drawers.Each { Group: DamagedPlayers.Each } => _eachPlayer,
         Drawers.Each => _eachOpponent,
-        Drawers.EachOtherPlayer => _eachOtherPlayer,
+        Drawers.EachOtherPlayer when eachOther => _eachOtherPlayer,
         Drawers.TriggeringPlayer { Wording: EventPlayerWording.DamageSourceController } => _sourceController,
         Drawers.TriggeringPlayer { Wording: EventPlayerWording.DamageSpellController } => _spellController,
         Drawers.TriggeringPlayer { Wording: EventPlayerWording.ThatOpponent } => _eventOpponent,

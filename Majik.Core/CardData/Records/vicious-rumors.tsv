@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vicious Rumors	hash	fb1434e5b6146fb2	
+Vicious Rumors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Vicious Rumors	1	family:ordered-steps-spell(Vicious Rumors deals 1 damage to each opponent. Each opponent discards a card; then mills a card. You gain 1 life)	Vicious Rumors deals 1 damage to each opponent. Each opponent discards a card, then mills a card. You gain 1 life.

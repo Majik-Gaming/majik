@@ -44,8 +44,7 @@ internal sealed class DiscardWorth() : CastHold(86, 86)
     internal static bool HoldsSpell(SpellDefinition definition, ICard source, GameContext game, IAlternativeCost? alternative = null)
     {
         if (HoldsRevealedHandSpell(definition, source, game)) return true;
-        if (definition.Effect is EffectDef.Instructions joined
-            && joined.Steps.Any(step => step is EffectDef.PlayersDiscard)
+        if (definition.Effect is EffectDef.Instructions { HasNamedDiscard: true } joined
             && SequenceWorth.Supports(joined))
         {
             if (definition.TargetRequests.Count == 0) return SequenceWorth.Of(joined, game, source, null) <= 0;

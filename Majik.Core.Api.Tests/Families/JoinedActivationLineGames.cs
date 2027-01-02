@@ -135,7 +135,13 @@ public sealed class JoinedActivationLineGames
         var permanent = PermanentRiderObservation.Read(Words(line));
         var printed = permanent is null ? Assert.IsType<JoinedInstructionObservation>(JoinedInstructionObservation.Read(Words(line))) : null;
         var foe = InstructionGame.Opponent(game, you);
-        if (printed?.TargetsPlayer == true) game.Place(foe, "Island", ZoneType.Library);
+        if (printed?.Discards == true)
+        {
+            DiscardInstructionGame.FillHands(game);
+            foreach (var player in game.Players)
+                for (var i = 0; i < 7; i++) game.Place(player, "Island", ZoneType.Library);
+        }
+        else if (printed?.TargetsPlayer == true) game.Place(foe, "Island", ZoneType.Library);
         object? target = permanent?.Aims == true
             ? game.Place(permanent.Opposing ? foe : you, permanent.Subject.Contains("enchantment creature", StringComparison.Ordinal)
                 ? "Nyxborn Courser" : "Grizzly Bears")

@@ -11,13 +11,16 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class PlayersDiscardInAGameTests
 {
-    [Fact]
-    public async Task AReplayOfTheSecondPlayersQuestionKeepsTheFirstChoicePrivateUntilTheBatch()
+    [Theory]
+    [InlineData("Delirium Skeins", 0, 12)]
+    [InlineData("Vicious Rumors", 1, 3)]
+    public async Task AReplayOfTheSecondPlayersQuestionKeepsTheFirstChoicePrivateUntilTheBatch(
+        string name, int firstSlot, int expectedDiscards)
     {
         const int seed = 17;
-        static GameFacade Table() => LiveTable.Create(
-            new Seat(Hand: ["Delirium Skeins", "Plains", "Swamp", "Lightning Bolt"], Battlefield: ["Swamp", "Swamp", "Swamp"]),
-            new Seat(Hand: ["Forest", "Forest", "Forest", "Forest"]),
+        GameFacade Table() => LiveTable.Create(
+            new Seat(Hand: [name, "Plains", "Swamp", "Lightning Bolt"], Battlefield: ["Swamp", "Swamp", "Swamp"]),
+            new Seat(Hand: ["Forest", "Forest", "Forest", "Fog"]),
             new Seat(Hand: ["Island", "Island", "Island", "Island"]),
             new Seat(Hand: ["Mountain", "Mountain", "Mountain", "Mountain"])).Facade;
 
@@ -26,8 +29,8 @@ public sealed partial class PlayersDiscardInAGameTests
         var channel = Channel.CreateUnbounded<PromptDto>();
         using var watch = original.SubscribePrompts(prompt => channel.Writer.TryWrite(prompt));
         await original.StartFullGameAsync(firstPlayerSlot: 0, rng: new GameRandom(seed), ct: stop.Token).WaitAsync(stop.Token);
-        var spell = original.Alice.Zones.Hand.CardsView.Single(card => card.Name == "Delirium Skeins");
-        string[] choices = ["Plains", "Swamp", "Lightning Bolt"];
+        var spell = original.Alice.Zones.Hand.CardsView.Single(card => card.Name == name);
+        string[] choices = firstSlot == 0 ? ["Plains", "Swamp", "Lightning Bolt"] : ["Fog"];
         var chosen = 0;
         PromptDto prompt;
         while (true)
@@ -36,10 +39,10 @@ public sealed partial class PlayersDiscardInAGameTests
             GameCommand command;
             if (DiscardChoiceInAGameTests.IsDiscardQuestion(prompt))
             {
-                if (prompt.PlayerId == original.Bob.Id) break;
-                Assert.Equal(original.Alice.Id, prompt.PlayerId);
-                var name = choices[chosen++];
-                var pick = Assert.Single(prompt.Candidates!, card => card.Name == name).InstanceId;
+                if (prompt.PlayerId == original.Seats[firstSlot + 1].Id) break;
+                Assert.Equal(original.Seats[firstSlot].Id, prompt.PlayerId);
+                var pickedName = choices[chosen++];
+                var pick = Assert.Single(prompt.Candidates!, card => card.Name == pickedName).InstanceId;
                 command = new ChoiceCommand(prompt.ChoiceView!.Kind, [pick]);
             }
             else if (prompt.LegalActions?.CastableCardIds.Contains(spell.InstanceId) == true)
@@ -59,11 +62,16 @@ public sealed partial class PlayersDiscardInAGameTests
             game => game.SubscribePrompts(p => replayedPrompts.Writer.TryWrite(p)), stop.Token).WaitAsync(stop.Token);
         prompt = await replayedPrompts.Reader.ReadAsync(stop.Token);
         while (replayedPrompts.Reader.TryRead(out var later)) prompt = later;
-        Assert.Equal(replay.Bob.Id, prompt.PlayerId);
-        var chosenCards = choices.Select(name =>
-            Assert.Single(replay.Alice.Zones.Hand.CardsView, card => card.Name == name).InstanceId).ToArray();
-        var view = replay.GetStateFor(replay.Bob.Id)!.Players.Single(seat => seat.Id == replay.Alice.Id);
-        Assert.DoesNotContain(view.Hand.Cards, card => chosenCards.Contains(card.InstanceId));
+        var chooser = replay.Seats[firstSlot];
+        var next = replay.Seats[firstSlot + 1];
+        Assert.Equal(next.Id, prompt.PlayerId);
+        var chosenCards = choices.Select(pickedName =>
+            Assert.Single(chooser.Zones.Hand.CardsView, card => card.Name == pickedName).InstanceId).ToArray();
+        foreach (var observer in replay.Seats.Where(seat => seat != chooser))
+        {
+            var hand = replay.GetStateFor(observer.Id)!.Players.Single(seat => seat.Id == chooser.Id).Hand;
+            Assert.DoesNotContain(hand.Cards, card => chosenCards.Contains(card.InstanceId));
+        }
         var discarded = new List<DiscardedEvent>();
         replay.EventBus.Subscribe<DiscardedEvent>(discarded.Add);
 
@@ -75,7 +83,7 @@ public sealed partial class PlayersDiscardInAGameTests
             prompt = await replayedPrompts.Reader.ReadAsync(stop.Token);
         }
 
-        Assert.Equal(12, discarded.Count);
+        Assert.Equal(expectedDiscards, discarded.Count);
         Assert.Single(discarded.Select(item => item.Together).Distinct());
         Assert.All(chosenCards, pick => Assert.Contains(discarded, item => item.Card.InstanceId == pick));
     }

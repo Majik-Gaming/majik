@@ -91,6 +91,7 @@ internal static partial class OrderedSteps
         var (text, card) = (phrase.Text, phrase.Card);
         if (text.Contains('(', StringComparison.Ordinal)) return null;
         var hasQuote = text.Contains('"', StringComparison.Ordinal);
+        var sharesPlayerGroups = reader.ReadsEarlierPlayers && text.Contains("discard", StringComparison.OrdinalIgnoreCase);
         List<(int Index, int Length, EffectDef.StepJoin Join)>? cuts = null;
         foreach (var cut in Joiners().EnumerateMatches(text))
         {
@@ -152,7 +153,7 @@ internal static partial class OrderedSteps
                     && !count.Follows(previous)) continue;
                 chosen.Add((start, end));
                 if (end == cuts.Count) found.Add([.. chosen]);
-                else Divide(end + 1, probe, Antecedent(probe, it), subject.After(probe, readsPermanents, reader.ReadsReturnedCreature));
+                else Divide(end + 1, probe, Antecedent(probe, it), subject.After(probe, readsPermanents, reader.ReadsReturnedCreature, sharesPlayerGroups));
                 chosen.RemoveAt(chosen.Count - 1);
             }
         }
@@ -191,7 +192,7 @@ internal static partial class OrderedSteps
             }
             steps.Add(read.Step);
             subjects.Add(subject);
-            earlier = earlier.After(read.Step, readsPermanents, reader.ReadsReturnedCreature);
+            earlier = earlier.After(read.Step, readsPermanents, reader.ReadsReturnedCreature, sharesPlayerGroups);
             named = Antecedent(read.Step, named);
         }
 
@@ -253,7 +254,7 @@ internal static partial class OrderedSteps
     private readonly record struct Subject(bool You, int? Player, int? Permanent, bool Source, bool LegacySource, bool Returned,
         Affected.AttachedHost? Host = null, string? Group = null)
     {
-        public Subject After(EffectDef step, bool readsPermanents, bool readsReturnedCreature)
+        public Subject After(EffectDef step, bool readsPermanents, bool readsReturnedCreature, bool sharesPlayerGroups)
         {
             var player = step.TargetPlayerSlot;
             var carry = readsPermanents ? PreservesPermanent(step) : NamesNoObject(step);
@@ -263,28 +264,18 @@ internal static partial class OrderedSteps
                 ?? (readsPermanents && returned ? step.JoinedTargetSlot : carry ? Permanent : null);
             return new Subject(IsYours(step), player, permanent, change is Affected.ThisObject || carry && Source,
                 step is EffectDef.PutCounters { Who: Affected.ThisObject } || carry && LegacySource, returned,
-                step is EffectDef.RestrictCombat ? change as Affected.AttachedHost : null, GroupLead(step));
+                step is EffectDef.RestrictCombat ? change as Affected.AttachedHost : null, sharesPlayerGroups ? GroupLead(step) : null);
         }
     }
 
-    private static string? GroupLead(EffectDef step)
+    private static string? GroupLead(EffectDef step) => step.JoinedPlayerSubject switch
     {
-        var who = step switch
-        {
-            EffectDef.PlayersDiscard discard => discard.Who,
-            EffectDef.PlayersDraw draw => draw.Who,
-            EffectDef.Mill mill => mill.Who,
-            _ => null,
-        };
-        return who switch
-        {
-            Drawers.Each { Group: DamagedPlayers.Each } => EachPlayer,
-            Drawers.Each { Group: DamagedPlayers.Opponents } => EachOpponent,
-            Drawers.EachOtherPlayer => EachOtherPlayer,
-            _ => step is EffectDef.LoseLife { Who: LifeLosers.EachPlayer } ? EachPlayer
-                : step is EffectDef.LoseLife { Who: LifeLosers.EachOpponent } ? EachOpponent : null,
-        };
-    }
+        Drawers.Each { Group: DamagedPlayers.Each } => EachPlayer,
+        Drawers.Each { Group: DamagedPlayers.Opponents } => EachOpponent,
+        Drawers.EachOtherPlayer => EachOtherPlayer,
+        _ => step is EffectDef.LoseLife { Who: LifeLosers.EachPlayer } ? EachPlayer
+            : step is EffectDef.LoseLife { Who: LifeLosers.EachOpponent } ? EachOpponent : null,
+    };
 
     /// <summary>Whether <paramref name="step"/> names no object, so that a later pronoun means what it meant before it.</summary>
     internal static bool NamesNoObject(EffectDef step) =>

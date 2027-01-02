@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tendrils of Despair	hash	a356da145ada3c3f	
+Tendrils of Despair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Tendrils of Despair	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Tendrils of Despair	2	family:spell-instruction(players-discard;target opponent discards two cards)	Target opponent discards two cards.

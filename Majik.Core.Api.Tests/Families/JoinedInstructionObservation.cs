@@ -15,10 +15,15 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Predicts the events of the printed instructions without inspecting their engine definitions.</summary>
 internal sealed partial class JoinedInstructionObservation
 {
-    [GeneratedRegex(@", then |\. Then |\. |, and | and (?=(?:you |each opponent |target |draw |create |put |gain |lose |discard |scry |surveil |it deals |investigate\b))")]
+    private const string NextClause = @"(?=(?:(?:you|each (?:other )?(?:player|opponent)|that (?:player|opponent)|target (?:player|opponent)) |(?:draw|gain|lose|discard|mill)s? |target |create |put |scry |surveil |it deals |investigate\b))";
+
+    [GeneratedRegex(@", then |\. Then |\. |, and | and " + NextClause)]
     private static partial Regex Joints();
 
-    [GeneratedRegex(@"^(?:(you|each opponent|target player|target opponent) )?(draws?|discards?|gains?|loses?|scry|surveil) (a|two|three|four|five|[0-9]+)(?: cards?| life)?$")]
+    [GeneratedRegex(@", then |\. Then |\. |, and |(?:, | and )" + NextClause)]
+    private static partial Regex DiscardJoints();
+
+    [GeneratedRegex(@"^(?:(you|each (?:other )?player|each opponent|target player|target opponent|that player|that opponent) )?(draws?|discards?|mills?|gains?|loses?|scry|surveil) (a|one|two|three|four|five|seven|[0-9]+|their hand)(?: cards?| life)?(?: at random)?$")]
     private static partial Regex PlayerInstruction();
 
     [GeneratedRegex(@"^.+ deals ([0-9]+) damage to (each opponent|you|target opponent|target player(?: or planeswalker)?|any target)$")]
@@ -44,6 +49,8 @@ internal sealed partial class JoinedInstructionObservation
 
     private readonly Part[] _parts;
     private JoinedInstructionObservation(Part[] parts) => _parts = parts;
+    internal bool Discards => _parts.Any(part => part.Kind == "discard");
+
     internal bool TargetsPlayer => _parts.Any(part => part.Who is "target player" or "target player or planeswalker" or "target opponent" or "any target");
     internal bool TargetsCreature => _parts.Any(part => part.Who.Contains("target creature", StringComparison.Ordinal));
     internal string? GraveyardTarget => _parts.FirstOrDefault(part => part.Kind is "bury-one" or "exile")?.Detail;
@@ -72,9 +79,21 @@ internal sealed partial class JoinedInstructionObservation
 
     internal static JoinedInstructionObservation? Read(string words)
     {
-        var parts = Joints().Split(words.TrimEnd('.')).Select(ReadPart).ToArray();
-        return parts.Length is 2 or 3 && parts.All(part => part is not null)
-            ? new JoinedInstructionObservation(parts.Select(part => part!).ToArray()) : null;
+        var splitter = words.Contains("discard", StringComparison.OrdinalIgnoreCase) ? DiscardJoints() : Joints();
+        var parts = splitter.Split(words.TrimEnd('.')).Select(ReadPart).ToArray();
+        if (parts.Length < 2 || parts.Any(part => part is null)) return null;
+        if (parts.Any(part => part?.Kind == "discard"))
+        {
+            // A compound predicate keeps its subject until the sentence ends.
+            var joints = splitter.Matches(words);
+            for (var i = 1; i < parts.Length; i++)
+                if (joints[i - 1].Value[0] != '.'
+                    && parts[i - 1] is { Kind: "discard" or "mill" or "draw" or "lose" or "gain" } previous
+                    && parts[i] is { Who.Length: 0, Kind: "discard" or "mill" or "draw" or "lose" or "gain" } part)
+                    parts[i] = part with { Who = previous.Who };
+        }
+        else if (parts.Length > 3) return null;
+        return new JoinedInstructionObservation(parts.Select(part => part!).ToArray());
     }
 
     private static Part? ReadPart(string printed)
@@ -84,7 +103,7 @@ internal sealed partial class JoinedInstructionObservation
         if (PlayerInstruction().Match(words) is { Success: true } player)
         {
             var kind = player.Groups[2].Value;
-            if (kind is "draws" or "discards" or "gains" or "loses") kind = kind[..^1];
+            if (kind is "draws" or "discards" or "mills" or "gains" or "loses") kind = kind[..^1];
             return new(kind, Amount(player.Groups[3].Value), player.Groups[1].Value);
         }
         if (HandToTop().Match(words) is { Success: true } back)
@@ -115,23 +134,27 @@ internal sealed partial class JoinedInstructionObservation
 
     private static int Amount(string word) => word switch
     {
-        "a" or "one" => 1, "two" => 2, "three" => 3, "four" => 4, "five" => 5,
+        "a" or "one" => 1, "two" => 2, "three" => 3, "four" => 4, "five" => 5, "seven" => 7, "their hand" => int.MaxValue,
         _ => int.Parse(word, CultureInfo.InvariantCulture),
     };
 
     private IEnumerable<Player> Players(TestGame game, Player you, object? target, string words) => words switch
     {
-        "each opponent" => Opponents(game, you),
-        "target opponent" or "target player" or "target player or planeswalker" or "any target" => target is Player player ? [player] : [],
+        "each opponent" or "each other player" => Opponents(game, you),
+        "each player" => InTurnOrder(game, you),
+        "target opponent" or "target player" or "target player or planeswalker" or "any target" or "that player" or "that opponent" => target is Player player ? [player] : [],
         _ => [you],
     };
 
-    private static IEnumerable<Player> Opponents(TestGame game, Player you)
+    private static IEnumerable<Player> Opponents(TestGame game, Player you) =>
+        InTurnOrder(game, you).Where(seat => seat != you);
+
+    private static IEnumerable<Player> InTurnOrder(TestGame game, Player you)
     {
         var seats = game.Players;
         var active = game.Context(you).ActivePlayer;
         var start = seats.ToList().IndexOf(active);
-        return seats.Skip(start).Concat(seats.Take(start)).Where(seat => seat != you && seat.IsInGame);
+        return seats.Skip(start).Concat(seats.Take(start)).Where(seat => seat.IsInGame);
     }
 
     internal (int Life, int Draws, int Damage) SeatDelta(TestGame game, Player you, Player seat, Player target)
@@ -150,13 +173,13 @@ internal sealed partial class JoinedInstructionObservation
         return (life, draws, damage);
     }
 
-    internal Action Watch(TestGame game, Player you, Permanent source, object? target)
+    internal Action Watch(TestGame game, Player you, ICard source, object? target)
     {
         var check = WatchFirings(game, you, source, target);
         return () => check(1);
     }
 
-    internal Action<int> WatchFirings(TestGame game, Player you, Permanent source, object? target,
+    internal Action<int> WatchFirings(TestGame game, Player you, ICard source, object? target,
         int tokenMultiplier = 1, int counterMultiplier = 1, IReadOnlyList<Permanent>? dealers = null)
     {
         var turns = game.Services.ExtraTurns;
@@ -168,6 +191,7 @@ internal sealed partial class JoinedInstructionObservation
             new TokenFactory.TokenSpec(2, 2, [CardSubtype.Bear]), you, game.Services.Zones) : null;
         var populated = new List<(KeywordActionEvent Event, bool ExiledFirst)>();
         var damageLoss = _parts.Any(part => part.Kind == "damage");
+        var expectMills = _parts.Any(part => part.Kind == "mill");
         // A creature of each seat that lives through the sweep, so each hit is there to see (CR 120.4).
         IReadOnlyList<ICard> swept = _parts.Any(part => part.Kind == "sweep")
             ? game.Players.Select(seat => (ICard)game.Place(seat, "Craw Wurm")).ToArray() : [];
@@ -216,6 +240,8 @@ internal sealed partial class JoinedInstructionObservation
                 tokens.Add((token, entersTapped));
                 if (!Populates || token.Name != populate?.Name) trace.Add(new("token", token.Controller, 1));
             }
+            if (expectMills && move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Graveyard)
+                trace.Add(new("mill", move.Card.Owner, 1));
             if (move.FromZone == ZoneType.Hand && move.ToZone == ZoneType.Library)
                 trace.Add(new("back", move.Card.Owner, 1));
             if ((move.Card == target || (move.Card is Permanent moved && dealers?.Contains(moved) == true))
@@ -230,30 +256,28 @@ internal sealed partial class JoinedInstructionObservation
                 ? [game.Place(owner, "Grizzly Bears", ZoneType.Graveyard)] : target is ICard card && GraveyardTarget is not null ? [card] : [];
 
         // Snapshot the hand after paying the costs, before observing the resolution.
-        var hand = you.Zones.Hand.Count;
+        var hands = game.Players.ToDictionary(seat => seat, seat => seat.Zones.Hand.Count);
         var expected = new List<Trace>();
-        var counterBefore = source.Counters.Count(CounterType.Quest);
+        var counterBefore = (source as Permanent)?.Counters.Count(CounterType.Quest) ?? 0;
         var questAdded = 0;
         foreach (var part in _parts)
         {
             switch (part.Kind)
             {
                 case "draw":
-                    foreach (var seat in Players(game, you, target, part.Who))
-                        for (var i = 0; i < part.Count; i++) expected.Add(new("draw", seat, 1));
-                    if (Players(game, you, target, part.Who).Contains(you)) hand += part.Count;
-                    break;
                 case "discard":
-                    for (var i = 0; i < Math.Min(hand, part.Count); i++) expected.Add(new("discard", you, 1));
-                    hand = Math.Max(0, hand - part.Count);
-                    break;
+                case "mill":
                 case "back":
-                    for (var i = 0; i < Math.Min(hand, part.Count); i++) expected.Add(new("back", you, 1));
-                    hand = Math.Max(0, hand - part.Count);
+                    foreach (var seat in Players(game, you, target, part.Who))
+                    {
+                        var count = part.Kind is "draw" or "mill" ? part.Count : Math.Min(hands[seat], part.Count);
+                        for (var i = 0; i < count; i++) expected.Add(new(part.Kind, seat, 1));
+                        if (part.Kind != "mill") hands[seat] += part.Kind == "draw" ? count : -count;
+                    }
                     break;
                 case "counter":
                     var recipient = part.Who.Contains("target ", StringComparison.Ordinal) ? target as Permanent : source;
-                    if (recipient is { IsPresentOnBattlefield: true })
+                    if (recipient is Permanent { IsPresentOnBattlefield: true })
                     {
                         expected.Add(new("counter", recipient, part.Count * counterMultiplier, part.Detail));
                         if (part.Detail == "quest") questAdded = part.Count * counterMultiplier;

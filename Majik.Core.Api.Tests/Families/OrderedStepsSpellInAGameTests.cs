@@ -298,6 +298,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
+        if (JoinedInstructionObservation.Read(printed) is { Discards: true } discard)
+        {
+            foreach (var seats in new[] { 2, 4 }) await OrderedDiscardSpellGame.Play(name, discard, seats);
+            return;
+        }
         if (SacrificeThen().Match(printed) is { Success: true } sacrifice)
         {
             foreach (var seats in new[] { 2, 4 }) await SacrificesThenDoes(name, sacrifice, seats);

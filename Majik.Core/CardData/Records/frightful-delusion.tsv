@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frightful Delusion	hash	a32163c91ec3c560	
+Frightful Delusion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Frightful Delusion	1	family:target-controller-spell(discards;counter target spell unless its controller pays {1}. That player discards a card)	Counter target spell unless its controller pays {1}. That player discards a card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stupor	hash	34a39a3162df8cd3	
+Stupor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Stupor	1	family:ordered-steps-spell(target opponent discards a card at random; then discards a card)	Target opponent discards a card at random, then discards a card.

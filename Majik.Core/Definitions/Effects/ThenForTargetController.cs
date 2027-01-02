@@ -48,6 +48,7 @@ public abstract partial record EffectDef
         internal override IEnumerable<LinkDef> Links => First.Links.Concat(Rider.Links);
         internal override string? SelfWords => First.SelfWords ?? Rider.SelfWords;
         internal override bool ReadsAnnouncedX => First.ReadsAnnouncedX || Rider.ReadsAnnouncedX;
+        internal override StackTargetOperations StackOperationsAt(int slot) => First.StackOperationsAt(slot);
         internal override bool ReadsCastSpellPower => First.ReadsCastSpellPower || Rider.ReadsCastSpellPower;
         internal override IEnumerable<EffectDef> InnerEffects => [First, Rider];
 

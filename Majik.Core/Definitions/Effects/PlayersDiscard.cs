@@ -31,6 +31,8 @@ public abstract partial record EffectDef
     public sealed record PlayersDiscard(Drawers Who, int Count, ObjectFilter? UnlessKind = null,
         DiscardAmount Amount = DiscardAmount.Fixed, bool AtRandom = false, QuantityDef? Quantity = null) : EffectDef
     {
+        internal override Drawers? JoinedPlayerSubject => Who;
+
         internal override int? TargetPlayerSlot => Who is Drawers.Target target ? target.Slot : null;
 
         internal override EffectDef? AboutTargetPlayer(int slot) => Who is Drawers.Target ? this with { Who = new Drawers.Target(slot) } : null;
@@ -58,7 +60,7 @@ public abstract partial record EffectDef
 
         internal bool IsWholeHand => Amount is DiscardAmount.Hand or DiscardAmount.AllCardsInHand;
         internal override bool ReadsAnnouncedX => Amount == DiscardAmount.AnnouncedX;
-        internal override TriggerOffer EventAmountNeeds => Quantity?.EventAmountOffer ?? default;
+        internal override TriggerOffer EventAmountNeeds => NamedPlayerWords.Needs(Who) | (Quantity?.EventAmountOffer ?? default);
         internal override BotIntent Intent => Who is Drawers.You ? BotIntent.None : BotIntent.Discard;
 
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets)

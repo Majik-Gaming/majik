@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "FillWithFright", "name": "Fill with Fright",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 2}},
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}, "join": "Sentence"}
+      ]},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

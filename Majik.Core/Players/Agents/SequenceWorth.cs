@@ -99,7 +99,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
             return prevention < 0 ? prevention : prevention + UntapWorth.For(game, creature, [], givesUp);
         }
         var projection = new SequenceWorth(game, source, target, givesUp);
-        if (target is Player && joined.Steps.Any(step => step is EffectDef.PlayersDiscard)) projection._otherHands = [];
+        if (target is Player && joined.HasNamedDiscard) projection._otherHands = [];
         var bound = BoundPart(joined);
         if (bound is not null)
         {

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DimirCutpurse", "name": "Dimir Cutpurse",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayersDiscard", "who": "TriggeringPlayer", "count": 1}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "And", "subject": "Named"}
+      ]}
+    }]
+  }]}
+}

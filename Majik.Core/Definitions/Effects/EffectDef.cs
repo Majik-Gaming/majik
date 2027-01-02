@@ -136,6 +136,9 @@ public abstract partial record EffectDef : IDefinitionData
         }
     }
 
+    /// <summary>The players a dependent verb of the same sentence can inherit (CR 608.2c).</summary>
+    internal virtual Drawers? JoinedPlayerSubject => null;
+
     /// <summary>The keyword whose definition supplies this triggered ability (CR 702.1).</summary>
     internal virtual string? TriggerKeyword => null;
 

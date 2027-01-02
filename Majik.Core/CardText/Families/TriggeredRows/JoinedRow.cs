@@ -25,6 +25,7 @@ internal sealed class JoinedRow : TriggerInstructionRow
 
     // A fourth step needs a row with games in a longer join (CR 608.2c).
     internal override bool Matches(EffectDef effect) => effect is EffectDef.Instructions joined
+        && (joined.HasNamedDiscard || !joined.Steps.Any(NeedsDiscardWitness))
         && (IsCounterThenTokens(joined) || IsLifeThenOptionalReturn(joined)
             || OrderedSteps.HasPermanentRider(joined)
                 && joined.Steps.Count is 2 or 3
@@ -33,6 +34,10 @@ internal sealed class JoinedRow : TriggerInstructionRow
             // The one return that joins is the dying permanent's own (CR 603.10a): it takes no target.
             || joined.Steps.All(step => step is not EffectDef.ReturnFromGraveyard { Who: not Affected.DepartedSource }
                 && MayJoinIndependently(step, legacyOnly: joined.Steps.Count > 3)));
+
+    private static bool NeedsDiscardWitness(EffectDef step) => step is
+        EffectDef.PlayersDraw { Who: Drawers.Each }
+        or EffectDef.Mill { Who: Drawers.Target or Drawers.Each { Group: not DamagedPlayers.Each } };
 
     // CR 608.2b–d: one target declaration for the ability and a separate choice for its second step.
     internal static bool IsLifeThenOptionalReturn(EffectDef effect) => effect is EffectDef.Instructions
@@ -122,9 +127,15 @@ internal sealed class JoinedRow : TriggerInstructionRow
 
         if (targets.Count > 1 && !JoinedTargets.Independent(joined, targets)) return false;
         var addressed = 0;
+        var withDiscard = joined.HasNamedDiscard;
         for (var i = 0; i < joined.Steps.Count; i++)
-            if (JoinedInstructionSteps.Trigger.Row(joined.Steps[i]) is { } row
+        {
+            var step = joined.Steps[i];
+            if (!withDiscard && step is EffectDef.PlayersDraw { Who: Drawers.Target { Slot: var slot } }
+                && ((uint)slot >= (uint)targets.Count || targets[slot] != TargetSpec.Opponent())) return false;
+            if (JoinedInstructionSteps.Trigger.Row(step) is { } row
                 && !JoinedTargets.FitsStep(joined, i, row, targets, ref addressed)) return false;
+        }
         return addressed == targets.Count;
     }
 

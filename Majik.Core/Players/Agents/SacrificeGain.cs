@@ -10,6 +10,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Rules;
 using Majik.Core.Spells;
 using Majik.Core.Targeting;
@@ -296,13 +297,33 @@ public static class SacrificeGain
     {
         if (card is Card { Definition: { } printed } casting
             && (printed.AnnouncedFace(casting) ?? printed.Faces[0]).Spell is { Targets: [var target] } typed
-            && typed.Effect.CountedDamage() is not null
-            && ObjectAmountWorth.SacrificeAmount(typed.Effect, fodder) is { } damage && self.Game is { } game)
+            && self.Game is { } game)
         {
             var view = new GameContext(self, players, self, 0, null, game.Services.Stack);
-            var candidates = TargetEvaluator.Candidates(target, view, new TargetChooser(self, card, SourceIsSpell: true))
-                .Where(candidate => !ReferenceEquals(candidate, fodder)).ToArray();
-            return ObjectAmountWorth.Damage(self, card, damage, candidates, out aim);
+            var chooser = new TargetChooser(self, card, SourceIsSpell: true);
+            if (typed.Effect.CountedDamage() is not null
+                && ObjectAmountWorth.SacrificeAmount(typed.Effect, fodder) is { } damage)
+            {
+                var candidates = TargetEvaluator.Candidates(target, view, chooser)
+                    .Where(candidate => !ReferenceEquals(candidate, fodder)).ToArray();
+                return ObjectAmountWorth.Damage(self, card, damage, candidates, out aim);
+            }
+
+            // CR 402.3, 701.9: only the hand size and the power of the creature about to be paid are relevant.
+            if (typed.Effect is EffectDef.PlayersDiscard { Who: Drawers.Target { Slot: 0 }, UnlessKind: null,
+                    Amount: DiscardAmount.Fixed or DiscardAmount.PaidPower } discard)
+            {
+                var count = Math.Max(0, discard.Quantity?.ForecastOnPayment(fodder) ?? discard.Count);
+                var most = 0;
+                aim = null;
+                foreach (var candidate in TargetEvaluator.Candidates(target, view, chooser).OfType<Player>())
+                {
+                    var loss = DiscardWorth.For(self, candidate, count);
+                    if (loss <= most) continue;
+                    (most, aim) = (loss, candidate);
+                }
+                return CreatureSacrificeActivationPolicy.PointsPerCard * most;
+            }
         }
 
         if (TargetEffect.PrintedEffect(card) is EffectDef.WhereX { Amount: QuantityDef.SacrificedPower } bound

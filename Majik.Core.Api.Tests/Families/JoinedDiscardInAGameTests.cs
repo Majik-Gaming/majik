@@ -12,6 +12,29 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class JoinedDiscardInAGameTests
 {
+    [Fact]
+    public async Task MindSludgeCountsSwampsWhenItResolves()
+    {
+        using var game = new TestGame(seed: 17);
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, "Swamp");
+        for (var card = 0; card < 4; card++) game.Place(game.Bob, "Forest", ZoneType.Hand);
+        var discards = game.Record<DiscardedEvent>();
+        var decisions = new DecisionLog();
+        decisions.Attach(game.Game);
+
+        await ScenarioKit.Cast(game, game.Alice, "Mind Sludge", "4B", game.Bob);
+        game.Place(game.Alice, "Swamp");
+        await game.ResolveAsync();
+
+        Assert.Single(decisions.Entries, entry => entry.Decision is ChooseSome<ICard>
+            { Context.Reason: DecisionReason.FromHand, Min: 2, Max: 2 });
+        Assert.Equal(2, discards.Count);
+        Assert.All(discards, discard => Assert.Same(game.Bob, discard.Player));
+        Assert.NotNull(discards[0].Together);
+        Assert.Same(discards[0].Together, discards[1].Together);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -43,6 +66,8 @@ public sealed class JoinedDiscardInAGameTests
         });
 
         await ScenarioKit.Cast(game, game.Alice, name, "2B", target);
+        var spell = Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top);
+        Assert.Same(target, Assert.Single(spell.ChosenTargets));
         await game.ResolveAsync();
 
         Assert.Single(decisions.Entries, entry => entry.Decision is ChooseOne<ICard>
@@ -52,6 +77,7 @@ public sealed class JoinedDiscardInAGameTests
             Assert.Same(target, second.Player);
             Assert.Same(chosen, second.Card);
         });
+        Assert.NotSame(discards[0].Together, discards[1].Together);
         Assert.Single(target.Zones.Hand.CardsView);
     }
 }
