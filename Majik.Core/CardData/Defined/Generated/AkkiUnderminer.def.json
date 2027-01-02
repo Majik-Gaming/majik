@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "AkkiUnderminer", "name": "Akki Underminer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Rogue", "Shaman"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+      "effect": {"$type": "PlayerSacrifices", "who": "TriggeringPlayer", "what": "AnyObject"}
+    }]
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Crude Bent Blade	hash	e4054d0392269c14	
+Crude Bent Blade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Artifact — Equipment
+Crude Bent Blade	1	family:triggered(watched-event;When ~ enters^ target opponent sacrifices a creature of their choice.)	When this Equipment enters, target opponent sacrifices a creature of their choice.
+Crude Bent Blade	2	family:equipped-creature-gets(+2/+1)	Equipped creature gets +2/+1.
+Crude Bent Blade	3	family:equip({2})	Equip {2}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "RunAfoul", "name": "Run Afoul",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Target", "slot": 0},
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "flying"}
+        ]},
+        "afterChoice": true
+      },
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}

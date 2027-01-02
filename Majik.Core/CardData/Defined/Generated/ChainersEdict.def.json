@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ChainersEdict", "name": "Chainer's Edict",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{5}{B}{B}"}]}],
+    "spell": {
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Target", "slot": 0},
+        "what": {"$type": "HasCardType", "type": "Creature"}
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

@@ -507,6 +507,9 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + (effect.Contains(" a card", StringComparison.Ordinal)
                 ? effect.Replace(" a card", " two cards", StringComparison.Ordinal)
                 : Regex.Replace(effect, @"\b(?:two|three|four|five) cards\b", "a card")));
+        else if (partition == "player-sacrifices")
+            // Twice as many (CR 701.21a).
+            yield return With(costs + Regex.Replace(effect, @"sacrifices a (creature|land)\b", "sacrifices two $1s"));
         else if (partition == "players-draw")
         {
             yield return With(costs + (effect.Contains(" a card", StringComparison.Ordinal)

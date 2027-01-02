@@ -93,6 +93,7 @@ internal static partial class TriggeredLineGames
         if (Take(@"\bequipped\b")) ok &= victim.Attachments.Any(a => a.HasSubtype(CardSubtype.Equipment));
         if (Take(@"\bwith shadow\b")) ok &= victim.HasEffectiveKeyword("Shadow");
         if (Take(@"\bwith defender\b")) ok &= victim.HasEffectiveKeyword("Defender");
+        if (Take(@"\bwith deathtouch\b")) ok &= victim.HasEffectiveKeyword("Deathtouch");
         if (Take(@"\battacking\b")) ok &= victim.IsAttacking();
         if (Toughened().Match(subject) is { Success: true } bound)
         {
@@ -145,6 +146,8 @@ internal static partial class TriggeredLineGames
                 victims.AddRange(new[] { "Ornithopter", "Memnite" }.Select(name => (Permanent)game.Place(player, name)));
             if (subject.Contains("with defender", StringComparison.Ordinal))
                 victims.Add((Permanent)game.Place(player, "Wall of Omens"));
+            if (subject.Contains("with deathtouch", StringComparison.Ordinal))
+                victims.Add((Permanent)game.Place(player, "Typhoid Rats"));
             if (subject.Contains("shadow", StringComparison.Ordinal) || subject.Contains("equipped", StringComparison.Ordinal))
             {
                 using var scope = game.Game.EnterScope();
@@ -240,6 +243,11 @@ internal static partial class TriggeredLineGames
                 if (entry is { Decision: YesNo { Offer: not null } question, Answer: bool accepted })
                     payments.Add((question.For, accepted));
             };
+        if (Departing(words.Trigger).Subject.Contains("with deathtouch", StringComparison.Ordinal))
+        {
+            using var scope = game.Game.EnterScope();
+            EffectDef.GrantKeywords.GrantTo(source, "Deathtouch");
+        }
         var victims = Victims(game, words, you);
         if (words.If is not null) TriggeredIfWitness.Arrange(game, you, words, source);
         words.Own?.Arrange(game, you, words, () => source);

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "MODOKEvilIntellect", "name": "M.O.D.O.K., Evil Intellect",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Villain"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+        "effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "Target", "slot": 0},
+          "what": {"$type": "And", "operands": [
+            {"$type": "Not", "a": "IsAToken"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}
+        },
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

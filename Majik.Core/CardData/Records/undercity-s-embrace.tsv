@@ -1,0 +1,4 @@
+card	line	proved by	text
+Undercity's Embrace	hash	7279c99635aef682	
+Undercity's Embrace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Undercity's Embrace	1	family:ordered-steps-spell(target opponent sacrifices a creature of their choice. If you control a creature with power 4 or greater; you gain 4 life)	Target opponent sacrifices a creature of their choice. If you control a creature with power 4 or greater, you gain 4 life.

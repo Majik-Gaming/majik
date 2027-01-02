@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pharika's Libation	hash	c2a005b2100363b8	
+Pharika's Libation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Pharika's Libation	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Target opponent sacrifices a creature of their choice|spell-instruction~Target opponent sacrifices an enchantment of their choice)	Choose one — • Target opponent sacrifices a creature of their choice. • Target opponent sacrifices an enchantment of their choice.

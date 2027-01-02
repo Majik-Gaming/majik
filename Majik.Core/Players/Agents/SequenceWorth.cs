@@ -26,15 +26,23 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         if (UntapShield(joined) is not null) return true;
         if (joined.Steps.Count is < 2 or > 3) return false;
         var bound = BoundPart(joined);
-        var targets = 0;
+        var hasTarget = false;
+        int? targetSlot = null;
         for (var index = 0; index < joined.Steps.Count; index++)
         {
             var step = joined.Steps[index];
             if (ReferenceEquals(step, bound) && Supports(bound!)
                 || ReferenceEquals(joined, bound) && OrderedSteps.ChangedPermanent(step) is Affected.Target or Affected.ThisObject)
                 continue;
-            if (!(Supports(step) || index == 0 && step is { IsVariableTokenBatch: true, HasInstructionValue: true })
-                || Targets(step) && ++targets > 1) return false;
+            if (!Supports(step) && !(index == 0 && step is { IsVariableTokenBatch: true, HasInstructionValue: true }))
+                return false;
+            if (Targets(step))
+            {
+                var slot = JoinedTargets.Slot(step);
+                if (hasTarget && (slot is null || slot != targetSlot)) return false;
+                hasTarget = true;
+                targetSlot = slot;
+            }
             createsPredefinedTokens |= step is EffectDef.CreatePredefinedTokens;
         }
         return true;
@@ -48,7 +56,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
 
     private static bool Targets(EffectDef step) => step is
         EffectDef.PlayersDraw { Who: Drawers.Target } or EffectDef.GainLife { Who: Drawers.Target }
-        or EffectDef.LoseLife { Who: LifeLosers.Target }
+        or EffectDef.LoseLife { Who: LifeLosers.Target } or EffectDef.PlayerSacrifices { Who: Drawers.Target }
         or EffectDef.PutCounters { Who: Affected.Target } or EffectDef.DealDamage { Recipient: Affected.Target }
         or EffectDef.Destroy { Who: Affected.Target } or EffectDef.CreatePredefinedTokens { Creator: not null }
         || JoinedTargetWorth.SupportsStep(step) && JoinedTargets.Slot(step) is not null;
@@ -56,6 +64,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     private static bool Supports(EffectDef step) => step is EffectDef.Draw { Count: QuantityDef.Fixed }
         or EffectDef.PlayersDraw { Who: Drawers.Target, Count: QuantityDef.Fixed }
         or EffectDef.Discard or EffectDef.SkipTurns
+        or EffectDef.PlayerSacrifices { Count: null or QuantityDef.Fixed, Who: Drawers.Each or Drawers.EachOtherPlayer or Drawers.Target }
         or EffectDef.GainLife { Amount: QuantityDef.Fixed, Who: null or Drawers.You or Drawers.Target or Drawers.Each }
         or EffectDef.LoseLife { Amount: QuantityDef.Fixed, Who: not LifeLosers.ThatPlayer }
         or EffectDef.PutCounters { Who: Affected.ThisObject or Affected.Target }
@@ -200,6 +209,15 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         }
         else if (step.Who == LifeLosers.Target && target is Player recipient)
             LoseLife(recipient, loss.Value);
+    }
+
+    internal void Add(EffectDef.PlayerSacrifices step)
+    {
+        if (step.Who is Drawers.Target)
+        {
+            if (target is Player victim) _worth += SacrificeWorth.Of(step, _you, [victim]);
+        }
+        else _worth += SacrificeWorth.Of(step, _you, SacrificeWorth.Named(step, game, _you));
     }
 
     internal void Add(EffectDef.DealDamage step)

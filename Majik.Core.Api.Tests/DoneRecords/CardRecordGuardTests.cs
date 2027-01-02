@@ -367,7 +367,7 @@ public sealed class CardRecordGuardTests(ITestOutputHelper output)
     [Fact]
     public async Task InAPlayersGame_ACardWithNoDefinitionAndNoRecordIsNotCast()
     {
-        const string name = "Cruel Edict";
+        const string name = "Lay Bare the Heart";
         const string mana = "1B";
         CardRecords.CardsWithADefinition().Select(r => r.Name).Should().NotContain(name);
         var refusal = new CardRefusal($"{name} is not proved in a game yet: it has no record of proofs.", CardRecords.NotProvedSummary);

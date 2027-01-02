@@ -6,10 +6,13 @@
       "modes": [
         {
           "text": "Each opponent sacrifices a nontoken artifact of their choice.", "targets": [],
-          "effect": {"$type": "OpponentsSacrifice", "what": {"$type": "And", "operands": [
-            {"$type": "Not", "a": "IsAToken"},
-            {"$type": "HasCardType", "type": "Artifact"}
-          ]}}
+          "effect": {"$type": "PlayerSacrifices",
+            "who": {"$type": "Each", "group": "Opponents"},
+            "what": {"$type": "And", "operands": [
+              {"$type": "Not", "a": "IsAToken"},
+              {"$type": "HasCardType", "type": "Artifact"}
+            ]}
+          }
         },
         {
           "text": "Return target artifact or creature card with mana value 2 or less from your graveyard to the battlefield.",

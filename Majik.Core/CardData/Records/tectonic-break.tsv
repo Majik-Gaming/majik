@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tectonic Break	hash	b4a96acdd81f3967	
+Tectonic Break	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R}{R} Sorcery
+Tectonic Break	1	family:spell-instruction(player-sacrifices;each player sacrifices X lands of their choice)	Each player sacrifices X lands of their choice.

@@ -38,6 +38,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
         {
             // The counted sizes of #6936, each worked from the board above.
             ["Abominable Treefolk"] = ((1, 1), (0, 0), (0, 0)),
+            ["Abomination of Llanowar"] = ((1, 1), (0, 0), (1, 1)),
             ["Altar Golem"] = ((4, 4), (3, 3), (3, 3)),
             ["Ancient Ooze"] = ((8, 8), (8, 8), (8, 8)), // Bears and Engine have mana values two and six.
             ["Plague Rats"] = ((1, 1), (0, 0), (0, 0)),
@@ -143,6 +144,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Lhurgoyf"] = ((2, 3), (2, 3), (3, 4)),
             ["Masumaro, First to Live"] = ((0, 0), (2, 2), (0, 0)),
             ["People of the Woods"] = ((1, 1), (1, 1), (1, 1)),
+            ["Traproot Kami"] = ((0, 1), (0, 1), (0, 1)),
             ["Soulless One"] = ((1, 1), (0, 0), (1, 1)),
             ["Territorial Maro"] = ((10, 10), (10, 10), (10, 10)),
             ["Treefolk Seedlings"] = ((2, 1), (2, 1), (2, 1)),

@@ -7,6 +7,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Zones;
@@ -257,50 +258,25 @@ public class PhyrexianObliteratorFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // Bus-aware sacrifice — CR 701.16. Each forced sacrifice publishes a
-    // PermanentSacrificedEvent carrying the sacrificing player so aristocrat
-    // payoffs (It That Betrays, Mayhem Devil) fire on the Obliterator path.
-    // Pays down thread-bus-into-bare-fx-sacrifice.
-    // -----------------------------------------------------------------------
-
+    // CR 120.4, 701.21a: actual damage fires the generated trigger and each
+    // permanent sacrificed publishes an event crediting the source's controller.
     [Fact]
-    public void PhyrexianObliterator_Takes2Damage_PublishesTwoPermanentSacrificedEvents_WithSourceControllerAsSacrificer()
+    public async Task PhyrexianObliterator_Takes2Damage_PublishesTwoPermanentSacrificedEvents_WithSourceControllerAsSacrificer()
     {
-        var game = new TestGame();
+        using var game = new TestGame();
         var alice = game.Alice;
         var bob = game.Bob;
-        var bus = game.Services.EventBus;
-        var triggers = game.Services.Triggers;
-        var stack = game.Services.Stack;
-
-        var ob = game.Place(alice, "Phyrexian Obliterator");
-
-        // Bob controls exactly the two permanents he must sacrifice: nothing is left to choose.
-        var blaster = game.Place(bob, "Hill Giant");
+        var ob = (Permanent)game.Place(alice, "Phyrexian Obliterator");
+        var blaster = (Permanent)game.Place(bob, "Hill Giant");
         game.Place(bob, "Grizzly Bears");
-
         var sacrificed = game.Record<PermanentSacrificedEvent>();
 
-        bus.Publish(new DamageDealtEvent(
-            sourceCard: blaster,
-            sourcePlayer: null,
-            targetCard: ob,
-            targetPlayer: null,
-            amount: 2,
-            damageType: DamageType.Combat));
+        using (game.Game.EnterScope())
+            DamageFunnel.Deal(ob, 2, blaster, combat: true);
+        await game.ResolveAsync();
 
-        triggers.PutPendingTriggersOnStack(alice);
-        var queued = stack.Pop();
-        queued.Should().NotBeNull();
-        queued!.Resolve();
-
-        // Two permanents sacrificed → two events, each crediting Bob (the
-        // source's controller) as the sacrificing player (CR 701.16a).
-        sacrificed.Should().HaveCount(2,
-            "each of the 2 forced sacrifices routes through the bus-aware Fx.Sacrifice overload");
-        sacrificed.Should().OnlyContain(ev => ev.SacrificingPlayer == bob,
-            "CR 701.16a — the source's controller is the sacrificing player");
-        sacrificed.Should().OnlyContain(ev => ev.WasToken == false,
-            "the sacrificed permanents are not tokens");
+        sacrificed.Should().HaveCount(2);
+        sacrificed.Should().OnlyContain(ev => ev.SacrificingPlayer == bob);
+        sacrificed.Should().OnlyContain(ev => !ev.WasToken);
     }
 }
