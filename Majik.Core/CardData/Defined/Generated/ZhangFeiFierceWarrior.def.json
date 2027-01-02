@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ZhangFeiFierceWarrior", "name": "Zhang Fei, Fierce Warrior",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Warrior"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Vigilance"}, {"$type": "Keyword", "name": "Horsemanship"}]
+  }]}
+}
