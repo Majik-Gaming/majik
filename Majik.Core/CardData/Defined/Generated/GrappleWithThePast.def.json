@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "GrappleWithThePast", "name": "Grapple with the Past",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Mill", "who": "You", "count": 3}},
+      {
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "YourGraveyardCards", "filter": "AnyObject"},
+          "to": "Hand",
+          "handChoice": {
+            "kind": {"$type": "Either",
+              "left": {"$type": "Type", "value": "Creature"},
+              "right": {"$type": "Type", "value": "Land"},
+              "usesAnd": false
+            },
+            "optional": true
+          }
+        },
+        "join": "CommaThen"
+      }
+    ]}}
+  }]}
+}

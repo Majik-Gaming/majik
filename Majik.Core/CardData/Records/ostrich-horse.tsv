@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ostrich-Horse	hash	4fe1a6380fca4324	
+Ostrich-Horse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Bird Horse 3/1
+Ostrich-Horse	1	family:triggered(watched-event;When ~ enters^ mill three cards. You may put a land card from among them into your hand. If you don't^ put a +1/+1 counter on ~.)	When this creature enters, mill three cards. You may put a land card from among them into your hand. If you don't, put a +1/+1 counter on this creature.

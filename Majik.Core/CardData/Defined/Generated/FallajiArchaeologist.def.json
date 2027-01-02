@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "FallajiArchaeologist", "name": "Fallaji Archaeologist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Scout"], "power": 0, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MillThenTake", "count": 3,
+        "what": {"$type": "Both",
+          "left": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+          "right": {"$type": "Except", "filter": {"$type": "Type", "value": "Land"}}
+        },
+        "called": "CardsMilledThisWay",
+        "then": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "when": "IfDeclined"
+      }
+    }]
+  }]}
+}

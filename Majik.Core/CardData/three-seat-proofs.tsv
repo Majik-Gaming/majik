@@ -1393,6 +1393,7 @@ Undergrowth Stadium	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAn
 Underworld Dreams	1	an opponent	ThreeSeatEachOpponentTests.AnOpponentsDraw_DamagesThatOpponent	Whenever an opponent draws a card, this enchantment deals 1 damage to that player.
 Unnerve	1	each opponent	ThreeSeatPlayerDiscardTests.ASpellDiscardsFromTheNamedSeats	Each opponent discards two cards.
 Unruly Catapult	2	each opponent	UntapSourceThreeSeatTests.TheTapAbilityDamagesBothOpponents	{T}: This creature deals 1 damage to each opponent.
+Unseal the Necropolis	1	each player	ThreeSeatEachPlayerTests.UnsealTheNecropolisMillsAllThreeSeatsBeforeOnlyItsControllerReturnsCards	Each player mills three cards. Then you return up to two creature cards from your graveyard to your hand.
 Unsettled Mariner	2	an opponent	ThreeSeatAnOpponentTests.UnsettledMariner_WhenOneOpponentRespondsToTheOther_CountersBothSpells	Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {1}.
 Urborg Mindsucker	1	target opponent	ThreeSeatPlayerDiscardTests.AnActivationDiscardsFromTheNamedSeats	{B}, Sacrifice this creature: Target opponent discards a card at random. Activate only as a sorcery.
 Urza's Guilt	1	each player	JoinedPlayerDiscardThreeSeatTests.DiscardReachesThePrintedSeats	Each player draws two cards, then discards three cards, then loses 4 life.

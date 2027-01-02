@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "PatientNaturalist", "name": "Patient Naturalist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Human", "Scout"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MillThenTake", "count": 3,
+        "what": {"$type": "Type", "value": "Land"},
+        "called": "TheMilledCards", "required": true,
+        "then": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"},
+        "when": "IfImpossible"
+      }
+    }]
+  }]}
+}

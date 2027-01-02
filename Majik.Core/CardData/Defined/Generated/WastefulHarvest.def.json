@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WastefulHarvest", "name": "Wasteful Harvest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "MillThenTake", "count": 5, "what": "PermanentCard",
+      "called": "CardsMilledThisWay"
+    }}
+  }]}
+}

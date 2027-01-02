@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "TomakulScrapsmith", "name": "Tomakul Scrapsmith",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MillThenTake", "count": 3,
+        "what": {"$type": "Type", "value": "Artifact"},
+        "called": "CardsMilledThisWay",
+        "then": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "when": "IfDeclined"
+      }
+    }]
+  }]}
+}

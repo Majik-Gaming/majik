@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SeedOfHope", "name": "Seed of Hope",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "MillThenTake", "count": 2, "what": "PermanentCard",
+      "called": "TheMilledCards",
+      "then": {"$type": "GainLife", "amount": 2}
+    }}
+  }]}
+}
