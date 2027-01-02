@@ -2,11 +2,14 @@ using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Counters;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Services;
+using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -75,6 +78,42 @@ public sealed class BoundTokenCountsInAGameTests
         Assert.True(moves.ToList().IndexOf(sacrifice) < moves.ToList().IndexOf(tokens[0]));
         Assert.NotNull(Assert.Single(tokens.Select(move => move.Simultaneous).Distinct()));
         Batch(game, 4, "Monkey Token", CardSubtype.Monkey, ManaColor.Green, 2, 2);
+    }
+
+    [Theory]
+    [InlineData(2, 0)]
+    [InlineData(4, 2)]
+    public async Task HoardHaulerMakesOneTreasurePerArtifactOfThePlayerItHits(int seats, int artifactCount)
+    {
+        using var game = NewGame(seats);
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        var hauler = (Permanent)game.Place(you, "Hoard Hauler");
+        var pilot = game.Place(you, "Hill Giant");
+        game.Place(you, "Forest", ZoneType.Library);
+        game.Place(you, "Sol Ring");
+        foreach (var bystander in game.Players.Where(player => player != you && player != foe))
+            game.Place(bystander, "Sol Ring");
+        game.Place(foe, "Grizzly Bears");
+        for (var i = 0; i < artifactCount; i++) game.Place(foe, "Memnite");
+
+        var crew = Assert.Single(hauler.EffectiveAbilities.OfType<ActivatedAbility>());
+        game.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ => new PriorityAction.ActivateAbility(crew, []));
+        game.Script(you).QueueChoice(options => [Assert.Single(options, candidate => candidate == pilot)]);
+        game.Script(you).QueueAttackers(new CombatPlan([new(hauler, foe)]));
+        var damage = game.Record<CombatDamageDealtEvent>();
+        await game.RunTurnAsync(you);
+
+        Assert.Equal(5, Assert.Single(damage, hit => hit.SourceCard == hauler).Amount);
+        Assert.Equal(15, foe.LifeTotal);
+        var tokens = game.Players.SelectMany(player => player.Zones.Battlefield.CardsView)
+            .OfType<Permanent>().Where(card => card.IsToken).ToArray();
+        Assert.Equal(artifactCount, tokens.Length);
+        Assert.All(tokens, token =>
+        {
+            Assert.Equal("Treasure Token", token.Name);
+            Assert.Same(you, token.Controller);
+        });
     }
 
     [Theory]

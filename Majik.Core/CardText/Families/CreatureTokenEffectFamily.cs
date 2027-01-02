@@ -551,7 +551,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
                 && CanWriteFate(node) && HasWritableCharacteristics(node);
         if (node is { Count: QuantityDef.SourcePower { PrintedReference: "this creature" },
             Fate: { Action: TokenFateAction.Exile, Timing: TokenFateTiming.NextEndStep, Reference: TokenFateReference.Them } })
-            return node is { Named: null, Legendary: false, EachPlayer: false, OpponentWording: null,
+            return node.Named is null && node is { Legendary: false, EachPlayer: false, OpponentWording: null,
                     Creator: TokenCreator.Implicit, Abilities.Count: 0, BodySize: null, GrantedHaste: null,
                     TappedAndAttacking: false, EntersTapped: false, CannotBlock: false, Attachment: null,
                     CountLabel: null, NumberedKeyword: null }
@@ -613,10 +613,10 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     {
         Count: QuantityDef.Fixed { Value: 1 }, TappedAndAttacking: true, AttackWording: TokenAttackWording.AfterToken,
         CountLabel: null, CountWording: null, EntersTapped: false,
-        EachPlayer: false, CannotBlock: false, Abilities: [], BodySize: null, Fate: null, Named: null,
+        EachPlayer: false, CannotBlock: false, Abilities: [], BodySize: null, Fate: null,
         GrantedHaste: null, Legendary: false, Attachment: null, NumberedKeyword: null,
         OpponentMultiplier: null, OpponentWording: null, Creator: TokenCreator.Implicit,
-    };
+    } && node.Named is null;
 
     internal static bool IsAttackHistoryBatch(EffectDef.CreateCreatureTokens node) => node is
     {
