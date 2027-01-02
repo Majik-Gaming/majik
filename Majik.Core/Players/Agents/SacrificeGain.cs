@@ -138,6 +138,10 @@ public static class SacrificeGain
                 return stolen.Value;
             }
 
+            // A count of permanents leaves out everything the cost takes, not only the source (CR 602.2b, 608.2h).
+            if (SacrificeTokenGain.Counted(definition.Effect, ability, self, payment.InOrder, payment.Each) is { } tokens)
+                return tokens;
+
             if (definition.Effect.HasInstructionValue && self.Game?.Services.Stack is { } liveStack
                 && InstructionWorth.OfActivation(concrete, new GameContext(self, players, self, 0, null, liveStack),
                     permanent => payment.Takes(permanent, 1)) is { } instruction)
@@ -204,9 +208,6 @@ public static class SacrificeGain
                 && put.Counter == CounterType.PlusOnePlusOne
                 && Recipients(put.Who, source, self, fodder) is { } recipients)
                 return CreatureSacrificeActivationPolicy.CounterBonus * put.Count * recipients;
-
-            if (SacrificeTokenGain.Counted(definition.Effect, ability, self, payment.InOrder, payment.Each) is { } tokens)
-                return tokens;
 
             if (DoubleCountersPolicy.SacrificeTarget(definition) is { } doubling)
             {

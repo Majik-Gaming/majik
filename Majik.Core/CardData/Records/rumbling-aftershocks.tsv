@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rumbling Aftershocks	hash	25a78eaf3fdd896f	
+Rumbling Aftershocks	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Enchantment
+Rumbling Aftershocks	1	family:triggered(watched-event;Whenever you cast a kicked spell^ you may have ~ deal damage to any target equal to the number of times that spell was kicked.)	Whenever you cast a kicked spell, you may have this enchantment deal damage to any target equal to the number of times that spell was kicked.

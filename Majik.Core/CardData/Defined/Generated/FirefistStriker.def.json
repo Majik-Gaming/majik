@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "FirefistStriker", "name": "Firefist Striker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DeclaredGroup", "form": "SourceAndOthers", "atLeast": 2,
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "Target", "slot": 0},
+        "restrictions": ["CannotBlock"]
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "word": "Battalion"
+    }]
+  }]}
+}

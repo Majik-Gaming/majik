@@ -1,0 +1,4 @@
+card	line	proved by	text
+Paired Tactician	hash	9816d20a377afadf	
+Paired Tactician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Warrior 3/2
+Paired Tactician	1	family:triggered(watched-event;Whenever ~ and at least one other Warrior attack^ put a +1/+1 counter on ~.)	Whenever this creature and at least one other Warrior attack, put a +1/+1 counter on this creature.

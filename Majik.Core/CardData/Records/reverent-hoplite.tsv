@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reverent Hoplite	hash	3a1b7d59cca21309	
+Reverent Hoplite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Soldier 1/2
+Reverent Hoplite	1	family:triggered(watched-event;When ~ enters^ create a number of 1/1 white Human Soldier creature tokens equal to your devotion to white.)	When this creature enters, create a number of 1/1 white Human Soldier creature tokens equal to your devotion to white.

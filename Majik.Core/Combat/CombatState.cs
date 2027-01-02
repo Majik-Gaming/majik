@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat.Declarations;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -666,6 +667,7 @@ public sealed partial class CombatState
     /// <summary>Build the declaration event payload without changing combat or turn history (CR 508.1m).</summary>
     public static IReadOnlyList<Events.GameEvent> PreviewDeclaration(Player attacker, CombatPlan plan)
     {
+        if (plan.Attackers.Count == 0) return [];
         var game = attacker.Game ?? throw new ArgumentException("A declaration needs a game.", nameof(attacker));
         var combat = new CombatState(game, attacker);
         foreach (var declaration in plan.Attackers)
@@ -673,11 +675,13 @@ public sealed partial class CombatState
                 combat.AddAttack(declaration.Attacker, target, declared: true, preview: true);
         var power = plan.Attackers.Sum(declaration => (long)declaration.Attacker.GetEffectivePower());
         var declared = new AttackersDeclaredEvent(combat, game.HasGoadedAttacker(combat, plan.Attackers), plan.Attackers);
+        var targetCounts = AttackDeclaring.CountDirectAttacks(plan.Attackers);
         var individuals = plan.Attackers.Select(declaration => new CreatureAttacksEvent(declaration.Attacker,
                 declaration.DefendingPlayerOrPlaneswalker)
                 {
                     FirstDeclarationOfTurn = combat.FirstDeclarationOfTurn(declaration.Attacker.Ref),
                     DeclaredCount = plan.Attackers.Count,
+                    DirectDeclaredCount = targetCounts.Against(declaration.DefendingPlayerOrPlaneswalker),
                     DeclaredPowerTotal = power,
                 });
         if (!game.Services.Triggers.WatchesAttackedTargets) return [.. individuals, declared];

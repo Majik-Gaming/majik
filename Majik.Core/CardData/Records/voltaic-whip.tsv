@@ -1,0 +1,5 @@
+card	line	proved by	text
+Voltaic Whip	hash	26c20f3fadfa76ff	
+Voltaic Whip	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Artifact — Equipment
+Voltaic Whip	1	family:static-grant(Equipped creature;+2/+0;;Whenever this creature attacks alone%2C you draw a card and lose 1 life.)	Equipped creature gets +2/+0 and has "Whenever this creature attacks alone, you draw a card and lose 1 life."
+Voltaic Whip	2	family:equip({2})	Equip {2}

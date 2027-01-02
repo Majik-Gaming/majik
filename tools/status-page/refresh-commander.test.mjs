@@ -2,9 +2,11 @@
 //   tools/test-slot.sh --light -- node --test tools/status-page/refresh-commander.test.mjs
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { assemble, changes, format, refresh } from './refresh-commander.mjs';
 import { manifestSetId } from './commander-acceptance.mjs';
 import { priorityNames } from './commander-progress.mjs';
@@ -14,6 +16,23 @@ const head = 'b'.repeat(40);
 const now = Date.parse('2030-01-02T12:00:00Z');
 const hour = 60 * 60 * 1000;
 const remote = 'https://github.com/Majik-Gaming/majik.git';
+
+test('the command line is reached through a folder link, including alternate case on Windows', t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'majik-move-repo-refresh-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const linked = path.join(folder, 'status-page-link');
+  fs.symlinkSync(fileURLToPath(new URL('.', import.meta.url)), linked, 'junction');
+  const script = path.join(linked, 'refresh-commander.mjs');
+  const entries = process.platform === 'win32'
+    ? [script, path.join(linked.toUpperCase(), 'REFRESH-COMMANDER.mjs')] : [script];
+  for (const entry of entries) {
+    const run = spawnSync(process.execPath, [entry, '--invalid'], {
+      encoding: 'utf8', env: { ...process.env, MAJIK_COMMANDER_STATE: path.join(folder, 'state') },
+    });
+    assert.equal(run.status, 2, `entry: ${entry}\n${run.stderr}`);
+    assert.match(run.stdout, /Refused: Unknown, repeated or incomplete option --invalid/);
+  }
+});
 
 /** pwsh calls the stub did not know. */
 const unknown = [];

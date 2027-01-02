@@ -22,6 +22,9 @@ internal sealed partial record InstructionGame
 
     private static bool SetsBaseSize(string words) => PrintedForm().IsMatch(words);
 
+    internal static (int Power, int Toughness)? ReadBaseSize(string words) =>
+        PrintedForm().Match(words) is { Success: true } form ? (Number(form, "p"), Number(form, "t")) : null;
+
     [GeneratedRegex(@"\bbecomes an? (?<form>.*?) with base power and toughness ", RegexOptions.CultureInvariant)]
     private static partial Regex PrintedFormShape();
 
@@ -45,8 +48,7 @@ internal sealed partial record InstructionGame
 
     internal static Action<int> WatchBaseSize(Permanent creature, string words)
     {
-        var match = PrintedForm().Match(words);
-        var expected = (Number(match, "p"), Number(match, "t"));
+        var expected = ReadBaseSize(words) ?? throw new NotSupportedException(words);
         var kept = (creature.GetEffectivePower(), creature.GetEffectiveToughness());
         var (_, types) = ReadFormShape(words);
         // CR 613.1f: what the words give, apart from what the creature had before.

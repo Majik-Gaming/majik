@@ -54,8 +54,20 @@ internal sealed class CoinFlipEffectGame : TriggeredEffectGame
             var source = game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice));
             return CoinFlipsInAGameTests.CounterOnLose(game, source, CoinFace.Heads, sourceLeaves);
         }
-        if (expected.When is TriggerDef.DiesSelf)
-            return PlayDeath(game, played, sourceLeaves, replaced);
+        if (expected.When is TriggerDef.DamageReceivedSelf && SacrificesOnLoss(expected))
+        {
+            var fixture = CardDefinition.Creature("Fixture Source", "", 1, 6);
+            if (played is not null) fixture.WithAbility(played);
+            var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice));
+            return PlaySacrificeOnDamage(game, source, sourceLeaves);
+        }
+        if (DeathDamage(expected) is { } damage)
+        {
+            var fixture = CardDefinition.Creature("Fixture Source", "", 1, 6);
+            if (played is not null) fixture.WithAbility(played);
+            var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice));
+            return PlayDeath(game, source, damage, sourceLeaves, replaced);
+        }
         return null;
     }
 
@@ -102,19 +114,38 @@ internal sealed class CoinFlipEffectGame : TriggeredEffectGame
         }
     }
 
-    private static async Task PlayDeath(TestGame game, TriggeredAbilityDef? played, bool sourceLeaves, bool replaced)
+    internal static bool SacrificesOnLoss(TriggeredAbilityDef frame) => frame.Effect is EffectDef.FlipCoins
+        { Clauses: [{ Outcome: CoinOutcome.Loss, Effect: EffectDef.SacrificeSource }] };
+
+    internal static int? DeathDamage(TriggeredAbilityDef frame) => frame is
+        { When: TriggerDef.DiesSelf, Effect: EffectDef.FlipCoins
+            { Clauses: [{ Outcome: CoinOutcome.Loss, Effect: EffectDef.DealDamage
+                { Recipient: Affected.Each, Players: DamagedPlayers.Each, Amount: QuantityDef.Fixed(var damage) } }] } }
+        ? damage : null;
+
+    internal static async Task PlaySacrificeOnDamage(TestGame game, Permanent source, bool sourceLeaves = false)
     {
-        var you = game.Alice;
+        var you = source.Controller!;
+        QueueLoss(game, you);
+        var flips = game.Record<CoinFlippedEvent>();
+        var other = (Permanent)game.Place(game.Players.First(player => player != you), "Grizzly Bears");
+        DamageFunnel.Deal(source, 1, other, events: game.Services.EventBus);
+        if (sourceLeaves) game.Leave(source, ZoneType.Exile);
+        await game.ResolveAsync();
+
+        Assert.False(Assert.Single(flips).Won);
+        Assert.Equal(sourceLeaves ? ZoneType.Exile : ZoneType.Graveyard, source.Zone);
+        Assert.Equal(ZoneType.Battlefield, other.Zone);
+    }
+
+    internal static async Task PlayDeath(TestGame game, Permanent source, int damage,
+        bool sourceLeaves = false, bool replaced = false)
+    {
+        var you = source.Controller!;
         if (replaced) await ScenarioKit.PutReplacement(game, you, "Rest in Peace");
-        var fixture = CardDefinition.Creature("Fixture Source", "", 1, 6);
-        if (played is not null) fixture.WithAbility(played);
-        var source = (Permanent)game.Place(you, DefinitionBuild.Build(fixture.Build(), you));
         var victims = game.Players.Select(seat => game.Place(seat, "Grizzly Bears")).ToArray();
         var life = game.Players.Select(seat => seat.LifeTotal).ToArray();
-        const int seed = 705;
-        using (game.Game.EnterScope()) GameRandomRegistry.Set(you, new GameRandom(seed));
-        var lostCall = new GameRandom(seed).FlipCoin() ? CoinFace.Tails : CoinFace.Heads;
-        game.Script(you).QueueMode((int)lostCall);
+        QueueLoss(game, you);
         var flips = game.Record<CoinFlippedEvent>();
 
         DiesDrawProof.Kill(game, source);
@@ -126,10 +157,19 @@ internal sealed class CoinFlipEffectGame : TriggeredEffectGame
         }
         await game.ResolveAsync();
 
-        if (replaced) Assert.Empty(flips);
-        else Assert.False(Assert.Single(flips).Won);
-        Assert.Equal(life.Select(total => total - (replaced ? 0 : 4)), game.Players.Select(seat => seat.LifeTotal));
-        Assert.All(victims, victim => Assert.Equal(replaced ? ZoneType.Battlefield : ZoneType.Graveyard, victim.Zone));
+        var fired = !replaced;
+        if (fired) Assert.False(Assert.Single(flips).Won);
+        else Assert.Empty(flips);
+        Assert.Equal(life.Select(total => total - (fired ? damage : 0)), game.Players.Select(seat => seat.LifeTotal));
+        Assert.All(victims, victim => Assert.Equal(fired && damage >= 2 ? ZoneType.Graveyard : ZoneType.Battlefield, victim.Zone));
+    }
+
+    private static void QueueLoss(TestGame game, Player flipper)
+    {
+        const int seed = 705;
+        using (game.Game.EnterScope()) GameRandomRegistry.Set(flipper, new GameRandom(seed));
+        var call = new GameRandom(seed).FlipCoin() ? CoinFace.Tails : CoinFace.Heads;
+        game.Script(flipper).QueueMode((int)call);
     }
 
     internal override TriggeredWords? Read(string trigger, string effect)

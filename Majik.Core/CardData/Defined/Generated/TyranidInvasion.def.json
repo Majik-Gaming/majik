@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TyranidInvasion", "name": "Tyranid Invasion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": "Opponents", "power": 3, "toughness": 3,
+      "colors": ["Green"], "subtypes": ["Tyranid", "Warrior"], "keywords": ["Trample"],
+      "countWording": "EqualTo"
+    }}
+  }]}
+}

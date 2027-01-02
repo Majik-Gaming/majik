@@ -1,5 +1,6 @@
 using System.Globalization;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardText.Families.SpellInstructionRows;
@@ -28,15 +29,23 @@ internal sealed class VariableTokenBatchSpellGame : BoardSpellGame
         "create X tapped Treasure tokens",
     ];
 
-    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
+    private protected override string FixtureMana(string words) =>
+        TokenBatchWords.Read(words) is { ColorsPaid: true } ? "WUB" : base.FixtureMana(words);
+
+    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words) =>
+        Arrange(game, casters, words, FixtureMana(words).Count(pip => "WUBRG".Contains(pip)));
+
+    private protected override Board ArrangePrinted(TestGame game, IReadOnlyList<Player> casters, Player foe,
+        CardEntity card, string words) =>
+        Arrange(game, casters, words, "WUBRG".Count(pip => (card.ManaCost ?? "").Contains(pip)));
+
+    private static Board Arrange(TestGame game, IReadOnlyList<Player> casters, string words, int colors)
     {
-        var where = words.IndexOf(", where X is ", StringComparison.Ordinal);
-        var counted = where < 0 ? null
-            : CountedWords.Of("draw cards equal to " + words[(where + ", where X is ".Length)..]);
-        if (where >= 0 && counted is null) throw new ArgumentException("The game needs a board for " + words);
+        var batch = TokenBatchWords.Read(words) ?? throw new ArgumentException("The game needs a board for " + words);
+        var counted = batch.Count;
         counted?.Arrange(game);
 
-        var body = words["create X ".Length..(where < 0 ? words.Length : where)];
+        var body = batch.Body;
         var tapped = body.StartsWith("tapped ", StringComparison.Ordinal);
         if (tapped) body = body["tapped ".Length..];
         var after = body.IndexOf(". Exile ", StringComparison.Ordinal);
@@ -47,17 +56,22 @@ internal sealed class VariableTokenBatchSpellGame : BoardSpellGame
         var quoted = creature ? QuotedTokenEvidence.Read("create three " + replacement) : null;
         var printed = creature && quoted is null ? PrintedCohort.Read("Create three " + replacement + ".") : null;
         var before = Tokens(game).ToHashSet();
-        var countsNewCreatures = words.EndsWith("the number of creatures on the battlefield", StringComparison.Ordinal);
         var expected = new List<(Player Caster, int Count)>();
-        var total = 0;
-        foreach (var caster in casters.Reverse())
+        for (var i = casters.Count - 1; i >= 0; i--)
         {
-            var count = (counted?.Count(game, caster) ?? X) + (countsNewCreatures && creature ? total : 0);
+            var caster = casters[i];
+            // Converge counts only the colors actually spent. Copies never pay (CR 601.2h, 707.10).
+            var amount = counted?.Count(game, caster) ?? X;
+            // CR 608.2n, 707.10: the instant that makes the copy is in the copier's graveyard before the copy resolves.
+            if (counted?.CountsAnyCardInAGraveyard == true && caster != casters[0]) amount++;
+            var count = batch.ColorsPaid ? (i == 0 ? colors : 0) : amount * batch.Each;
+            if (counted?.CountsMatchingNewCreatures == true && creature
+                && words.EndsWith("on the battlefield", StringComparison.Ordinal))
+                count += expected.Sum(earlier => earlier.Count) * batch.Each;
             expected.Add((caster, count));
-            total += count;
         }
         var seen = 0;
-        return new(() => seen.ToString(CultureInfo.InvariantCulture), total.ToString(CultureInfo.InvariantCulture))
+        return new(() => seen.ToString(CultureInfo.InvariantCulture), expected.Sum(batch => batch.Count).ToString(CultureInfo.InvariantCulture))
         {
             Then = async () =>
             {

@@ -1,0 +1,27 @@
+# These cards trigger when creatures attack alone or as part of a group.
+Bomber Corps
+Boros Elite
+Boros Mastiff
+Daring Skyjek
+Firefist Striker
+Firemane Avenger
+General Thunderbolt Ross
+Haazda Marshal
+Horn of the Mark
+Idolized
+Ironsoul Enforcer
+Landroval, Horizon Witness
+Lunk Errant
+Makeshift Battalion
+Merry, Esquire of Rohan
+Nav Squad Commandos
+Nefarox, Overlord of Grixis
+Ordruun Veteran
+Paired Tactician
+Reckless Ogre
+Rogue Kavu
+Sokka, Lateral Strategist
+Tajic, Blade of the Legion
+Voltaic Whip
+Warmind Infantry
+Wojek Halberdiers

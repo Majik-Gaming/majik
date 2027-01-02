@@ -53,6 +53,7 @@ internal static class AmountForecast
                     .Where(card => !ReferenceEquals(card, spell) && CurrentCharacteristics.HasType(card, Cards.Types.CardType.Creature)))
                 is [var first, ..] ? Math.Max(0, Costs.PaidObjectView.PowerOf((Card)first)) : 0;
         if (amount is QuantityDef.InView { Expression: Quantity.Constant number }) return number.Value;
+        if (amount is QuantityDef.InView life && life.Expression == Quantity.YourLife) return you.LifeTotal;
         if (amount is QuantityDef.InView { Expression: Quantity.Sum sum } both)
             return For(both with { Expression = sum.A }, you, spell, source, sacrificesSource)
                 + For(both with { Expression = sum.B }, you, spell, source, sacrificesSource);
@@ -60,24 +61,14 @@ internal static class AmountForecast
             return amount.CanReadForPlayer && !sacrificesSource ? amount.For(you) : null;
 
         var expression = view.Expression;
-        var selector = expression switch
-        {
-            Quantity.CountOf count => count.Selector,
-            Quantity.GreatestPowerOf greatest => greatest.Selector,
-            Quantity.GreatestManaValueOf greatest => greatest.Selector,
-            Quantity.BasicLandTypesOf types => types.Selector,
-            Quantity.CardTypesOf types => types.Selector,
-            Quantity.ManaValuesOf values => values.Selector,
-            Quantity.DistinctOf distinct => distinct.Selector,
-            _ => null,
-        };
-        if (selector is not ZoneSelector zone
+        if (SelectorOf(expression) is not ZoneSelector zone
             || zone is not ZoneSelector { Zone: ZoneType.Battlefield or ZoneType.Graveyard }
                 && zone is not ZoneSelector { Zone: ZoneType.Hand, Filter: ObjectFilter.OwnedByTheController }
             || source is null && !view.CanReadForPlayer) return null;
         var scope = new LiveScope(source, you, you.Game?.Services.Effects)
         {
-            ProposedSpell = spell,
+            // CR 601.2a: only a card on its way to the stack has left its zone. A source in play counts itself.
+            ProposedSpell = spell is Permanent { IsPresentOnBattlefield: true } ? null : spell,
             CountingSpell = spell is not null && view.CountsNamedGraveyardCards ? CardNames.Current(spell) : default,
         };
         var remove = 0;
@@ -94,4 +85,31 @@ internal static class AmountForecast
         }
         return LiveDefinition.Evaluate(expression, scope) - remove;
     }
+
+    private static Selector? SelectorOf(Quantity expression) => expression switch
+    {
+        Quantity.CountOf count => count.Selector,
+        Quantity.GreatestPowerOf greatest => greatest.Selector,
+        Quantity.GreatestManaValueOf greatest => greatest.Selector,
+        Quantity.BasicLandTypesOf types => types.Selector,
+        Quantity.CardTypesOf types => types.Selector,
+        Quantity.ManaValuesOf values => values.Selector,
+        Quantity.DistinctOf distinct => distinct.Selector,
+        _ => null,
+    };
+
+    /// <summary>What an instruction of <paramref name="source"/> counts for its tokens after its costs (CR 608.2h).</summary>
+    internal static int? ForTokenBatch(QuantityDef count, Player you, ICard? source, Func<Permanent, bool>? givesUp)
+    {
+        var permanent = source as Permanent;
+        if (givesUp is not null && permanent is null) return null;
+        // A source that is given up can only add to a graveyard, so the cards already there are the least it finds.
+        var leaves = permanent is not null && givesUp?.Invoke(permanent) == true
+            && !((count is QuantityDef.Scaled scaled ? scaled.Inner : count) is QuantityDef.InView view
+                && SelectorOf(view.Expression) is ZoneSelector { Zone: ZoneType.Graveyard });
+        return For(count, you, source as Card, permanent, leaves);
+    }
+
+    internal static bool TokenBatchMightMakeTokens(QuantityDef count, Game.SpellEmptinessProbe probe) =>
+        For(count, probe.Caster, probe.Spell) is null or > 0;
 }

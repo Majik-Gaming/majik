@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Keywords;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -37,6 +38,35 @@ internal sealed record AttackProposal(AttackRequest Request)
 /// then <see cref="Commit"/>.</summary>
 internal static class AttackDeclaring
 {
+    // Count only direct attacks on players, once for the paid plan (CR 508.1m, 508.3a–e).
+    internal static DirectPlayerTally CountDirectAttacks(IReadOnlyList<AttackerDeclaration> attacks)
+    {
+        Player? first = null;
+        var firstCount = 0;
+        Dictionary<Player, int>? others = null;
+        for (var i = 0; i < attacks.Count; i++)
+        {
+            if (attacks[i].DefendingPlayerOrPlaneswalker is not Player player) continue;
+            first ??= player;
+            if (first == player) firstCount++;
+            else
+            {
+                others ??= new(ReferenceEqualityComparer.Instance);
+                others[player] = others.GetValueOrDefault(player) + 1;
+            }
+        }
+        return new(first, firstCount, others);
+    }
+
+    internal readonly struct DirectPlayerTally(Player? first, int firstCount, Dictionary<Player, int>? others)
+    {
+        internal int Against(object defender)
+        {
+            if (defender is not Player player) return 0;
+            return first == player ? firstCount : others?.GetValueOrDefault(player) ?? 0;
+        }
+    }
+
     public static IReadOnlyList<IDeclarationStage<AttackProposal>> Stages { get; } =
     [
         new Choose(),     // 508.1a-b
@@ -91,12 +121,14 @@ internal static class AttackDeclaring
 
         // Capture the declaration before publishing any of its individual attack events (CR 508.1m).
         var hasGoadedAttacker = attacking.Count > 0 && combat.Game.HasGoadedAttacker(combat, attacking);
+        var targetCounts = CountDirectAttacks(attacking);
 
         // CR 508.1m — every attack is in place before matching any attack trigger.
         foreach (var attack in attacking)
             context.Events.Publish(new CreatureAttacksEvent(attack.Attacker, attack.DefendingPlayerOrPlaneswalker)
             {
                 DeclaredCount = attacking.Count,
+                DirectDeclaredCount = targetCounts.Against(attack.DefendingPlayerOrPlaneswalker),
                 DeclaredPowerTotal = power,
             });
         // CR 508.1m, 508.3 — the declaration as a whole, once: "whenever you

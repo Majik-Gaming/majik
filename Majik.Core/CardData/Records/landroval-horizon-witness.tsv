@@ -1,0 +1,5 @@
+card	line	proved by	text
+Landroval, Horizon Witness	hash	71ea30d090e51b32	
+Landroval, Horizon Witness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Legendary Creature — Bird Noble 3/4
+Landroval, Horizon Witness	1	family:combat-keyword(flying)	Flying
+Landroval, Horizon Witness	2	family:triggered(watched-event;Whenever two or more creatures you control attack a player^ target attacking creature without flying gains flying until end of turn.)	Whenever two or more creatures you control attack a player, target attacking creature without flying gains flying until end of turn.

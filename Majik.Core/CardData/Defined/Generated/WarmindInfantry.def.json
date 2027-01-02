@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "WarmindInfantry", "name": "Warmind Infantry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Soldier"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DeclaredGroup", "form": "SourceAndOthers", "atLeast": 2,
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      },
+      "word": "Battalion"
+    }]
+  }]}
+}

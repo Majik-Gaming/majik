@@ -1,0 +1,4 @@
+card	line	proved by	text
+Howl of the Night Pack	hash	0e2770509047e538	
+Howl of the Night Pack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G} Sorcery
+Howl of the Night Pack	1	family:spell-instruction(variable-token-batch;create a 2/2 green Wolf creature token for each Forest you control)	Create a 2/2 green Wolf creature token for each Forest you control.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spider Spawning	hash	ef520bab1e03cdab	
+Spider Spawning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Sorcery
+Spider Spawning	1	family:spell-instruction(variable-token-batch;create a 1/2 green Spider creature token with reach for each creature card in your graveyard)	Create a 1/2 green Spider creature token with reach for each creature card in your graveyard.
+Spider Spawning	2	family:flashback-keyword({6}{B})	Flashback {6}{B}

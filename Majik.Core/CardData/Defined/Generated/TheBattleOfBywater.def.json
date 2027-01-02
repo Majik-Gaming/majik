@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "TheBattleOfBywater", "name": "The Battle of Bywater",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+        "$type": "And",
+        "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "PowerCompared", "value": 3, "atLeast": true}
+        ]
+      }}}}},
+      {
+        "effect": {"$type": "CreatePredefinedTokens",
+          "count": {"$type": "Scaled",
+            "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+              "$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByYou"
+              ]}
+            }}},
+            "multiplier": 1
+          },
+          "token": "Food", "countWording": "ForEachAfter"
+        },
+        "join": "SentenceThen"
+      }
+    ]}}
+  }]}
+}

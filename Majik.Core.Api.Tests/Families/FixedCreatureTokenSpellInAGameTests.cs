@@ -294,14 +294,14 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
     internal sealed partial record PrintedCohort(int Count, int Power, int Toughness, ManaColor[] Colors, CardSubtype[] Subtypes,
         CardType? Extra, string[] Keywords)
     {
-        [GeneratedRegex(@"^Create (a|two|three|four) (\d+)/(\d+) (colorless|(?:\w+ and )?\w+) ((?:[A-Z]\w+ )+)(artifact |enchantment |land )?creature tokens?(?: with ([a-z][a-z, ]*))?\.$")]
+        [GeneratedRegex(@"^Create (a|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (\d+)/(\d+) (colorless|(?:\w+ and )?\w+) ((?:[A-Z]\w+ )+)(artifact |enchantment |land )?creature tokens?(?: with ([a-z][a-z, ]*))?\.$")]
         private static partial Regex Sentence();
 
         internal static PrintedCohort Read(string text)
         {
             var match = Sentence().Match(text);
             match.Success.Should().BeTrue(text);
-            return new(match.Groups[1].Value switch { "two" => 2, "three" => 3, "four" => 4, _ => 1 },
+            return new(match.Groups[1].Value == "a" ? 1 : Array.IndexOf(KeywordActionLineFamily.Words, match.Groups[1].Value),
                 int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture),
                 int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture),
                 match.Groups[4].Value == "colorless" ? []

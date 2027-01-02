@@ -1,0 +1,4 @@
+card	line	proved by	text
+Firefist Striker	hash	a9d217593788e24b	
+Firefist Striker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Soldier 2/1
+Firefist Striker	1	family:triggered(watched-event;Battalion — Whenever ~ and at least two other creatures attack^ target creature can't block this turn.)	Battalion — Whenever this creature and at least two other creatures attack, target creature can't block this turn.

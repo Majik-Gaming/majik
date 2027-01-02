@@ -21,6 +21,13 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
                 .Select(candidate => (Candidate: candidate, Worth: spread.InstructionTargetValue(game, candidate) ?? 0))
                 .OrderByDescending(pick => pick.Worth).Take(request.MaxTargets)
                 .Where((pick, position) => position < request.MinTargets || pick.Worth > 0).Select(pick => pick.Candidate)];
+        if (request is { MinTargets: 0, MaxTargets: > 1, LegalCandidates: [Permanent, ..] }
+            && TargetEffect.PlayerInstruction(game, request).Effect is { } printedTap
+            && SequenceWorth.TapParagraph(printedTap, out var tap, out _))
+            return [.. request.LegalCandidates.OfType<Permanent>()
+                .Select(candidate => (Candidate: candidate, Worth: SequenceWorth.TapValue(tap, game, candidate)))
+                .Where(pick => pick.Worth > 0).OrderByDescending(pick => pick.Worth).Take(request.MaxTargets)
+                .Select(pick => pick.Candidate)];
         // A spell's request doesn't carry its effect, so a changed color is read from the card being cast.
         if (request.LegalCandidates.Count > 0
             && TargetEffect.PlayerInstruction(game, request).Effect is EffectDef.ChangeColors recolor)

@@ -75,6 +75,8 @@ public sealed class CombatForecastInstructionGuardTests
 
     // WatchedAttackValue counts lost life and damage itself.
     private static bool Answers(EffectDef effect) => effect is EffectDef.LoseLife or EffectDef.DealDamage
-        || effect.GetType().GetMethod(nameof(EffectDef.AttackInstructionValue), BindingFlags.Instance | BindingFlags.NonPublic,
-            [typeof(AttackInstructionWorth).MakeByRefType()])!.DeclaringType != typeof(EffectDef);
+        || Overrides(effect, nameof(EffectDef.AttackInstructionValue)) || Overrides(effect, nameof(EffectDef.AttackInstructionUntaps));
+
+    private static bool Overrides(EffectDef effect, string method) =>
+        effect.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.DeclaringType != typeof(EffectDef);
 }

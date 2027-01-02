@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "LandrovalHorizonWitness", "name": "Landroval, Horizon Witness",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Bird", "Noble"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DeclaredGroup", "form": "YourCreaturesAttackPlayer",
+          "with": {"$type": "HasCardType", "type": "Creature"},
+          "atLeast": 2
+        },
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Flying"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target attacking creature without flying",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsAttackingNow",
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "flying"}}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}
