@@ -7,6 +7,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [OwnCardRows("Each printed reading must expose a distinct change in targets or affected objects.")]
+[Trait("Category", "Guard")]
 public sealed class ReturnWordingMutationTests
 {
     [Theory]
