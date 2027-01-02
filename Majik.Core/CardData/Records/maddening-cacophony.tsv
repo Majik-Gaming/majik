@@ -1,0 +1,5 @@
+card	line	proved by	text
+Maddening Cacophony	hash	af3729415c2a04a3	
+Maddening Cacophony	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Maddening Cacophony	1	family:kicker-keyword({3}{U})	Kicker {3}{U}
+Maddening Cacophony	2	family:spell-instruction(kicked;each opponent mills eight cards. If this spell was kicked%2C instead each opponent mills half their library%2C rounded up)	Each opponent mills eight cards. If this spell was kicked, instead each opponent mills half their library, rounded up.

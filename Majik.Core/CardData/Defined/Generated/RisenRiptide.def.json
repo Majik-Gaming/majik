@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RisenRiptide", "name": "Risen Riptide",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 0, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None",
+        "kickedOnly": true
+      },
+      "effect": {"$type": "BecomeForm", "printedReference": "this creature",
+        "duration": "UntilEndOfTurnDuration", "power": 5, "saysBaseSize": true, "toughness": 5
+      }
+    }]
+  }]}
+}

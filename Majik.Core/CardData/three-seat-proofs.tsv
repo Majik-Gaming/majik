@@ -213,6 +213,7 @@ Charix, the Raging Isle	1	an opponent	TargetPriceThreeSeatTests.EachOpponentPays
 Charnelhoard Wurm	2	an opponent	PlayerDamageThreeSeatTests.AHitOnTheThirdSeatUsesThePrintedInstruction	Whenever this creature deals damage to an opponent, you may return target card from your graveyard to your hand.
 Chill of Foreboding	1	each player	FlashbackThreeSeatTests.ChillOfForeboding_EachOfTheThreeMillsFive	Each player mills five cards.
 Chillbringer	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. It doesn't untap during its controller's next untap step.
+Chittering Witch	1	an opponent	ThreeSeatAnOpponentTests.ChitteringWitch_CountsBothOpponents	When this creature enters, create a number of 1/1 black Rat creature tokens equal to the number of opponents you have.
 Chrome Prowler	2	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	When this creature enters, tap target creature an opponent controls.
 Chupacabra Echo	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_TheCountedShrinkCanAffectEitherOpponent	Fathomless descent — When this creature enters, target creature an opponent controls gets -X/-X until end of turn, where X is the number of permanent cards in your graveyard.
 Cinder Hellion	2	target opponent	ThreeSeatDamageTriggerTests.CinderHellion_DamagesTheTargetedOpponent	When this creature enters, it deals 2 damage to target opponent or planeswalker.
@@ -569,6 +570,7 @@ HYDRA Infiltration	1	target opponent	DeclaredAttacksThreeSeatTests.HydraCanTarge
 HYDRA Infiltration	2	target opponent	DeclaredAttacksThreeSeatTests.HydraCanTargetTheThirdSeatOnEntryAndOnAttack	Whenever a creature you control attacks alone, target opponent loses 1 life and you gain 1 life.
 Haazda Snare Squad	1	an opponent	ThreeSeatMayPayTests.HaazdaSnareSquad_CanTapTheThirdSeatsCreature	Whenever this creature attacks, you may pay {W}. If you do, tap target creature an opponent controls.
 Hagra Mauling // Hagra Broodpit	1	an opponent	ThreeSeatAnOpponentTests.HagraMauling_CostsLessWhenTheThirdSeatAloneHasNoBasicLand	This spell costs {1} less to cast if an opponent controls no basic lands.
+Hallar, the Firefletcher	2	each opponent	ThreeSeatKickedEntryTests.HallarAddsTheCounterBeforeDamagingBothOpponents	Whenever you cast a spell, if that spell was kicked, put a +1/+1 counter on Hallar, then Hallar deals damage equal to the number of +1/+1 counters on it to each opponent.
 Hammerfist Giant	1	each player	ThreeSeatFixedGroupDamageTests.TheActivationHitsAllThreeSeatsAndOnlyItsNamedCreatures	{T}: This creature deals 4 damage to each creature without flying and each player.
 Hammerhead Shark	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Hammerhead Tyrant	2	an opponent	TriggeringSpellManaValueTargetsTests.HammerheadTyrantAtThreeSeatsOffersEitherOpponentAndReturnsToTheOwner	Whenever you cast a spell, return up to one target nonland permanent an opponent controls with mana value less than or equal to that spell's mana value to its owner's hand.
@@ -770,6 +772,7 @@ Lyev Decree	1	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	
 Lyev Skyknight	2	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	When this creature enters, detain target nonland permanent an opponent controls.
 M.O.D.O.K., Evil Intellect	2	target opponent	ThreeSeatSacrificeTests.EveryPlayerNamed_SacrificesOfTheirChoice	Whenever you draw your second card each turn, target opponent sacrifices a nontoken creature of their choice.
 MACO Strike Team	1	an opponent	BecomesTheTargetThreeSeatTests.EitherOpponentsSpellSetsItOffAndYourOwnDoesNot	Whenever a creature you control becomes the target of a spell or ability an opponent controls, create a tapped 1/1 red Officer creature token.
+Maddening Cacophony	2	each opponent	ThreeSeatKickedEntryTests.MaddeningCacophonyUsesEachOpponentsOwnLibrary	Each opponent mills eight cards. If this spell was kicked, instead each opponent mills half their library, rounded up.
 Maestros Charm	1	each opponent	ThreeSeatModalSpellTests.EachOpponentLosesLife_BothDo	Choose one — • Look at the top five cards of your library. Put one of those cards into your hand and the rest into your graveyard. • Each opponent loses 3 life and you gain 3 life. • Maestros Charm deals 5 damage to target creature or planeswalker.
 Mage-Ring Responder	3	defending player	UntapSourceThreeSeatTests.MageRingResponderTargetsTheOpponentItAttacks	Whenever this creature attacks, it deals 7 damage to target creature defending player controls.
 Maggot Carrier	1	each player	ThreeSeatLifeRecipientTests.EntryChangesEachPlayersLife	When this creature enters, each player loses 1 life.
@@ -822,6 +825,7 @@ Meteor Golem	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTarge
 Miasmic Mummy	1	each player	ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	When this creature enters, each player discards a card.
 Michiko Konda, Truth Seeker	1	an opponent	ThreeSeatSacrificeTests.EveryPlayerNamed_SacrificesOfTheirChoice	Whenever a source an opponent controls deals damage to you, that player sacrifices a permanent of their choice.
 Mikokoro, Center of the Sea	2	each player	ThreeSeatEachPlayerTests.Mikokoro_EachPlayerDraws	{2}, {T}: Each player draws a card.
+Militant Angel	2	an opponent	ThreeSeatAnOpponentTests.MilitantAngel_CountsEachAttackedOpponentOnce	When this creature enters, create a number of 2/2 white Knight creature tokens with vigilance equal to the number of opponents you attacked this turn.
 Mind Knives	1	target opponent	ThreeSeatPlayerDiscardTests.ASpellDiscardsFromTheNamedSeats	Target opponent discards a card at random.
 Mind Sculpt	1	target opponent	ThreeSeatTargetOpponentTests.MindSculpt_TheTargetedOpponentMillsSeven	Target opponent mills seven cards.
 Mind's Eye	1	an opponent	ThreeSeatMayPayTests.MindsEye_AsksForEachCardEitherOpponentDraws	Whenever an opponent draws a card, you may pay {1}. If you do, draw a card.
@@ -1354,6 +1358,7 @@ Turbulent Wilderness	1	an opponent	ThreeSeatEntryConditionTests.BothOpponentsLan
 Turret Ogre	2	each opponent	ThreeSeatTriggerConditionTests.TurretOgre_DealsDamageToEachOpponent	When this creature enters, if you control another creature with power 4 or greater, this creature deals 2 damage to each opponent.
 Twinflame Tyrant	2	an opponent	ThreeSeatAnOpponentTests.DamageToEitherOpponent_OrToTheirPermanents_IsDoubled	If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals double that damage instead.
 Type-2 Phaser	1	an opponent	PermanentRiderThreeSeatTests.TheChosenOpponentPermanentIsTheOnlyOneTappedAndStunned	When this Equipment enters, tap target creature an opponent controls and put a stun counter on it.
+Tyranid Invasion	1	an opponent	ThreeSeatAnOpponentTests.TyranidInvasion_CountsBothOpponents	Create a number of 3/3 green Tyranid Warrior creature tokens with trample equal to the number of opponents you have.
 Tyrant's Familiar	2	defending player	ThreeSeatDefendingPlayerTests.TyrantsFamiliar_DamagesACreatureOfTheAttackedPlayer	Lieutenant — As long as you control your commander, this creature gets +2/+2 and has "Whenever this creature attacks, it deals 7 damage to target creature defending player controls."
 U.S.S. Excelsior, Cutting Edge	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When U.S.S. Excelsior enters, destroy target tapped creature an opponent controls.
 U.S.S. Prometheus, Prototype	3	an opponent	CombatDamageToOtherOpponentsThreeSeatTests.EitherOpponentCanTakeTheCombatHit	8+ | Multivector Assault Mode — Whenever U.S.S. Prometheus deals combat damage to an opponent, it deals that much damage to each other opponent.

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "RevengeOfTheRats", "name": "Revenge of the Rats",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{2}{B}{B}"}]}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens",
+      "count": {"$type": "Scaled",
+        "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "zone": "Graveyard"
+        }}},
+        "multiplier": 1
+      },
+      "power": 1, "toughness": 1, "colors": ["Black"], "subtypes": ["Rat"], "keywords": [],
+      "countWording": "ForEachAfter", "entersTapped": true
+    }}
+  }]}
+}

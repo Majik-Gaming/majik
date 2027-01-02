@@ -304,10 +304,26 @@ public abstract partial record EffectDef
                 else
                 {
                     who = null;
-                    await step.Resolve(context).ConfigureAwait(false);
+                    var resolving = step is DealDamage
+                        { Amount: QuantityDef.TargetPermanentManaValue value, Recipient: Affected.Target recipient }
+                        && value.Slot != recipient.Slot && targets is not null
+                        ? WithDepartedAmountTarget(context, targets, value.Slot) : context;
+                    await step.Resolve(resolving).ConfigureAwait(false);
                 }
             }
         }
+        // CR 608.2b, 608.2h: only a target legal at the start of resolution can supply last known information.
+        // Give the quantity a view of that object for this step only. It cannot become a legal recipient again.
+        private static EffectContext WithDepartedAmountTarget(EffectContext context, HeldTargets targets, int slot)
+        {
+            if ((uint)slot >= targets.Slots.Count || context.Target(slot) is not null
+                || targets.Slots[slot] is not [{ Object: { } reference, Chosen: Permanent original }]
+                || ObjectViews.LastSeen(original, reference) is not { } last) return context;
+            var chosen = context.Resolution.ChosenTargets.ToArray();
+            chosen[slot] = [last];
+            return context.WithTargets(chosen);
+        }
+
         private static EffectContext RefreshTargets(EffectContext context, HeldTargets targets)
         {
             var current = context.Resolution.ChosenTargets;

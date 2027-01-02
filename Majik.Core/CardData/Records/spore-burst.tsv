@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spore Burst	hash	0bb75fb0e98d5e5a	
+Spore Burst	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Spore Burst	1	family:spell-instruction(variable-token-batch;domain — Create a 1/1 green Saproling creature token for each basic land type among lands you control)	Domain — Create a 1/1 green Saproling creature token for each basic land type among lands you control.

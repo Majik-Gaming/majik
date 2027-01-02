@@ -412,11 +412,12 @@ public static class TargetCollection
             };
             if (index == 1 && requests.Count == 2 && req.Effect is Definitions.EffectDef.RestrictCombat)
                 promptReq = promptReq with { EarlierPicks = collected[0] };
-            if (requests.Count == 2 && req.Effect is Definitions.EffectDef.Instructions)
+            if (requests.Count == 2 && req.Effect is Definitions.EffectDef.Instructions joined)
                 promptReq = promptReq with
                 {
                     EarlierPicks = index == 1 ? collected[0] : [],
-                    LaterDistinct = index == 0 && requests[1] is { DistinctFromRequest: 0 } next
+                    LaterRelated = index == 0 && requests[1] is { } next
+                        && (next.DistinctFromRequest == 0 || Players.Agents.JoinedTargetWorth.DamageFromFirstTarget(joined))
                         ? next.WithCandidates(Candidates(next.Spec, ctx, who, current)) : null,
                 };
             if (fightPartners is not null && req.Effect is Definitions.EffectDef.Fight scoredFight)

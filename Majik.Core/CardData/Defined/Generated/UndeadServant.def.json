@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "UndeadServant", "name": "Undead Servant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens",
+        "count": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasName", "name": "Undead Servant"}
+            ]},
+            "zone": "Graveyard"
+          }}},
+          "multiplier": 1
+        },
+        "power": 2, "toughness": 2, "colors": ["Black"], "subtypes": ["Zombie"], "keywords": [],
+        "countWording": "ForEachAfter"
+      }
+    }]
+  }]}
+}

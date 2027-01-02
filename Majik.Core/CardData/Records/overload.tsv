@@ -1,0 +1,5 @@
+card	line	proved by	text
+Overload	hash	8733d98861da74a4	
+Overload	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Overload	1	family:kicker-keyword({2})	Kicker {2}
+Overload	2	family:spell-instruction(kicked;destroy target artifact if its mana value is 2 or less. If this spell was kicked%2C destroy that artifact if its mana value is 5 or less instead)	Destroy target artifact if its mana value is 2 or less. If this spell was kicked, destroy that artifact if its mana value is 5 or less instead.

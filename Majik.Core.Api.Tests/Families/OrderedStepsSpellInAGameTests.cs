@@ -300,6 +300,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
+        if (CountedTokenStepsGame.Read(printed) is { } tokens)
+        {
+            foreach (var seats in new[] { 2, 4 }) await tokens.Play(name, seats);
+            return;
+        }
         if (SpellParagraphsInAGameTests.BorrowsThenCastsFromHand(name))
         {
             await SpellParagraphsInAGameTests.PlayBorrowThenCast(name, 2);
@@ -713,6 +718,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 if (ReturnsTwoThenExilesItself(printed.Text))
                 {
                     await ReturnTwoThenExile(seats, game => PrintedInstructionFixture(game, row, printed));
+                    continue;
+                }
+                if (CountedTokenStepsGame.Read(printed.Text) is { } tokens)
+                {
+                    await tokens.Play(row.Name, seats);
                     continue;
                 }
                 if (AnnouncedTokenBatchesInAGameTests.PlaysJoined(row.Name))

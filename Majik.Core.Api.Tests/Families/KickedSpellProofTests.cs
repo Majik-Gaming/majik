@@ -1,4 +1,5 @@
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Xunit;
@@ -36,6 +37,68 @@ public sealed class KickedSpellProofTests(ITestOutputHelper output)
         await runner.Baseline(reading);
         Assert.True(await runner.KillsLineRemoval(reading));
     }
+
+    [Theory]
+    [InlineData("Conqueror's Pledge")]
+    [InlineData("Marsh Casualties")]
+    [InlineData("Overload")]
+    [InlineData("Prohibit")]
+    [InlineData("Maddening Cacophony")]
+    [InlineData("Rona's Vortex")]
+    [InlineData("Expel the Unworthy")]
+    [InlineData("Galadriel's Dismissal")]
+    public async Task BothPrintedFormsAtTwoAndFourSeats(string name)
+    {
+        foreach (var seats in new[] { 2, 4 })
+            await Game.PlayCard(name, Variant.Plain, seats);
+
+        var reading = PrintedKickedLine(name);
+        var runner = ProofRunner.For(new InstructionSpellProof());
+        await runner.Baseline(reading);
+        Assert.True(await runner.KillsLineRemoval(reading));
+    }
+
+    [Theory]
+    [InlineData("Divine Resilience")]
+    [InlineData("Orim's Thunder")]
+    [InlineData("Stall for Time")]
+    [InlineData("Zuko's Conviction")]
+    public async Task TheRewardNeedsItsPrintedLine(string name)
+    {
+        var reading = PrintedKickedLine(name);
+        var runner = ProofRunner.For(new InstructionSpellProof());
+        await runner.Baseline(reading);
+        Assert.True(await runner.KillsLineRemoval(reading));
+    }
+
+    [Theory]
+    [InlineData("Overload", "5 or less instead", "3 or less instead")]
+    [InlineData("Prohibit", "4 or less instead", "3 or less instead")]
+    [InlineData("Marsh Casualties", "-2/-2", "-1/-1")]
+    public async Task ChangingTheKickedAmountChangesTheGame(string name, string printed, string mutant)
+    {
+        var reading = PrintedKickedLine(name);
+        var changed = reading with { Parameters = reading.Parameters.Replace(printed, mutant, StringComparison.Ordinal) };
+        Assert.NotEqual(reading, changed);
+        var runner = ProofRunner.For(new InstructionSpellProof());
+        Assert.True(await runner.Kills(reading, changed));
+    }
+
+    private static LineReading PrintedKickedLine(string name)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var family = new InstructionSpellFamily();
+        return Assert.Single(PrintedLines.Of(card).Select(line => family.Read(card, line)).OfType<LineReading>(),
+            reading => InstructionSpellFamily.PartitionOf(reading) == Kicked);
+    }
+
+    [Theory]
+    [InlineData(2, 1, false, true)]
+    [InlineData(4, 2, false, false)]
+    [InlineData(2, 3, true, true)]
+    [InlineData(4, 4, true, false)]
+    public Task TheCounterChecksAnnouncedXAsItResolves(int seats, int x, bool kicked, bool countered) =>
+        KickedSpellGame.ConditionalCounterWithX(seats, x, kicked, countered);
 
     [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = Kicked)]
     public Task ControlChange() => Sweep(Variant.ControlChange);
