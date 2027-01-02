@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "FuturistOperative", "name": "Futurist Operative",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Ninja"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": "IsTappedNow"},
+        "changes": ["CantBeBlocked"],
+        "characteristics": [
+          {"$type": "Type", "change": {"$type": "RemoveTypes", "types": [], "supertypes": [],
+            "allCreatureTypes": true
+          }},
+          {"$type": "Type", "change": {"$type": "AddTypes", "types": [], "subtypes": ["Human", "Citizen"],
+            "supertypes": []
+          }},
+          {"$type": "PtSet", "formula": {"power": 1, "toughness": 1}}
+        ]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U}"}],
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+      }
+    ]
+  }]}
+}

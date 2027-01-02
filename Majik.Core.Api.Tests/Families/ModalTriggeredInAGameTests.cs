@@ -110,7 +110,7 @@ public sealed partial class ModalTriggeredInAGameTests
     [InlineData(Header + "\nFlying\n• " + ExileMode + "\n• " + TreasureMode)]
     [InlineData(Header + "\n• " + ExileMode + "\n• " + TreasureMode + " Draw a card.")]
     [InlineData("When Atsushi dies, choose one or both —\n• " + ExileMode + "\n• " + TreasureMode + "\n• Draw a card.")]
-    [InlineData("When Atsushi dies, if you control a creature, choose one —\n• " + ExileMode + "\n• " + TreasureMode)]
+    [InlineData("When Atsushi dies, if it was blocked this turn, choose one —\n• " + ExileMode + "\n• " + TreasureMode)]
     [InlineData("Station\n7+ | " + Paragraph)]
     [InlineData("Station\n7+ | Flying\n" + Paragraph)]
     [InlineData("Target creature gains “" + Paragraph + "”")]

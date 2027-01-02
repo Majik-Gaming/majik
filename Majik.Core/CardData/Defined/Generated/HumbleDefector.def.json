@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "HumbleDefector", "name": "Humble Defector",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 2}},
+        {
+          "effect": {"$type": "GainControl",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "recipient": {"$type": "Target", "slot": 0}
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{"description": "target opponent"}],
+      "timing": {"window": "YourTurn", "limit": "None"}
+    }]
+  }]}
+}

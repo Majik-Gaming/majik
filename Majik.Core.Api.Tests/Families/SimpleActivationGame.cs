@@ -471,6 +471,7 @@ internal sealed partial class SimpleActivationGame
 
     private object? _instructionTarget;
     private Action<int>? _observeInstruction;
+    private Action<int>? _ownerReturn;
     private Action<int, bool>? _observeAttachedHost;
     private ObjectRef _sourceBeforePayment;
     private int? _sacrificedPower;
@@ -599,9 +600,15 @@ internal sealed partial class SimpleActivationGame
         if (_printed.Copies is { } copy) ArrangeCopied(copy);
         if (_printed.Fights) ArrangeFight();
         if (_printed.GainControl is { } control)
-            _instructionTarget = GainControlInstructionGame.PutTarget(_game, _you, control);
+        {
+            _instructionTarget = GainControlInstructionGame.TargetsObject(control)
+                ? GainControlInstructionGame.PutTarget(_game, _you, control) : _source;
+            _ownerReturn = GainControlInstructionGame.ArrangeOwnerReturn(_game, control);
+        }
         if (_printed.SharedInstruction is { } instruction)
         {
+            if (instruction.Words.StartsWith("Switch ", StringComparison.OrdinalIgnoreCase))
+                SwitchPowerAndToughnessInstructionGame.Stock(_game);
             FixedGroupDamageWords.Read(instruction.Words)?.Arrange(_game, _you);
             instruction.Keyword?.Arrange(_game, _you);
             if (instruction.Keyword?.Game is GoadKeywordGame) _game.Place(_you, "Grizzly Bears");
@@ -934,6 +941,11 @@ internal sealed partial class SimpleActivationGame
                 Assert.Contains(_instructionTarget, request.LegalCandidates);
                 return [_instructionTarget];
             });
+        else if (_printed.GainControl is { } control)
+        {
+            GainControlInstructionGame.QueuePlayer(_game, _you, control);
+            if (GainControlInstructionGame.TargetsObject(control)) _game.Script(_you).QueueTargets([_instructionTarget!]);
+        }
         else if (_instructionTarget is not null) _game.Script(_you).QueueTargets([_instructionTarget]);
         if (_chosen is not null) _game.Script(_you).QueueTargets(_secondReturn is null ? [_chosen] : [_chosen, _secondReturn]);
         if (_taps.Length > 0) _game.Script(_you).QueueTargets([.. _taps.Take(_printed.Taps!.Count)]);
@@ -1049,7 +1061,7 @@ internal sealed partial class SimpleActivationGame
         if (_printed.SharedInstruction is { GivesYourCreaturesEveryType: true } types)
             _observeInstruction = WatchGroupSize(types.Words);
         if (_printed.GainControl is { } control && _instructionTarget is Permanent taken)
-            _observeInstruction = GainControlInstructionGame.Observe(_game, _you, _source, control, taken,
+            _observeInstruction = _ownerReturn ?? GainControlInstructionGame.Observe(_game, _you, _source, control, taken,
                 testSourceDuration: true);
         if (_printed.Detains && _instructionTarget is Permanent detained)
             _observeInstruction = _ =>

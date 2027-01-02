@@ -1,0 +1,4 @@
+card	line	proved by	text
+Burning-Eye Zubera	hash	6fa92fa78ea65e60	
+Burning-Eye Zubera	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Zubera Spirit 3/3
+Burning-Eye Zubera	1	family:triggered(watched-event;When ~ dies^ if 4 or more damage was dealt to it this turn^ ~ deals 3 damage to any target.)	When this creature dies, if 4 or more damage was dealt to it this turn, this creature deals 3 damage to any target.

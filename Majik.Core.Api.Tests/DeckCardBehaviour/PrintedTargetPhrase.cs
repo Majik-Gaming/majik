@@ -23,6 +23,7 @@ public sealed class PrintedAlternative
     public bool Token;
     public bool NotToken;
     public bool Commander;
+    public bool NotCommander;
     /// <summary>"permanent card": not an instant or sorcery (CR 110.4b).</summary>
     public bool PermanentCard;
     /// <summary>"battle": a type no object of the engine has.</summary>
@@ -44,6 +45,7 @@ public sealed class PrintedAlternative
         next.Token |= Token;
         next.NotToken |= NotToken;
         next.Commander |= Commander;
+        next.NotCommander |= NotCommander;
         next.OwnRider |= OwnRider;
         next.Battle |= Battle;
     }
@@ -60,6 +62,7 @@ public sealed class PrintedAlternative
         parts.AddRange(Types.Order().Select(t => t.ToString()));
         if (Token) parts.Add("token");
         if (Commander) parts.Add("commander");
+        if (NotCommander) parts.Add("noncommander");
         if (Battle) parts.Add("battle");
         if (PermanentCard) parts.Add("permanent");
         parts.Add((Noun ?? PrintedNoun.Permanent).ToString().ToLowerInvariant());
@@ -313,6 +316,7 @@ public sealed class PrintedTargetPhrase
             case "ability" or "abilities": a.Noun = PrintedNoun.Ability; return true;
             case "token" or "tokens": a.Token = true; return true;
             case "commander" or "commanders": a.Commander = true; return true;
+            case "noncommander": a.NotCommander = true; return true;
             case "battle" or "battles": a.Battle = true; return true;
             case "nontoken": a.NotToken = true; return true;
             case "legendary": a.Supertypes.Add(CardSupertype.Legendary); return true;

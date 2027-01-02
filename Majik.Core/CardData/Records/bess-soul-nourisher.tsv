@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bess, Soul Nourisher	hash	17eca58d26284278	
+Bess, Soul Nourisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Legendary Creature — Human Citizen 1/1
+Bess, Soul Nourisher	1	BaseSizeNounsInAGameTests.BessWatchesABatchOnceAndReadsHerCountersWhenTheAttackTriggerResolves, family:triggered(watched-event;Whenever one or more other creatures you control with base power and toughness 1/1 enter^ put a +1/+1 counter on ~.)	Whenever one or more other creatures you control with base power and toughness 1/1 enter, put a +1/+1 counter on Bess.
+Bess, Soul Nourisher	2	BaseSizeNounsInAGameTests.BessWatchesABatchOnceAndReadsHerCountersWhenTheAttackTriggerResolves, family:triggered(watched-event;Whenever ~ attacks^ each other creature you control with base power and toughness 1/1 gets +X/+X until end of turn^ where X is the number of +1/+1 counters on ~.)	Whenever Bess attacks, each other creature you control with base power and toughness 1/1 gets +X/+X until end of turn, where X is the number of +1/+1 counters on Bess.

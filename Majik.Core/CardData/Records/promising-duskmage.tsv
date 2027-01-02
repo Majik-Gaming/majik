@@ -1,0 +1,4 @@
+card	line	proved by	text
+Promising Duskmage	hash	beaafae362389281	
+Promising Duskmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Warlock 2/3
+Promising Duskmage	1	family:triggered(watched-event;When ~ dies^ if it had a +1/+1 counter on it^ draw a card.)	When this creature dies, if it had a +1/+1 counter on it, draw a card.

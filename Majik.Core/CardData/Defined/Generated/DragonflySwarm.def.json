@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "DragonflySwarm", "name": "Dragonfly Swarm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}", "types": ["Creature"], "subtypes": ["Dragon", "Insect"], "toughness": 3,
+      "printedPower": "*", "printedToughness": "3"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{1}"}},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "And", "operands": [
+              {"$type": "Not", "a": {"$type": "HasCardType", "type": "Creature"}},
+              {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }},
+        "toughness": null
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": 1},
+        "if": {"$type": "GraveyardCount",
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardSubtype", "subtype": "Lesson"}
+            ]},
+            "zone": "Graveyard"
+          }},
+          "comparison": "ACard", "count": 1, "wording": "Contracted"
+        }
+      }
+    ]
+  }]}
+}

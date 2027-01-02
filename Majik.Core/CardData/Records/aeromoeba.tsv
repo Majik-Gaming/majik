@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aeromoeba	hash	1de0fe213f915fa5	
+Aeromoeba	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Elemental Beast 2/4
+Aeromoeba	1	family:combat-keyword(flying)	Flying
+Aeromoeba	2	family:simple-activation(switch-power-and-toughness;Discard a card: Switch this creature's power and toughness until end of turn.)	Discard a card: Switch this creature's power and toughness until end of turn.

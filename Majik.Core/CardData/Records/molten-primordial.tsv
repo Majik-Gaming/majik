@@ -1,0 +1,5 @@
+card	line	proved by	text
+Molten Primordial	hash	7c6b4580a5be5f52	
+Molten Primordial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Avatar 6/4
+Molten Primordial	1	family:combat-keyword(haste)	Haste
+Molten Primordial	2	GiveGroupControlInAGameTests.OnlyTheSurvivingPicksAreReadiedAndGainHaste, family:triggered(watched-event;When ~ enters^ for each opponent^ gain control of up to one target creature that player controls until end of turn. Untap those creatures. They gain haste until end of turn.)	When this creature enters, for each opponent, gain control of up to one target creature that player controls until end of turn. Untap those creatures. They gain haste until end of turn.

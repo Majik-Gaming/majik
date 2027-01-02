@@ -86,7 +86,8 @@ public abstract partial record ObjectFilter
 
     internal bool CanProjectMana => this switch
     {
-        LiveOnly => false,
+        // Payment views do not retain the layer 7b snapshot or project all its writers.
+        LiveOnly or BaseSize => false,
         PlayerCount count => !count.Condition.AsksTheEventObject,
         TurnCountAtLeast count => count.CanProject,
         And(var first, var second) => first.CanProjectMana && second.CanProjectMana,
@@ -252,6 +253,10 @@ public abstract partial record ObjectFilter
     /// <summary>"Equipped", "enchanted": something that matches <paramref name="attachment"/> is attached to the object
     /// (CR 301.5, 303.4).</summary>
     public static ObjectFilter HasAttached(ObjectFilter attachment) => new WithAttached(attachment);
+
+    /// <summary>Counts matching permanents attached to the candidate (CR 303.4b).</summary>
+    public static ObjectFilter HasAttached(ObjectFilter attachment, int atLeast, int? atMost = null) =>
+        new WithAttached(attachment) { AtLeast = atLeast, AtMost = atMost };
 
     // CR 303.4b: an enchanted permanent has an Aura attached to it.
     internal static ObjectFilter Enchanted { get; } = HasAttached(Is(CardSubtype.Aura));
@@ -538,6 +543,14 @@ public abstract partial record ObjectFilter
         internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Toughness;
     }
 
+    internal sealed record BaseSize(int Power, int Toughness) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            obj.IsPresentOnBattlefield && now.Is(CardType.Creature) && scope.View.HasBaseSize(obj.Ref, Power, Toughness);
+
+        internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Power | CharacteristicSet.Toughness;
+    }
+
     internal sealed record PowerEqualsToughness : ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
@@ -801,11 +814,20 @@ public abstract partial record ObjectFilter
 
     internal sealed record WithAttached(ObjectFilter Attachment) : ObjectFilter
     {
+        public int AtLeast { get; init; } = 1;
+        public int? AtMost { get; init; }
+
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
+            var count = 0;
             foreach (var index in scope.View.Board.AttachmentsOf(obj.Ref))
-                if (Attachment.Matches(scope, scope.View.Board.Objects[index], scope.View.Row(index))) return true;
-            return false;
+            {
+                if (!Attachment.Matches(scope, scope.View.Board.Objects[index], scope.View.Row(index))) continue;
+                count++;
+                if (AtMost is null && count >= AtLeast) return true;
+                if (count > AtMost) return false;
+            }
+            return count >= AtLeast;
         }
 
         // What it reads is read of the attachments: an effect that changes one of those may change the answer (CR 613.8a).
@@ -870,6 +892,20 @@ public abstract partial record ObjectFilter
 
     internal sealed record WithCounters(CounterType? Kind, int AtLeast = 1) : ObjectFilter
     {
+        internal bool Includes(CounterCollection counters)
+        {
+            if (Kind is { } kind) return counters.Count(kind) >= AtLeast;
+            if (AtLeast == 1) return counters.All.Count != 0;
+            // The collection only stores positive counts.
+            var remaining = AtLeast;
+            foreach (var count in counters.All.Values)
+            {
+                remaining -= count;
+                if (remaining <= 0) return true;
+            }
+            return false;
+        }
+
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
             if (Kind is { } kind) return obj.CountOf(kind) >= AtLeast;

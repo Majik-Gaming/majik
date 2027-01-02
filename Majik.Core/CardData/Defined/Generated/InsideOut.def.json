@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "InsideOut", "name": "Inside Out",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U/R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "SwitchPowerAndToughness",
+          "who": {"$type": "Target", "slot": 0},
+          "duration": "UntilEndOfTurnDuration"
+        }},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

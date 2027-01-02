@@ -1,0 +1,5 @@
+card	line	proved by	text
+Walltop Sentries	hash	ce9b40f491ee75ae	
+Walltop Sentries	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Soldier Ally 2/3
+Walltop Sentries	1	family:combat-keyword(reach;deathtouch)	Reach, deathtouch
+Walltop Sentries	2	family:triggered(watched-event;When ~ dies^ if there's a Lesson card in your graveyard^ you gain 2 life.)	When this creature dies, if there's a Lesson card in your graveyard, you gain 2 life.

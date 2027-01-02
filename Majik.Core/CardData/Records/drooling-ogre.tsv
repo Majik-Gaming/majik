@@ -1,0 +1,4 @@
+card	line	proved by	text
+Drooling Ogre	hash	c6bc6aca1beea617	
+Drooling Ogre	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Ogre 3/3
+Drooling Ogre	1	family:triggered(watched-event;Whenever a player casts an artifact spell^ that player gains control of ~.)	Whenever a player casts an artifact spell, that player gains control of this creature.

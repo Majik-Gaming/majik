@@ -1,0 +1,45 @@
+{
+  "version": 1, "classKey": "BessSoulNourisher", "name": "Bess, Soul Nourisher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Citizen"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "BaseSize", "power": 1, "toughness": 1}
+          ]},
+          "another": true, "oneOrMore": true
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "Bess"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Bess"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "SourceCounters",
+            "counter": {"name": "+1/+1"},
+            "printedReference": "Bess", "xWording": true
+          },
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByYou", "NotTheSource",
+                {"$type": "BaseSize", "power": 1, "toughness": 1}
+              ]}},
+              "distributive": true
+            },
+            "power": "X", "toughness": "X", "duration": "UntilEndOfTurnDuration"
+          }
+        }
+      }
+    ]
+  }]}
+}

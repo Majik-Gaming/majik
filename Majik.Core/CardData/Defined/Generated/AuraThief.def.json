@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "AuraThief", "name": "Aura Thief",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Illusion"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainControl",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+            "type": "Enchantment"
+          }}},
+          "namesYou": true
+        }
+      }
+    ]
+  }]}
+}

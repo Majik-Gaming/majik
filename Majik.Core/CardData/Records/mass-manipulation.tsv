@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mass Manipulation	hash	308ccaaf03f2b73f	
+Mass Manipulation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{X}{U}{U}{U}{U} Sorcery
+Mass Manipulation	1	GiveGroupControlInAGameTests.ExactlyXCreaturesAndPlaneswalkersCanBeChosen, family:spell-instruction(gain-control;gain control of X target creatures and/or planeswalkers)	Gain control of X target creatures and/or planeswalkers.

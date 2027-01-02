@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CragPuca", "name": "Crag Puca",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U/R}{U/R}{U/R}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U/R}"}],
+      "effect": {"$type": "SwitchPowerAndToughness",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

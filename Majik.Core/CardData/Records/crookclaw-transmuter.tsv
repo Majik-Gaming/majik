@@ -1,0 +1,6 @@
+card	line	proved by	text
+Crookclaw Transmuter	hash	b34622e5b1b60009	
+Crookclaw Transmuter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Bird Wizard 3/1
+Crookclaw Transmuter	1	family:flash(this)	Flash
+Crookclaw Transmuter	2	family:combat-keyword(flying)	Flying
+Crookclaw Transmuter	3	family:triggered(watched-event;When ~ enters^ switch target creature's power and toughness until end of turn.)	When this creature enters, switch target creature's power and toughness until end of turn.

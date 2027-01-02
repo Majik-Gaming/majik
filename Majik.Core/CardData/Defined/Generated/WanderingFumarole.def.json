@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "WanderingFumarole", "name": "Wandering Fumarole",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{U}", "{R}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U}{R}"}],
+        "effect": {"$type": "AnimateSelf", "power": 1, "toughness": 4, "subtypes": ["Elemental"],
+          "colors": ["Blue", "Red"], "keywords": [], "addedTypes": [], "replaceCreatureSubtypes": false,
+          "retainedType": "Land",
+          "grants": {
+            "costs": [{"$type": "Mana", "cost": "{0}"}],
+            "effect": {"$type": "SwitchPowerAndToughness",
+              "who": {"$type": "ThisObject", "printedReference": "this creature"},
+              "duration": "UntilEndOfTurnDuration"
+            }
+          }
+        }
+      }
+    ]
+  }]}
+}

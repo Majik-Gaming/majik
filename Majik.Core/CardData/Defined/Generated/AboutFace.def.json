@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "AboutFace", "name": "About Face",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "SwitchPowerAndToughness",
+        "who": {"$type": "Target", "slot": 0},
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

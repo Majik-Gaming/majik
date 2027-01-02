@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "HawkeyeAvengingArcher", "name": "Hawkeye, Avenging Archer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{R}", "types": ["Creature"], "subtypes": ["Human", "Archer", "Hero"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "AnOpponent",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies"
+        },
+        "effect": {"$type": "Draw", "count": 1},
+        "if": {"$type": "DamageToDepartingPermanent", "atLeast": 1, "dealer": "Hawkeye"}
+      },
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Hawkeye"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

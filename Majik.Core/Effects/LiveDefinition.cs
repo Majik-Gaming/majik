@@ -102,7 +102,8 @@ internal static partial class LiveDefinition
         ObjectFilter.WithAttached f => ReadsNoSource(f.Attachment),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PermanentManaValue or ObjectFilter.CardManaValue
-            or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared or ObjectFilter.PowerEqualsToughness or ObjectFilter.ColorsCounted
+            or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared or ObjectFilter.PowerEqualsToughness or ObjectFilter.BaseSize
+            or ObjectFilter.ColorsCounted
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.ControlsGreatest
             or ObjectFilter.ExactPt or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow
             or ObjectFilter.IsMonstrous or ObjectFilter.IsModified or ObjectFilter.IsTransformed or ObjectFilter.IsSuspected
@@ -146,6 +147,7 @@ internal static partial class LiveDefinition
         ObjectFilter.ControlsMoreThanCombatOpponent or ObjectFilter.ControlsMostPermanents
             or ObjectFilter.ControlsCreaturesOfOneType => inAttackRule,
         ObjectFilter.DeclarationBattlefieldCount f => staticPlayerFacts && SupportsStatic(f.Matching),
+        ObjectFilter.BaseSize => !staticPlayerFacts,
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
@@ -278,6 +280,8 @@ internal static partial class LiveDefinition
         ObjectFilter.ColorsCounted f => f.Includes(CountColors(obj, scope.AtDeclaration)),
         ObjectFilter.PowerCompared f => obj is Permanent strong && strong.IsEffectivelyCreature() // a noncreature has no power (CR 208.3)
             && f.Includes(strong.GetEffectivePower()),
+        ObjectFilter.BaseSize f => obj is Permanent { IsPresentOnBattlefield: true } sized
+            && sized.ActiveEffects?.BaseSizeOf(sized) == (f.Power, f.Toughness),
         ObjectFilter.PowerEqualsToughness => obj is Permanent balanced && balanced.IsEffectivelyCreature()
             && balanced.GetEffectivePower() == balanced.GetEffectiveToughness(),
         ObjectFilter.ToughnessCompared f => obj is Permanent tough && tough.IsEffectivelyCreature() // CR 208.3
@@ -325,8 +329,8 @@ internal static partial class LiveDefinition
             && (ReferenceEquals(item, scope.Source) ? scope.HostOfSource : item.AttachedTo) is { IsPresentOnBattlefield: true } host
             && Matches(f.Host, scope, host, counts),
         ObjectFilter.WithAttached f => obj is Permanent bearer && (scope.AtDeclaration
-            ? AnyCurrentAttachmentMatches(bearer, f.Attachment, scope)
-            : AnyMatches(bearer.Attachments, f.Attachment, scope)),
+            ? CurrentAttachmentsMatch(bearer, f, scope)
+            : AttachmentsMatch(bearer.Attachments, f, scope)),
         ObjectFilter.IsAttackingAlone => obj is Permanent attacker && CombatStatus.Of(attacker)?.IsAttackingAlone(attacker) == true,
         ObjectFilter.BlocksSource => obj is Permanent blocker && (scope.TargetSource ?? scope.Source?.Ref) is { } source
             && CombatStatus.Of(blocker)?.IsBlocking(blocker, source) == true,
@@ -378,20 +382,32 @@ internal static partial class LiveDefinition
         return null;
     }
 
-    private static bool AnyMatches(IReadOnlyList<Permanent> attachments, ObjectFilter filter, in LiveScope scope)
+    private static bool AttachmentsMatch(IReadOnlyList<Permanent> attachments, ObjectFilter.WithAttached filter, in LiveScope scope)
     {
-        foreach (var attached in attachments)
-            if (Matches(filter, scope, attached)) return true;
-        return false;
+        var count = 0;
+        for (var i = 0; i < attachments.Count; i++)
+        {
+            if (!Matches(filter.Attachment, scope, attachments[i])) continue;
+            count++;
+            if (filter.AtMost is null && count >= filter.AtLeast) return true;
+            if (count > filter.AtMost) return false;
+        }
+        return count >= filter.AtLeast;
     }
 
-    private static bool AnyCurrentAttachmentMatches(Permanent bearer, ObjectFilter filter, in LiveScope scope)
+    private static bool CurrentAttachmentsMatch(Permanent bearer, ObjectFilter.WithAttached filter, in LiveScope scope)
     {
         var attachments = bearer.LiveState.AttachmentList;
+        var count = 0;
         for (var i = 0; i < attachments.Count; i++)
-            if (attachments[i].Current is Permanent { IsPresentOnBattlefield: true } attached
-                && Matches(filter, scope, attached)) return true;
-        return false;
+        {
+            if (attachments[i].Current is not Permanent { IsPresentOnBattlefield: true } attached
+                || !Matches(filter.Attachment, scope, attached)) continue;
+            count++;
+            if (filter.AtMost is null && count >= filter.AtLeast) return true;
+            if (count > filter.AtMost) return false;
+        }
+        return count >= filter.AtLeast;
     }
 
     public static int Evaluate(Quantity quantity, in LiveScope scope) => quantity switch
@@ -616,7 +632,12 @@ internal static partial class LiveDefinition
             case TypeChange.CreatureForm form:
                 chars.Types.Clear();
                 chars.Types.Add(CardType.Creature);
-                chars.Subtypes.Clear();
+                if (form.KeepsArtifact)
+                {
+                    chars.Types.Add(CardType.Artifact);
+                    chars.Subtypes.IntersectWith(ArtifactSubtypes.All);
+                }
+                else chars.Subtypes.Clear();
                 chars.Subtypes.Add(form.Subtype);
                 break;
             case TypeChange.SetLandSubtypes land:

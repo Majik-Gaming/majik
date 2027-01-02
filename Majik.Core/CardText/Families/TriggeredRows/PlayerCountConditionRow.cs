@@ -6,6 +6,7 @@ namespace Majik.Core.CardText.Families;
 internal sealed class PlayerCountConditionRow : TriggerConditionRow
 {
     internal override string Id => "player-count";
+    internal override bool LooksBack => true;
     internal override bool Matches(ConditionDef condition) => condition is ConditionDef.PlayerCount;
     internal override TriggerOffer Needs(ConditionDef condition) =>
         condition.AsksTheEventObject ? TriggerOffer.Player : TriggerOffer.None;

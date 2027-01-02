@@ -13,6 +13,8 @@ public static class TokenCopyPolicy
 {
     internal static bool Judges(EffectDef? effect) => effect?.DescribeTokenCopies() is not null;
 
+    internal static double CopyValue(int manaValue, int power) => 1 + 0.2 * (manaValue + Math.Max(0, power));
+
     internal static bool? WorthKicking(GameContext game, ICard card)
     {
         if (PrintedSpell(card) is not { Kicked: { } printedKicked } printed
@@ -136,7 +138,7 @@ public static class TokenCopyPolicy
             var controller = reference is null ? original.Controller : originalController;
             var removal = exiles && controller is not null ? -Side(controller) * ModeJudge.BoardWorth(original) : 0;
             var copies = CopyEffects.CopiableValuesOf(original, copy.Except?.ToExceptions(), reference).Spec.Values;
-            var value = 1 + 0.2 * (copies.ManaValue + Math.Max(0, copies.Power.GetValueOrDefault()));
+            var value = CopyValue(copies.ManaValue, copies.Power.GetValueOrDefault());
             // CR 704.5j: of several legendary copies a player keeps one.
             var kept = copies.Supertypes.Contains(CardSupertype.Legendary) ? 1 : count;
             var total = removal;

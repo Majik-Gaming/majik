@@ -30,6 +30,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     private const string Expected = "expected";
     private const string DiscoveredReading = "discovered-reading";
     private const string LandAndTurnFacts = "land-and-turn-facts";
+    private const string DepartureCondition = "departure-condition";
     private const string KickedEntryReward = "kicked-entry-reward";
     private const string KickedSweep = "kicked-sweep";
     private const string KickedCastReward = "kicked-cast-reward";
@@ -117,6 +118,11 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             scene.Facts[KickedSweep] = Line(node).Contains("destroy all lands", StringComparison.Ordinal);
             return;
         }
+        if (frame is not null && DepartureConditionCardGame.Plays(frame))
+        {
+            scene.Facts[DepartureCondition] = frame;
+            return;
+        }
         if (frame is not null && LandAndTurnFactTriggerCardGame.PlanFixture(scene.Game, frame, frame) is not null)
         {
             scene.Facts[LandAndTurnFacts] = frame;
@@ -180,6 +186,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return KickedEntryRewardInAGameTests.PlayReading(scene.Game, entrant, omitLine ? null : frame);
         if (scene.Facts.TryGetValue(KickedSweep, out var sweep) && sweep is bool sweepsLand)
             return KickedEntryReplacementInAGameTests.PlayReading(scene.Game, node.Rest!, sweepsLand, omitLine ? null : frame);
+        if (scene.Facts.TryGetValue(DepartureCondition, out var condition) && condition is TriggeredAbilityDef departure)
+            return DepartureConditionCardGame.PlayFixture(scene.Game, departure, omitLine ? null : frame);
         if (scene.Facts.TryGetValue(LandAndTurnFacts, out var wording) && wording is TriggeredAbilityDef expected)
             return LandAndTurnFactTriggerCardGame.PlanFixture(scene.Game, expected, omitLine ? null : frame)!();
         if (scene.Facts.TryGetValue(DiscoveredReading, out var original) && original is LineReading printed)
@@ -266,6 +274,18 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var partition = node.Parameters[..at];
         var line = node.Parameters[at..];
         LineReading With(string changed) => node with { Parameters = partition + changed };
+        if (Regex.IsMatch(line, @"\bcreatures? you control with base power and toughness ")
+            && PrintedBaseSize.Of(line) is { } baseSize)
+        {
+            yield return With(PrintedBaseSize.Phrase().Replace(line, $"with base power and toughness {baseSize.Power + 1}/{baseSize.Toughness}"));
+            yield return With(PrintedBaseSize.Phrase().Replace(line, $"with base power and toughness {baseSize.Power}/{baseSize.Toughness + 1}"));
+            if (line.StartsWith("Whenever one or more other creatures ", StringComparison.Ordinal))
+            {
+                yield return With(line.Replace("one or more other creatures", "one or more creatures", StringComparison.Ordinal));
+                yield return With(line.Replace("one or more other creatures", "another creature", StringComparison.Ordinal)
+                    .Replace(" enter^", " enters^", StringComparison.Ordinal));
+            }
+        }
         if (line.Contains("you skip your next two turns", StringComparison.Ordinal))
             yield return With(line.Replace("you skip your next two turns", "you skip your next turn", StringComparison.Ordinal));
         else if (line.Contains("you skip your next turn", StringComparison.Ordinal))
@@ -677,6 +697,31 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task TheAuditDistinguishesBothCoordinatesAndTheSourceInBaseSizeReadings()
+    {
+        var runner = ProofRunner.For(Proof());
+        var readings = new[] { "Bess, Soul Nourisher", "Duskana, the Rage Mother" }
+            .SelectMany(name => Family.LinesOf(name)).Select(claim => claim.Reading).ToArray();
+        readings.Should().HaveCount(4);
+        foreach (var reading in readings)
+        {
+            var line = TriggeredLineProof.Line(reading);
+            var size = PrintedBaseSize.Of(line)!.Value;
+            var mutations = runner.Mutations(reading).Cast<LineReading>().ToArray();
+            await runner.Baseline(reading);
+            (await runner.KillsLineRemoval(reading)).Should().BeTrue(line);
+            foreach (var pair in new[] { $"{size.Power + 1}/{size.Toughness}", $"{size.Power}/{size.Toughness + 1}" })
+            {
+                var expected = PrintedBaseSize.Phrase().Replace(line, $"with base power and toughness {pair}");
+                var mutant = Assert.Single(mutations, mutation => TriggeredLineProof.Line(mutation) == expected);
+                await runner.Baseline(mutant);
+            }
+            foreach (var mutant in mutations)
+                (await runner.Kills(reading, mutant)).Should().BeTrue(mutant.Parameters);
+        }
+    }
+
+    [Fact]
     public async Task TheAuditPlaysAndRejectsEveryAdjacentEshkiThreshold()
     {
         var card = EmbeddedCardRepository.Shared.GetByName("Eshki, Temur's Roar")!;
@@ -833,6 +878,13 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is { When: TriggerDef.WatchedDamage } damage)
             {
                 await WatchedDamagePrintedGames.PlayDeclared(game, name, damage, TriggeredLineProof.Line(line.Reading));
+                continue;
+            }
+            if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is { } departure
+                && DepartureConditionCardGame.Plays(departure))
+            {
+                IsolatePrintedTrigger(game, line, lines);
+                await DepartureConditionCardGame.PlayCard(game, table, name, departure);
                 continue;
             }
             if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is { } frame

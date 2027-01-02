@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ValakutFireboar", "name": "Valakut Fireboar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Boar"], "power": 1,
+      "toughness": 7
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SwitchPowerAndToughness",
+        "who": {"$type": "ThisObject", "printedReference": "it"},
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

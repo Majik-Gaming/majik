@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phantasmal Fiend	hash	795318de9fc09057	
+Phantasmal Fiend	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Illusion 1/5
+Phantasmal Fiend	1	family:self-pt-trade({B};+1;-1)	{B}: This creature gets +1/-1 until end of turn.
+Phantasmal Fiend	2	family:simple-activation(switch-power-and-toughness;{1}{U}: Switch this creature's power and toughness until end of turn.)	{1}{U}: Switch this creature's power and toughness until end of turn.

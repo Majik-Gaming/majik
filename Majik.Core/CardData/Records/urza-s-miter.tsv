@@ -1,0 +1,4 @@
+card	line	proved by	text
+Urza's Miter	hash	2acdb3a2ff9ebfaf	
+Urza's Miter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Urza's Miter	1	family:triggered(watched-event;Whenever an artifact you control is put into a graveyard from the battlefield^ if it wasn't sacrificed^ you may pay {3}. If you do^ draw a card.)	Whenever an artifact you control is put into a graveyard from the battlefield, if it wasn't sacrificed, you may pay {3}. If you do, draw a card.

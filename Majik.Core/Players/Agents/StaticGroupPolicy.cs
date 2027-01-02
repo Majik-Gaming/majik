@@ -26,7 +26,7 @@ internal static class StaticGroupPolicy
             return false;
         foreach (var part in definition.Parts)
         {
-            if (part is LayerPart.PtModify) return true;
+            if (part is LayerPart.PtModify or LayerPart.PtSet) return true;
             if (part is not LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: var added } }) continue;
             foreach (var ability in added)
                 if (ability is ProtectionGrantDef || ability is AbilityDef.Keyword keyword && DamageKeywords.Contains(keyword.Name))

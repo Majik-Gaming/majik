@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Layers;
 using Majik.Core.Payments;
 using Majik.Core.Players;
@@ -19,6 +20,7 @@ internal sealed class BoundDuration(
 
     public bool ReadsPower { get; } = definition.Conditions.Any(t => t.State == DurationState.PowerAtMostOther);
     public bool ReadsCounters { get; } = definition.Conditions.Any(t => t.State == DurationState.HasCounter);
+    public bool ReadsAttachments { get; } = definition.Conditions.Any(t => t.State == DurationState.Enchanted);
 
     public bool CanStart(ContinuousEffectsService service, Abilities.ResolutionContext? resolution)
     {
@@ -52,7 +54,11 @@ internal sealed class BoundDuration(
         foreach (var term in definition.Conditions)
         {
             var tracked = term.Object == DurationObject.Source ? _source : _affected;
-            if (OnBattlefield(tracked) is { } card && candidates.Contains(card)) return true;
+            if (OnBattlefield(tracked) is not { } card) continue;
+            if (candidates.Contains(card)) return true;
+            if (term.State == DurationState.Enchanted && card is Permanent bearer)
+                for (var slot = 0; slot < bearer.AttachmentSlots; slot++)
+                    if (bearer.AttachmentIn(slot) is { } attachment && candidates.Contains(attachment)) return true;
         }
         return false;
     }
@@ -91,6 +97,8 @@ internal sealed class BoundDuration(
             if (term.State == DurationState.HasCounter
                 && (term.Counter is not { } counter || card is not Permanent permanent || permanent.Counters.Count(counter) == 0))
                 return false;
+            if (term.State == DurationState.Enchanted && (card is not Permanent host
+                || !(powerReader?.Observe(() => IsEnchanted(host)) ?? IsEnchanted(host)))) return false;
             if (powerReader != null && term.State == DurationState.PowerAtMostOther)
             {
                 var other = term.Object == DurationObject.Source ? _affected : _source;
@@ -99,6 +107,15 @@ internal sealed class BoundDuration(
             }
         }
         return true;
+    }
+
+    // CR 303.4b, 702.26b. Only an Aura that is still attached and in the game enchants the host.
+    internal static bool IsEnchanted(Permanent host)
+    {
+        for (var slot = 0; slot < host.AttachmentSlots; slot++)
+            if (host.AttachmentIn(slot) is { IsPresentOnBattlefield: true } attachment
+                && CurrentCharacteristics.HasSubtype(attachment, CardSubtype.Aura)) return true;
+        return false;
     }
 
     /// <summary>CR 611.2b. Read duration terms whose facts the mana prefix projects.

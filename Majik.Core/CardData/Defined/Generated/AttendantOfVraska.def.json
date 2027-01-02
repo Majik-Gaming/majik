@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AttendantOfVraska", "name": "Attendant of Vraska",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{G}", "types": ["Creature"], "subtypes": ["Zombie", "Soldier"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GainLife", "amount": {"$type": "SourcePower", "printedReference": "this creature"
+      }},
+      "if": {"$type": "YouControl", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Planeswalker"},
+        {"$type": "HasCardSubtype", "subtype": "Vraska"}
+      ]}}
+    }]
+  }]}
+}

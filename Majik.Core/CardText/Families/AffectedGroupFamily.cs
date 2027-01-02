@@ -350,8 +350,23 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     {
         const string controller = " you control ";
         var index = words.IndexOf(controller, StringComparison.Ordinal);
-        return index >= 0 && PermanentPhrase.ReadPower(words[(index + controller.Length)..]) is not null;
+        if (index < 0) return false;
+        var quality = words[(index + controller.Length)..];
+        return ReadBaseSize(quality) is not null || PermanentPhrase.ReadPower(quality) is not null;
     }
+
+    private const string BaseSizeWords = "with base power and toughness ";
+
+    private static ObjectFilter.BaseSize? ReadBaseSize(string text)
+    {
+        if (!text.StartsWith(BaseSizeWords, StringComparison.Ordinal)) return null;
+        var pair = text[BaseSizeWords.Length..].Split('/');
+        return pair is [var p, var t] && int.TryParse(p, out var power) && int.TryParse(t, out var toughness)
+            && PrintBaseSize(new(power, toughness)) == text ? new(power, toughness) : null;
+    }
+
+    private static string PrintBaseSize(ObjectFilter.BaseSize size) =>
+        FormattableString.Invariant($"{BaseSizeWords}{size.Power}/{size.Toughness}");
 
     // One group after "all"/"each" and "other": members, then the controller, then one qualifier.
     private static ObjectFilter? SweepGroup(string text, bool each, Phrase phrase, bool counted = false, bool damage = false)
@@ -700,6 +715,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (declaration && text == CounterQualifierWords(CounterType.MinusOneMinusOne, each)) return ObjectFilter.HasCounters(CounterType.MinusOneMinusOne);
         if (declaration && StaticClause.StatusQualifier(text, each) is { } status) return status;
         if (declaration && text == "with power less than this creature's power") return ObjectFilter.PowerLessThanSource;
+        if (!declaration && ReadBaseSize(text) is { } baseSize) return baseSize;
         if (PermanentPhrase.ReadPower(text) is { } power) return power;
         if (!text.StartsWith("with ", StringComparison.Ordinal)) return null;
         var list = text["with ".Length..];
@@ -878,6 +894,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.LowerPowerThanSource when declaration:
                     Fill(ref qualifier, "with power less than this creature's power"); break;
                 case ObjectFilter.PowerCompared p when whole: Fill(ref qualifier, PermanentPhrase.PowerWords(p)); break;
+                case ObjectFilter.BaseSize b when whole && !declaration: Fill(ref qualifier, PrintBaseSize(b)); break;
                 case ObjectFilter.HasName n when whole:
                     nameBeforeController = controller is null;
                     Fill(ref qualifier, NamedQualityWords.Qualifier(n)); break;

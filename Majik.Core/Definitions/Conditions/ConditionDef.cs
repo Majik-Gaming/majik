@@ -323,14 +323,21 @@ public abstract partial record ConditionDef : IDefinitionData
     public sealed record HasAttached(CardSubtype Attachment) : ConditionDef
     {
         public bool SaysThisCreature { get; init; }
+        public int AtLeast { get; init; } = 1;
+        public int? AtMost { get; init; }
 
         internal override bool AsksTheSource => true;
 
         internal override Func<TriggeredAbility, bool> BindTriggerCheck() => firing =>
-            firing.Source is Card source && firing.SourceView(source).Status is { } status
-            && status.Attachments.Any(attachment => CurrentCharacteristics.HasSubtype(attachment, Attachment));
+        {
+            if (firing.Source is not Card source || firing.SourceView(source).Status is not { } status) return false;
+            if (AtLeast == 1 && AtMost is null)
+                return status.Attachments.Any(attachment => CurrentCharacteristics.HasSubtype(attachment, Attachment));
+            var count = status.Attachments.Count(attachment => CurrentCharacteristics.HasSubtype(attachment, Attachment));
+            return count >= AtLeast && (AtMost is null || count <= AtMost);
+        };
 
-        internal override ObjectFilter AsFilter() => ObjectFilter.HasAttached(ObjectFilter.Is(Attachment));
+        internal override ObjectFilter AsFilter() => ObjectFilter.HasAttached(ObjectFilter.Is(Attachment), AtLeast, AtMost);
     }
 
     /// <summary>"Its power is 6 or greater", "her power is 1 or less" (CR 208.1, 613.4). <paramref name="Whose"/> is the

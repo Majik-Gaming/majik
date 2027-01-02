@@ -747,6 +747,8 @@ internal static partial class TriggeredLineGames
         if (Take(@"\bthat entered (?:the battlefield )?this turn\b"))
             ok &= you.Game?.Services.TurnState.DidEnterThisTurn(p) == true;
         if (Take(@"\byou control\b")) ok &= ReferenceEquals(p.Controller, you);
+        if (PrintedBaseSize.Of(rest) is { } size && Take(PrintedBaseSize.Words))
+            ok &= size.Matches(PrintedBaseSize.LayerBoundary(you.Game!), p);
         if (Take(@"\b(defending player|that player) controls\b")) ok &= ReferenceEquals(p.Controller, defender);
         if (Take(@"\byou own\b")) ok &= ReferenceEquals(p.Owner, you);
         if (Take(@"\bnonenchantment\b")) ok &= !p.HasType(CardType.Enchantment);
@@ -1090,6 +1092,8 @@ internal static partial class TriggeredLineGames
         bool entryReplacedWithTapped = false)
     {
         words.Boost?.Arrange(game);
+        if (words.Boost is { CountsSourceCounters: true } && PrintedBaseSize.Of(words.Subject) is { } size)
+            size.Arrange(game);
         if (words.Own is CounterThenRevealFirstLandEffectGame counterThenReveal)
         {
             await counterThenReveal.Play(game, you, source!, words, sourceLeaves);
@@ -1680,6 +1684,12 @@ internal static partial class TriggeredLineGames
         Board board, StepStateType step, bool sourceLeaves, Permanent? host = null)
     {
         var attacker = host ?? source;
+        var countsSourceCounters = words.Boost is { CountsSourceCounters: true };
+        if (countsSourceCounters)
+        {
+            source.Counters.Add(CounterType.PlusOnePlusOne, 2);
+            source.Counters.Add(CounterType.Charge, 1);
+        }
         var lateAttacker = words.GainsPerAttacker ? game.Place(you, "Memnite") as Permanent : null;
         // A land, a Vehicle or an artifact attacks only once something has made it a creature (CR 508.1a).
         if (!attacker.IsEffectivelyCreature())
@@ -1735,6 +1745,13 @@ internal static partial class TriggeredLineGames
         var expected = words;
         game.Script(you).QueuePriorityAt(step, _ =>
         {
+            // CR 608.2h: the count is read at resolution or as the source last was on the battlefield.
+            int? lastCount = null;
+            if (countsSourceCounters)
+            {
+                source.Counters.Add(CounterType.PlusOnePlusOne, 1);
+                if (sourceLeaves) lastCount = source.Counters.Count(CounterType.PlusOnePlusOne);
+            }
             if (sourceLeaves) Leave(game, source);
             if (lateAttacker is not null && game.Game.Combat is { } combat)
             {
@@ -1744,6 +1761,7 @@ internal static partial class TriggeredLineGames
                 expected = words with { Gains = words.Gains * combat.Attacks.Count };
             }
             before = Look(game, words, source, you, targets, attackers, board);
+            if (lastCount is { } amount) before = before with { BoostAmount = amount };
             return PriorityAction.Pass;
         });
         game.Script(you).QueuePriorityAt(step, _ =>

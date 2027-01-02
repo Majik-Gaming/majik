@@ -1,0 +1,4 @@
+card	line	proved by	text
+Subjugate the Hobbits	hash	368edb27beca6b0a	
+Subjugate the Hobbits	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Sorcery
+Subjugate the Hobbits	1	GiveGroupControlInAGameTests.OnlyNoncommandersInThePrintedManaRangeChangeHands, family:spell-instruction(gain-control;gain control of each noncommander creature with mana value 3 or less)	Gain control of each noncommander creature with mana value 3 or less.

@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.CardText.Families;
 using Majik.Core.Players;
@@ -71,8 +72,16 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
         "one" or "1" => 1, "two" or "2" => 2, "three" or "3" => 3, _ => null,
     };
 
+    internal bool CountsSourceCounters => Noun == "+1/+1 counters on ~";
+
     internal void Arrange(TestGame game)
     {
+        if (CountsSourceCounters) return;
+        if (PrintedBaseSize.Counted(Noun) is { } size)
+        {
+            size.Arrange(game);
+            return;
+        }
         if (IsObjectAmount || Noun is ColorsSpent or TriggeringSpellKicks || FixedAmount(Noun) is not null) return;
         if (Noun is PermanentColors or PermanentColor or OtherArtifactColors or "color among other artifacts you control")
         {
@@ -254,6 +263,13 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
     internal int Count(TestGame game, Player you, Permanent? source = null, Permanent? target = null,
         IReadOnlySet<Permanent>? excluded = null)
     {
+        if (CountsSourceCounters) return source?.Counters.Count(CounterType.PlusOnePlusOne) ?? 0;
+        if (PrintedBaseSize.Counted(Noun) is { } size)
+        {
+            var boundary = PrintedBaseSize.LayerBoundary(game.Game);
+            return game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards().OfType<Permanent>())
+                .Count(p => p.Controller == you && excluded?.Contains(p) != true && size.Matches(boundary, p));
+        }
         if (Noun is "its power" or "that creature's power" && target is not null)
             return Math.Max(0, target.GetEffectivePower());
         if (Noun is "its toughness" or "that creature's toughness" && target is not null)

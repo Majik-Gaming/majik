@@ -1,0 +1,5 @@
+card	line	proved by	text
+Homeward Path	hash	f4b04b27eed63e3e	
+Homeward Path	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Homeward Path	1	family:tap-for-mana(C)	{T}: Add {C}.
+Homeward Path	2	GiveGroupControlInAGameTests.TheOwnersGetAllCreaturesIncludingTokensAtTheSameTime, family:simple-activation(gain-control;{T}: Each player gains control of all creatures they own.)	{T}: Each player gains control of all creatures they own.

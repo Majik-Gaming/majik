@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "InversionBehemoth", "name": "Inversion Behemoth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{C}{C}", "types": ["Creature"], "subtypes": ["Eldrazi"], "power": 2, "toughness": 9
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+      "effect": {"$type": "SwitchPowerAndToughness",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "any number of target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2147483647
+      }]
+    }]
+  }]}
+}

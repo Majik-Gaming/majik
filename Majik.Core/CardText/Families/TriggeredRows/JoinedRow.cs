@@ -29,7 +29,7 @@ internal sealed class JoinedRow : TriggerInstructionRow
         && (IsCounterThenTokens(joined) || IsLifeThenOptionalReturn(joined)
             || OrderedSteps.HasPermanentRider(joined)
                 && joined.Steps.Count is 2 or 3
-                && joined.Steps.All(step => OrderedSteps.ChangedPermanent(step) is Affected.ThisObject or Affected.Target
+                && joined.Steps.All(step => OrderedSteps.ChangedPermanent(step) is Affected.ThisObject or Affected.Target or Affected.Each
                     || MayJoinIndependently(step))
             // The one return that joins is the dying permanent's own (CR 603.10a): it takes no target.
             || joined.Steps.All(step => step is not EffectDef.ReturnFromGraveyard { Who: not Affected.DepartedSource }

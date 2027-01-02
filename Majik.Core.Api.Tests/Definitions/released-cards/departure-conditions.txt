@@ -1,0 +1,16 @@
+# A condition checked when a permanent dies or leaves and again as its trigger resolves.
+Angelic Sleuth
+Attendant of Vraska
+Basri's Lieutenant
+Blowfly Infestation
+Burning-Eye Zubera
+Deathknell Berserker
+Dragonfly Swarm
+Guildsworn Prowler
+Hawkeye, Avenging Archer
+Promising Duskmage
+Rushing-Tide Zubera
+Slaughterhouse Bouncer
+Sphinx of False Conclusions
+Urza's Miter
+Walltop Sentries

@@ -543,12 +543,14 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         "nonsnow" => !ObjectFilter.Is(CardSupertype.Snow),
         "nonbasic" => !ObjectFilter.Is(CardSupertype.Basic),
         "nontoken" => !ObjectFilter.Token,
+        "noncommander" => !new ObjectFilter.IsCommander(),
         _ => null,
     };
 
     private static bool IsNegation(ObjectFilter term) => term is ObjectFilter.Not
     {
-        A: ObjectFilter.HasCardType or ObjectFilter.HasColor or ObjectFilter.HasCardSupertype or ObjectFilter.IsAToken,
+        A: ObjectFilter.HasCardType or ObjectFilter.HasColor or ObjectFilter.HasCardSupertype
+            or ObjectFilter.IsAToken or ObjectFilter.IsCommander,
     };
 
     private static string SubtypeWord(CardSubtype subtype) => subtype == CardSubtype.AssemblyWorker ? "Assembly-Worker" : subtype.ToString();
@@ -586,7 +588,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
             ObjectFilter.HasColor color => color.Color.ToString().ToLowerInvariant(),
             ObjectFilter.ColorsCounted count => count.Several ? "multicolored" : "monocolored",
             ObjectFilter.Not { A: ObjectFilter.HasCardType or ObjectFilter.HasColor or ObjectFilter.HasCardSupertype
-                or ObjectFilter.IsAToken } not => "non" + WriteFilter(not.A),
+                or ObjectFilter.IsAToken or ObjectFilter.IsCommander } not => "non" + WriteFilter(not.A),
             ObjectFilter.ExactPt pt => $"{pt.Power}/{pt.Toughness}",
             ObjectFilter.IsAttackingNow => "attacking",
             ObjectFilter.IsSuspected => "suspected",

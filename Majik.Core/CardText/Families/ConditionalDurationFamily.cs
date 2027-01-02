@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Majik.Core.Counters;
 using Majik.Core.Layers;
 
 namespace Majik.Core.CardText.Families;
@@ -9,6 +10,9 @@ public sealed class ConditionalDurationFamily : INodeFamily<DurationDef.Conditio
     private const string Prefix = "for as long as ";
     private const string Tapped = " remains tapped";
     private const string Present = " remains on the battlefield";
+    private const string HeldCounter = Prefix + "it has ";
+    private const string OnIt = " counter on it";
+    private const string Enchanted = Prefix + "that creature is enchanted";
 
     public string Id => "duration.conditional";
 
@@ -49,6 +53,32 @@ public sealed class ConditionalDurationFamily : INodeFamily<DurationDef.Conditio
     }
 
     private static bool IsSource(string text, Phrase phrase) => SelfReference.IsWholeReference(text, phrase.Card);
+
+    internal static DurationDef.Conditional? ReadAffected(string words, bool readsEnchanted = false)
+    {
+        if (readsEnchanted && words == Enchanted)
+            return new([new(DurationObject.Affected, DurationState.Enchanted)]);
+        if (!words.StartsWith(HeldCounter, StringComparison.Ordinal) || !words.EndsWith(OnIt, StringComparison.Ordinal))
+            return null;
+        var named = words[HeldCounter.Length..^OnIt.Length];
+        var name = named.StartsWith("an ", StringComparison.Ordinal) ? named[3..]
+            : named.StartsWith("a ", StringComparison.Ordinal) ? named[2..] : "";
+        var known = CounterWords.Of(name);
+        if (name.Length == 0 || (known is null && name.Any(c => !char.IsAsciiLetterLower(c)))
+            || named != $"{CounterWords.Article(name)} {name}") return null;
+        var counter = known?.Counter ?? new CounterType(SliceInfo.Sentence(name));
+        return new([new(DurationObject.Affected, DurationState.HasCounter) { Counter = counter }]);
+    }
+
+    internal static string? PrintAffected(DurationDef.Conditional duration, bool readsEnchanted = false)
+    {
+        if (readsEnchanted && duration.Conditions is [{ Object: DurationObject.Affected, State: DurationState.Enchanted }])
+            return Enchanted;
+        if (duration.Conditions is not
+            [{ Object: DurationObject.Affected, State: DurationState.HasCounter, Counter: { } counter }]) return null;
+        var name = SliceInfo.Lower(counter.Name);
+        return $"{HeldCounter}{CounterWords.Article(name)} {name}{OnIt}";
+    }
 
     public string Render(DurationDef.Conditional node, IRenderer renderer)
     {

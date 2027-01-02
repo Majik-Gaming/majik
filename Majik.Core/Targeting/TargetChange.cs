@@ -222,7 +222,7 @@ internal sealed partial class TargetChange
                     ability.ChosenDamageDivision, final));
                 break;
             case TriggeredAbility trigger:
-                trigger.CommitTargetChange(final, RemapDivision(trigger.DamageDivision?.TargetSlotIndex,
+                trigger.CommitTargetChange(final, RemapDivision(trigger.DamageDivisionSlot,
                     trigger.ChosenDamageDivision, final));
                 break;
         }

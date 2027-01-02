@@ -197,19 +197,27 @@ public sealed class MayPayInAGameTests
     }
 
     // CR 603.4: the intervening condition is checked again before offering payment.
-    [Fact]
-    public async Task NoPaymentWhenTheArtifactIsGone()
+    [Theory]
+    [InlineData(Theirs, false)]
+    [InlineData("Whenever another creature you control dies", true)]
+    public async Task NoPaymentWhenTheArtifactIsGone(string head, bool dies)
     {
-        using var game = New();
+        using var game = New(dies ? 4 : 2);
         game.SetTurn(game.Bob);
-        var frame = TriggerProductGame.Frame(Theirs, "if you control an artifact, you may pay {1}. If you do, draw a card");
+        var frame = TriggerProductGame.Frame(head, "if you control an artifact, you may pay {1}. If you do, draw a card");
         game.Place(game.Alice, (Card)Majik.Core.Definitions.DefinitionBuild.Build(
             Majik.Core.Definitions.CardDefinition.Creature("Fixture Listener", "", 2, 8).WithAbility(frame).Build(), game.Alice));
         var relic = (Permanent)game.Place(game.Alice, "Darksteel Relic");
         var land = Lands(game, game.Alice, 1)[0];
-        Draw(game, game.Bob, 1);
+        if (dies) game.Leave(game.Place(game.Alice, "Grizzly Bears"), ZoneType.Graveyard);
+        else Draw(game, game.Bob, 1);
         Assert.Equal(1, game.Services.Triggers.PendingCount);
-        game.Leave(relic, ZoneType.Exile);
+        game.Script(game.Bob).QueuePriorityAt(game.Game.CurrentStep!.Value, _ =>
+        {
+            Assert.Equal(1, game.Services.Stack.Count);
+            game.Leave(relic, ZoneType.Exile);
+            return PriorityAction.Pass;
+        });
         await game.ResolveAsync();
         Assert.False(land.IsTapped);
         Assert.Equal(0, Hand(game.Alice));
