@@ -197,9 +197,12 @@ public static class CreatureSacrificeActivationPolicy
         // CR 508.1, 704.5a. Keep an attacker that can already finish the game this turn.
         if (definition?.Effect is EffectDef.SearchForLands { To: FoundLandsGo.IntoYourHand } search
             && SearchWorth.JudgesDestination(search)
-            && ReferenceEquals(ctx.ActivePlayer, self) && ctx.CurrentPhase == StateMachine.StepStateType.PreCombatMain
-            && given.Any(permanent => permanent.IsEffectivelyCreature() && SacrificeGain.OpenAttack(permanent, ctx) >= SacrificeGain.Win))
-            return int.MinValue;
+            && ReferenceEquals(ctx.ActivePlayer, self) && ctx.CurrentPhase == StateMachine.StepStateType.PreCombatMain)
+        {
+            foreach (var permanent in given)
+                if (permanent.IsEffectivelyCreature() && SacrificeGain.OpenAttack(permanent, ctx) >= SacrificeGain.Win)
+                    return int.MinValue;
+        }
         if (self.Game?.Services.Triggers.HasWatchedDepartures == true
             && DepartureWatchValue.SacrificeLoses(self, given,
                 BotLifePolicy.LifePaidBy(new PriorityAction.CastSpell(card, [], AlternativeCost: alternative, AdditionalCosts: offered))))
