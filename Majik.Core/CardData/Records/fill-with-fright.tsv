@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fill with Fright	hash	51332346117674c6	
+Fill with Fright	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Fill with Fright	1	family:ordered-steps-spell(target player discards two cards. Scry 2)	Target player discards two cards. Scry 2.

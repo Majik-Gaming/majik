@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dismal Failure	hash	aa4736041b454d23	
+Dismal Failure	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Dismal Failure	1	family:target-controller-spell(discards;counter target spell. Its controller discards a card)	Counter target spell. Its controller discards a card.

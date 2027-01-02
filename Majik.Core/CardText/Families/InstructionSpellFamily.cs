@@ -111,7 +111,8 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     private protected override bool ReadsLeaning(string paragraph)
     {
         if (ParleyRow.IsSpell(paragraph) || LookAndTakePhrase.HasFallback(paragraph)
-            || MillThenTakeRow.NamesOwnMill(paragraph)) return true;
+            || MillThenTakeRow.NamesOwnMill(paragraph)
+            || PlayersDiscardRow.ReadsCountedSpell(paragraph)) return true;
         foreach (var row in SpellInstructionRow.All)
             if (row.ReadsLeaning(paragraph)) return true;
         // These references name cards, a choice or the two ends of a redirected hit within this same printed paragraph

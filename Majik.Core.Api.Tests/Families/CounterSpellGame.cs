@@ -145,6 +145,7 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
     internal static bool OffersCounterPayment(EffectDef? effect) => effect switch
     {
         EffectDef.MayPay { Who: Affected.StackTargetController, Otherwise: EffectDef.CounterSpell } => true,
+        EffectDef.ThenForTargetController joined => OffersCounterPayment(joined.First),
         EffectDef.Modal modal => modal.Modes.Any(mode => OffersCounterPayment(mode.Effect)),
         EffectDef.Sequence sequence => sequence.Steps.Any(OffersCounterPayment),
         _ => false,

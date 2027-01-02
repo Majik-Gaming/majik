@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WheelOfFate", "name": "Wheel of Fate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Sorcery"], "colorIndicator": ["Red"]},
+    "abilities": [{"$type": "SuspendDef", "timeCounters": 4, "mana": "{1}{R}"}],
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "PlayersDiscard",
+        "who": {"$type": "Each", "group": "Each"},
+        "count": 1, "amount": "Hand"
+      }},
+      {
+        "effect": {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 7},
+        "join": "CommaThen", "subject": "Shared"
+      }
+    ]}}
+  }]}
+}

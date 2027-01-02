@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "LoreBroker", "name": "Lore Broker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 1}},
+        {
+          "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Each"}, "count": 1},
+          "join": "CommaThen", "subject": "Shared"
+        }
+      ]}
+    }]
+  }]}
+}
