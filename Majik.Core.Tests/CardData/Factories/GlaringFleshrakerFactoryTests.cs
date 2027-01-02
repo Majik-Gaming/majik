@@ -115,15 +115,15 @@ public class GlaringFleshrakerFactoryTests
         var ownersSpell = game.Place(game.Alice, "Sol Ring", ZoneType.Hand);
         Assert.True(await game.CastAsync(game.Alice, ownersSpell));
         await game.ResolveAsync();
-        Assert.DoesNotContain(game.Alice.Zones.Battlefield.GetCards(), card => card.IsToken);
-        Assert.DoesNotContain(game.Bob.Zones.Battlefield.GetCards(), card => card.IsToken);
+        Assert.DoesNotContain(game.Alice.Zones.Battlefield.GetCards(), card => card is Permanent { IsToken: true });
+        Assert.DoesNotContain(game.Bob.Zones.Battlefield.GetCards(), card => card is Permanent { IsToken: true });
 
         game.SetTurn(game.Bob, turn: 2);
         game.AddMana(game.Bob, "1");
         var controllersSpell = game.Place(game.Bob, "Sol Ring", ZoneType.Hand);
         Assert.True(await game.CastAsync(game.Bob, controllersSpell));
         await game.ResolveAsync();
-        Assert.DoesNotContain(game.Alice.Zones.Battlefield.GetCards(), card => card.IsToken);
+        Assert.DoesNotContain(game.Alice.Zones.Battlefield.GetCards(), card => card is Permanent { IsToken: true });
         var spawn = Assert.Single(game.Bob.Zones.Battlefield.GetCards().OfType<Creature>(), card => card.IsToken);
         Assert.True(spawn.HasSubtype(CardSubtype.Spawn));
         Assert.Equal(19, game.Alice.LifeTotal);

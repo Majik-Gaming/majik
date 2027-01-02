@@ -1094,30 +1094,18 @@ public static class TokenFactory
     /// (CR 605.3a only gates {T} costs).</summary>
     public static Creature CreateEldraziSpawn(Player controller, ZoneService? zones = null)
     {
-        if (controller == null) throw new ArgumentNullException(nameof(controller));
-
-        CardSubtype[] subtypes = [CardSubtype.Eldrazi, CardSubtype.Spawn];
-        var token = new Creature(UnstatedName(subtypes), manaCost: "",
-            power: 0, toughness: 1,
-            subtypes: subtypes)
-        {
-            Owner = controller,
-            Controller = controller,
-            IsToken = true,
-            HasSummoningSickness = true,
-        };
-        // CR 111.10, 605.1a. Spawn are colorless and pay by sacrificing their bearer without tapping.
-        token.SetTokenColors(Array.Empty<ManaColor>());
-        token.AddAbility(SpawnMana.Plain(token, controller, ColorlessMana, canActivate: null));
-
-        // CR 111.1-2 — a token is put onto the battlefield from no zone (#3933).
-        ZoneService.PutNewObjectOntoBattlefield(token, controller, zones);
-
-        return token;
+        ArgumentNullException.ThrowIfNull(controller);
+        return Mint(EldraziSpawn, controller, zones);
     }
+
+    // CR 614.12, 614.16: await replacements for creation and battlefield entry.
+    internal static ValueTask CreateEldraziSpawnAsync(Player controller, ResolutionContext ctx, ZoneService? zones) =>
+        CreateOnBattlefieldAsync(EldraziSpawn, controller, 1, ctx, fallback: zones);
 
     private static readonly TapManaDef SpawnMana = new(Seq.Of("{C}"), SacrificeSelf: true, Tap: false);
     private static readonly ManaCost ColorlessMana = ManaCost.Parse("{C}");
+    private static readonly TokenSpec EldraziSpawn = new(0, 1, [CardSubtype.Eldrazi, CardSubtype.Spawn],
+        Abilities: static (token, controller) => [SpawnMana.Plain(token, controller, ColorlessMana, canActivate: null)]);
 
     /// <summary>The abilities of a predefined token, bound to
     /// <paramref name="source"/>. An effect reads "you" and its targets from the

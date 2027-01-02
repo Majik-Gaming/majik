@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   a card-characteristic gate), but the gate is "colorless" rather than
 ///   "noncreature". On resolution the effect mints one Eldrazi Spawn token
 ///   (0/1 colorless creature with "Sacrifice this token: Add {C}.") under
-///   the controller via <see cref="TokenFactory.CreateEldraziSpawn"/> — the
+///   the controller via <see cref="TokenFactory.CreateEldraziSpawnAsync"/> — the
 ///   shared Eldrazi-Spawn primitive (CR 111.10).
 /// - <b>Another-colorless-creature-enters trigger (CR 603.6a)</b> — fires
 ///   on a <see cref="CardMovedEvent"/> → Battlefield for a creature OTHER
@@ -133,9 +133,9 @@ public static class GlaringFleshrakerFactory
         // shared TokenFactory primitive (CR 111.10). Functions while the
         // Fleshraker is on the battlefield (CR 603.5).
         // ----------------------------------------------------------------
-        var spawnEffect = Effect.WithContext(
+        var spawnEffect = new Effect(
             $"{CardName}: create a 0/1 colorless Eldrazi Spawn (cast a colorless spell)",
-            rc => TokenFactory.CreateEldraziSpawn(rc.You(abilitySource), ResolvingGame.Zones(rc, zoneService)));
+            rc => TokenFactory.CreateEldraziSpawnAsync(rc.You(abilitySource), rc, zoneService));
 
         var castTrigger = new TriggeredAbility(
             source: card,
