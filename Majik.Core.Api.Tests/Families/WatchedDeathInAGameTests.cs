@@ -755,6 +755,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 damageCondition = condition;
             if (condition == NoRingBearerConditionGame.Text && on is WatchedEntryRow)
                 damageCondition = condition;
+            if (condition == CompletedDungeonConditionGame.Words && frame.Effect is EffectDef.BecomeForm)
+                damageCondition = condition;
             if (frame.When is TriggerDef.EachPlayerStep && TriggeredIfWitness.IsFact(condition))
                 damageCondition = condition;
             if (kicked is not null || frame.If is ConditionDef.SourceSuspected or ConditionDef.NoRingBearer
@@ -793,6 +795,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             && on is not (WatchedCombatDamageRow or GroupCombatDamageRow or AttachedCombatDamageRow or AttachedDamageRow)
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.BecomeForm or EffectDef.DealDamageTogether
                 or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd } or EffectDef.DoubleSourcePower)
+            && frame.Effect is not EffectDef.Instructions { Steps: [EffectDef.Untap, EffectDef.BecomeForm] }
+            && frame.Effect is not EffectDef.InsteadIf { Usually: EffectDef.BecomeForm, Instead: EffectDef.BecomeForm }
             && !(frame.When is TriggerDef.AttacksSelf or TriggerDef.CombatDamageSelf && frame.Effect is EffectDef.ExileTopForPlay)
             && !(frame.When is TriggerDef.CombatDamageSelf && words.TrimEnd('.') == DestroyTargetInstructionGame.DamagedPlayersArtifact)
             && frame is not { When: TriggerDef.YourCreatureSubtypeHitsAPlayer,
