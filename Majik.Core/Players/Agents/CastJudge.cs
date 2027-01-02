@@ -146,6 +146,7 @@ public static partial class CastJudge
         if ((CastWayDef.RequiredOf(card) is not null || CastWayDef.SelectedGraveyardWay(card, alternative, null) is not null)
             && BotPolicies.HoldRequiredCastPayment.Holds(game, card, definition, alternative, additional: null)) return false;
         if (LifeLossRule.RefusesCast(game, self, card, definition, free, alternative: alternative)) return false;
+        if (HoldDrawThatDecks.EntryDrawLeavesTooFew(game, card)) return false;
         if (definition is null)
             return !CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery);
         if (free && definition is { Effect: null, WouldChangeSomething: not null }

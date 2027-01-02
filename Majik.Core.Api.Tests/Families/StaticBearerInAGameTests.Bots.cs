@@ -25,6 +25,35 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class StaticBearerInAGameTests
 {
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BothBotsWaitUntilTheyCanSurviveTheCountedEntryDraw(bool client)
+    {
+        using var game = new TestGame(new TestSeat(Deck: ["Forest"]), new TestSeat(), new TestSeat(), dave: new TestSeat());
+        using var scope = game.Game.EnterScope();
+        game.SetTurn(game.Alice);
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(bear, 1, 1));
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Bob, "Grizzly Bears");
+        var source = (Permanent)game.Place(game.Alice, "Duskana, the Rage Mother", ZoneType.Hand);
+        game.AddMana(game.Alice, "CCRGW");
+        var bot = AttachmentBot(game, client);
+        game.SetAgent(game.Alice, bot);
+        Assert.False(CastJudge.WouldCast(game.Context(game.Alice), source));
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+
+        game.Place(game.Alice, "Forest", ZoneType.Library);
+        game.Place(game.Alice, "Forest", ZoneType.Library);
+        Assert.True(CastJudge.WouldCast(game.Context(game.Alice), source));
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+        Assert.True(await game.ActAsync(game.Alice, cast));
+        await game.ResolveAsync();
+        Assert.True(source.IsPresentOnBattlefield);
+        Assert.Equal(1, game.Alice.Zones.Library.Count);
+    }
+
+    [Theory]
     [InlineData("Sea Legs", "U", false, false)]
     [InlineData("Sea Legs", "U", true, false)]
     [InlineData("Akki War Paint", "R", false, true)]
