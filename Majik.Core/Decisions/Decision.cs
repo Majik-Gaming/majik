@@ -192,7 +192,6 @@ public sealed record LibraryDistributionPick(bool Bottom, IReadOnlyList<ICard> P
     internal bool ToHandFromTop { get; init; }
 
     /// <summary>A public permanent that receives a counter if the optional hand choice is declined.</summary>
-    internal Permanent? CounterInstead { get; init; }
 
     /// <summary>The picked card leaves the top of its owner's library for good.</summary>
     internal bool TakesAway { get; init; }

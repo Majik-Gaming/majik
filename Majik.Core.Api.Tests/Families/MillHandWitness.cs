@@ -15,7 +15,7 @@ internal static class MillHandWitness
         return name switch { "two" => 2, "three" => 3, "four" => 4, "five" => 5, _ => throw new ArgumentException(words) };
     }
 
-    internal static void Stock(TestGame game, Player you, string words)
+    internal static void Stock(TestGame game, Player you, string words, bool forceTreasure = false)
     {
         var witness = words.Contains("Plains", StringComparison.Ordinal) ? "Plains"
             : words.Contains("noncreature, nonland", StringComparison.Ordinal) ? "Opt"
@@ -27,13 +27,13 @@ internal static class MillHandWitness
         var nonmatch = witness == "Opt" ? "Grizzly Bears" : "Lightning Bolt";
         for (var i = 0; i < 24; i++)
         {
-            var card = game.Place(you, i % 2 == 0 ? nonmatch : witness, ZoneType.Library);
+            var card = game.Place(you, forceTreasure || i % 2 == 0 ? nonmatch : witness, ZoneType.Library);
             you.Zones.Library.RemoveCard(card);
             you.Zones.Library.InsertCardAt(0, card);
         }
     }
 
-    internal static Action<int> Watch(TestGame game, Player you, string words)
+    internal static Action<int> Watch(TestGame game, Player you, string words, bool expectTreasure = false)
     {
         var count = Count(words);
         var library = you.Zones.Library.CardsView.ToArray();
@@ -43,13 +43,15 @@ internal static class MillHandWitness
         var others = game.Players.Where(seat => seat != you)
             .Select(seat => (seat, seat.Zones.Library.CardsView.Count)).ToArray();
         var draws = game.Record<CardDrawnEvent>();
+        var treasures = expectTreasure ? TreasureCount() : 0;
         return times =>
         {
             Assert.Empty(draws);
             Assert.Equal(library.Skip(count * times), you.Zones.Library.CardsView);
             var milled = library.Take(count * times).ToArray();
             var taken = you.Zones.Hand.CardsView.Except(hand).ToArray();
-            Assert.Equal(times, taken.Length);
+            Assert.Equal(expectTreasure ? 0 : times, taken.Length);
+            if (expectTreasure) Assert.Equal(treasures + times, TreasureCount());
             if (moves is not null)
             {
                 // An event can put a creature into the graveyard after this watch starts (CR 603.6c).
@@ -61,5 +63,7 @@ internal static class MillHandWitness
             Assert.All(milled.Except(taken), card => Assert.True(card.Zone is ZoneType.Graveyard or ZoneType.Exile));
             foreach (var (seat, cards) in others) Assert.Equal(cards, seat.Zones.Library.CardsView.Count);
         };
+
+        int TreasureCount() => you.Zones.Battlefield.CardsView.Count(card => card.Name == "Treasure Token");
     }
 }

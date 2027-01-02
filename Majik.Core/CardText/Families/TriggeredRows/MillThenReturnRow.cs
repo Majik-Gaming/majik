@@ -1,3 +1,4 @@
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -32,6 +33,9 @@ internal sealed class MillThenReturnRow : TriggerInstructionRow
                     NamesDestinationInArrival: false }, To: ReturnTo.Hand, HandChoice: { } hand, IfUnable: var fallback,
                     MayReturn: false, OpponentChoosesOne: false } back],
         } && ((Affected.YourGraveyardCards)back.Who).Filter == ObjectFilter.Any
+            // The creature/Spacecraft return belongs with whole-card Station proof.
+            && hand.Kind is not CostSpellFilter.Either
+            { Left: CostSpellFilter.Type { Value: CardType.Creature }, Right: CostSpellFilter.Subtype { Value: CardSubtype.Spacecraft } }
             && (fallback is null || !hand.Optional && hand.UpTo == 0 && hand.SecondKind is null
                 && HandSelectionWords.SupportsTail(fallback, EffectDef.HandSelectionCondition.IfImpossible));
 

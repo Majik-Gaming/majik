@@ -218,12 +218,22 @@ public sealed class MillThenTakeInAGameTests
             offered = true;
             return Assert.Single(eligible);
         }
-        if (name == "Patient Naturalist") game.Script(alice).QueueFromRevealed((_, eligible) => Answer(eligible));
-        else game.Script(alice).QueueFromPile(Answer);
+        var fromMilledBatch = name == "Patient Naturalist";
+        if (fromMilledBatch)
+            game.Script(alice).QueueFromRevealed((shown, eligible) =>
+            {
+                offered = true;
+                Assert.Same(candidate, Assert.Single(shown));
+                if (land) return Assert.Single(eligible);
+                Assert.Empty(eligible);
+                return null;
+            });
+        else
+            game.Script(alice).QueueFromPile(Answer);
         await game.EnterAsync(alice, Fixture(game, name));
         await game.ResolveAsync();
 
-        Assert.Equal(land, offered);
+        Assert.Equal(land || fromMilledBatch, offered);
         Assert.Equal(land ? ZoneType.Hand : ZoneType.Graveyard, candidate.Zone);
         Assert.Equal(!land, alice.Zones.Battlefield.CardsView.Any(card => card.Name == "Treasure Token"));
     }

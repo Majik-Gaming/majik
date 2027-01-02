@@ -155,10 +155,14 @@ public sealed class GameContext
     /// <summary>How to value candidates at this private library pick. Other views carry no distribution.</summary>
     public Decisions.LibraryDistributionPick? LibraryDistribution { get; private set; }
 
-    internal GameContext ForLibraryDistribution(Decisions.LibraryDistributionPick distribution)
+    internal Cards.Permanent? MillCounterInstead { get; private set; }
+
+    internal GameContext ForLibraryDistribution(Decisions.LibraryDistributionPick distribution,
+        Cards.Permanent? millCounterInstead = null)
     {
         var view = (GameContext)MemberwiseClone();
         view.LibraryDistribution = distribution;
+        view.MillCounterInstead = millCounterInstead;
         return view;
     }
 

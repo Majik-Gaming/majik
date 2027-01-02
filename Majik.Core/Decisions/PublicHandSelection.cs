@@ -19,16 +19,18 @@ internal static class PublicHandSelection
             ? new DecisionContext(DecisionReason.FromPile, label) { Chooser = controller, Intent = BotIntent.GraveyardToHand }
             : new DecisionContext(DecisionReason.FromRevealed, label)
             {
-                View = resolution.Game?.ForLibraryDistribution(new LibraryDistributionPick(false, [])
-                    { ToHandFromTop = true, CounterInstead = counterInstead }),
-                Intent = BotIntent.Tutor,
+                View = counterInstead is null ? resolution.Game : resolution.Game?.ForLibraryDistribution(
+                    new LibraryDistributionPick(false, []) { ToHandFromTop = true }, counterInstead),
             });
 
         var offer = Offer();
-        if (offer.Options.Count == 0) return null;
-        if (resolution.DecisionsOf(controller) is not { } decisions) return offer.Options[0];
+        if (!CanShow(offer)) return null;
+        if (resolution.DecisionsOf(controller) is not { } decisions) return offer.Options.FirstOrDefault();
         var picked = await decisions.Ask(offer, resolution.Ct).ConfigureAwait(false);
         return !controller.HasLost && picked is not null && held.StillHere().Contains(picked) ? picked : null;
+
+        // A mill can show public cards even if none of them can be taken (CR 608.2d).
+        static bool CanShow(ChooseOne<ICard> question) => question.Options.Count != 0 || question.Shown is { Count: > 0 };
 
         ChooseOne<ICard> Offer()
         {
@@ -40,7 +42,7 @@ internal static class PublicHandSelection
                 : EffectQuestions.RevealedPick(controller, live, eligible, optional, information);
             return question with
             {
-                RebuildAfterDeparture = _ => !controller.HasLost && Offer() is { Options.Count: > 0 } refreshed
+                RebuildAfterDeparture = _ => !controller.HasLost && Offer() is { } refreshed && CanShow(refreshed)
                     ? refreshed : null,
             };
         }

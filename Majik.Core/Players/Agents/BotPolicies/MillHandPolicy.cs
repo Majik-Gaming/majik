@@ -76,7 +76,7 @@ internal static class MillHandPolicy
     {
         var self = game.Self;
         var pick = TopSelection.Pick(self, eligible);
-        if (pick is null || game.LibraryDistribution?.CounterInstead is not
+        if (pick is null || game.MillCounterInstead is not
             { IsPresentOnBattlefield: true, Controller: { } owner } source || owner != self
             || !OutsideCardPolicy.IsLand(pick)
             || OutsideCardPolicy.NeedsLand(self, self.Zones.Battlefield.CardsView.Count(OutsideCardPolicy.IsLand)))
