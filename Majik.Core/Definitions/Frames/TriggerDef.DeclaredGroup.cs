@@ -77,7 +77,7 @@ public abstract partial record TriggerDef
             var effect = firing?.Definition?.Effect;
             if (!Count.TryBind(attackers, bearer, you, required?.Ref, firing,
                 collect: !IsWhole || Form == DeclaredGroupForm.EquippedCreatureAndOthers
-                    || effect is not null && CardText.Families.TurnChangeRows.Of(effect) is { Who: Affected.DeclaredAttackers },
+                    || effect is not null && DeclaredAttackCount.NamesCohort(effect),
                 amount: effect is not null && (effect.EventAmountNeeds & CardText.Families.TriggerOffer.AttackersAmount) != 0)) return false;
             if (NamesPlayer) firing?.SetTriggeringPlayer(NamedPlayer(actor, target));
             return true;

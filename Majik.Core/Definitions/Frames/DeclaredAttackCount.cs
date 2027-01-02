@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 
@@ -37,6 +38,11 @@ internal readonly record struct DeclaredAttackCount(int Minimum, WatchedSubject?
         }
         return found ? count : -1;
     }
+
+    /// <summary>Whether an instruction, or a part of one ("If you do, those creatures ..."), names the attackers that were
+    /// counted. Only then does the trigger keep them (CR 508.3, 608.2c).</summary>
+    internal static bool NamesCohort(EffectDef effect) =>
+        TurnChangeRows.Of(effect) is { Who: Affected.DeclaredAttackers } || effect.InnerEffects.Any(NamesCohort);
 
     internal bool TryBind(IReadOnlyList<TriggeringObject> group, Permanent? source, Player you, ObjectRef? required,
         TriggeredAbility? firing, bool collect, bool amount)

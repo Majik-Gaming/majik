@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 
@@ -32,8 +33,9 @@ public abstract partial record EffectDef
         internal override Permanent? AttackInstructionUntaps(Permanent source, Permanent? attacker)
         {
             var untapped = Who.CombatForecastObject(attacker, side: null, namedPlayer: null) as Permanent ?? Who.FromSource(source);
-            // The declaration must have tapped the creature (CR 508.1f, 702.20b).
-            return untapped is { IsTapped: false } && !CombatAbilities.HasVigilance(untapped) ? untapped : null;
+            // The declaration must have tapped the creature (CR 508.1f, 702.20b), and a stun counter would go instead (CR 122.1d).
+            return untapped is { IsTapped: false } && !CombatAbilities.HasVigilance(untapped)
+                && untapped.Counters.Count(CounterType.Stun) == 0 ? untapped : null;
         }
 
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: true, Temporary: true, LeavesTapped: false);

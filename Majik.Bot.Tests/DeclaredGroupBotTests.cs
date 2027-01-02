@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -193,9 +194,10 @@ public sealed class DeclaredGroupBotTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task EngineBotSendsCommandosWhenBattalionLeavesThemAvailableToBlock(bool untaps)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task EngineBotSendsCommandosWhenBattalionLeavesThemAvailableToBlock(bool printed, bool stunned)
     {
         var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 15)]);
         using var game = new TestGame(seat, seat, seed: 7565);
@@ -206,9 +208,12 @@ public sealed class DeclaredGroupBotTests
                 new TriggerDef.DeclaredGroup(TriggerDef.DeclaredGroupForm.SourceAndOthers, AtLeast: 2),
                 new EffectDef.ModifyPt(new Affected.ThisObject(), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1),
                     DurationDef.UntilEndOfTurn))).Build();
-        var commandos = (Permanent)(untaps ? game.Place(you, "Nav Squad Commandos")
+        var commandos = (Permanent)(printed ? game.Place(you, "Nav Squad Commandos")
             : game.Place(you, DefinitionBuild.Build(definition, you)));
         commandos.ClearSummoningSickness();
+        // A stun counter goes instead of the untap (CR 122.1d).
+        if (stunned) commandos.Counters.Add(CounterType.Stun, 1);
+        var untaps = printed && !stunned;
         var companion = CardDefinition.Creature("Fixture Companion", "", 1, 1).WithKeyword("Vigilance").Build();
         for (var i = 0; i < 2; i++)
             ((Permanent)game.Place(you, DefinitionBuild.Build(companion, you))).ClearSummoningSickness();

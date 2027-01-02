@@ -75,7 +75,7 @@ public abstract partial record TriggerDef
                 if (qualifies is not null && (ability is not TriggeredAbility firingWhile || !qualifies(firingWhile))) return false;
                 var firingAttack = ability as TriggeredAbility;
                 var effect = firingAttack?.Definition?.Effect;
-                var collect = effect is not null && TurnChangeRows.Of(effect) is { Who: Affected.DeclaredAttackers };
+                var collect = effect is not null && DeclaredAttackCount.NamesCohort(effect);
                 var amount = effect is not null && (effect.EventAmountNeeds & TriggerOffer.AttackersAmount) != 0;
                 if (!collect && !amount && (Goaded || With is null)) return true;
 
