@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BlowflyInfestation", "name": "Blowfly Infestation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "Dies"
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0},
+        "counter": {"name": "-1/-1"},
+        "count": 1
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "if": {"$type": "DepartingPermanent", "test": {"$type": "WithCounters", "kind": {"name": "-1/-1"}}}
+    }]
+  }]}
+}

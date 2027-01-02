@@ -130,8 +130,8 @@ public static class GroupRemovalPolicy
         frame is { When: TriggerDef.DiesSelf, If: null, Optional: false } && GroupOf(frame.Effect) is not null
             && you.Game is { } game ? -LossFrom(frame.Effect, source, you, game.Players) : 0;
 
-    /// <summary>Leaves at home each attacker whose own attack removes more of the bot's side than of the others'
-    /// (CR 508.3a), unless its damage ends the game. A creature that must attack is put back by the declaration's judge
+    /// <summary>Leaves at home each attacker whose own attack forces a losing draw or removes more of the bot's
+    /// side than of the others' (CR 508.3a). Lethal combat damage can justify only the latter. A creature that must attack is put back by the declaration's judge
     /// (CR 508.1d).</summary>
     public static CombatPlan KeepHome(GameContext game, CombatPlan plan)
     {
@@ -152,10 +152,15 @@ public static class GroupRemovalPolicy
         var abilities = attack.Attacker.EffectiveAbilities;
         for (var i = 0; i < abilities.Count; i++)
             if (abilities[i] is TriggeredAbility { Definition:
-                    { When: TriggerDef.AttacksSelf { While: null }, If: null, Optional: false } frame }
-                && GroupOf(frame.Effect) is not null
-                && LossFrom(frame.Effect, attack.Attacker, game.Self, game.AllPlayers) > 0
-                && !EndsTheGame(attack, game)) return true;
+                    { When: TriggerDef.AttacksSelf { While: null }, If: null, Optional: false } frame })
+            {
+                // CR 508.2, 704.5b. This draw resolves before even a lethal attack deals damage.
+                if (PairedDrawPolicy.FixedDraws(frame.Effect) is > 0 and var draws && draws > game.Self.Zones.Library.Count
+                    && CombatHitValue.DrawWorth(game.Self, game.Self, draws, optional: false) < 0) return true;
+                if (GroupOf(frame.Effect) is not null
+                    && LossFrom(frame.Effect, attack.Attacker, game.Self, game.AllPlayers) > 0
+                    && !EndsTheGame(attack, game)) return true;
+            }
         return false;
     }
 

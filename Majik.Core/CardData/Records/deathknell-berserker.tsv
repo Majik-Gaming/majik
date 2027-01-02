@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deathknell Berserker	hash	8976431c198c6b33	
+Deathknell Berserker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Elf Berserker 2/2
+Deathknell Berserker	1	family:triggered(watched-event;When ~ dies^ if its power was 3 or greater^ create a 2/2 black Zombie Berserker creature token.)	When this creature dies, if its power was 3 or greater, create a 2/2 black Zombie Berserker creature token.

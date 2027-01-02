@@ -132,6 +132,7 @@ public sealed partial class TurnState
     // #5774 — the turn's damage, one row for each damage event, in order (CR 120.3). The one
     // record of it: a "dealt damage by" question is a query on these rows.
     private readonly List<DamageDealt> _damage = new();
+    private ObjectDamageIndex? _objectDamage;
     private List<(int Index, CombatPriceSource Source)>? _combatPrices;
 
     internal bool TracksCombatPrices => _combatPrices is not null;
@@ -166,6 +167,7 @@ public sealed partial class TurnState
     {
         if (count == 0) return;
         _damage.RemoveRange(start, count);
+        _objectDamage = null;
         if (_combatPrices is { Count: > 0 } prices)
         {
             prices.RemoveAll(entry => entry.Index >= start && entry.Index < start + count);
@@ -227,11 +229,50 @@ public sealed partial class TurnState
     /// <summary><see cref="WasDealtDamageBy(Player, ObjectRef, bool)"/> for a creature,
     /// planeswalker or battle.</summary>
     public bool WasDealtDamageBy(ObjectRef recipient, ObjectRef source, bool combat)
+        => ObjectDamage()?.DealtBy(recipient, source, combat) == true;
+
+    internal bool WasDealtDamageBy(ObjectRef recipient, ObjectRef source)
     {
-        foreach (var row in _damage)
-            if (row.Combat == combat && row.Object == recipient && !row.UnknownSource && row.Source == source) return true;
-        return false;
+        var index = ObjectDamage();
+        return index is not null && (index.DealtBy(recipient, source, combat: true)
+            || index.DealtBy(recipient, source, combat: false));
     }
+
+    internal long DamageReceivedBy(ObjectRef recipient) => ObjectDamage()?.ReceivedBy(recipient) ?? 0;
+
+    private ObjectDamageIndex? ObjectDamage()
+    {
+        if (_damage.Count == 0) return null;
+        _objectDamage ??= new();
+        _objectDamage.Advance(_damage);
+        return _objectDamage;
+    }
+
+    // Derived from the existing damage rows, only for a game with a permanent damage query.
+    // Each query processes just the rows appended since the previous query, regardless of batch size.
+    private sealed class ObjectDamageIndex
+    {
+        private readonly Dictionary<ObjectRef, long> _totals = new();
+        private readonly HashSet<(ObjectRef Recipient, ObjectRef Dealer, bool Combat)> _dealers = new();
+        private int _indexed;
+
+        internal void Advance(List<DamageDealt> rows)
+        {
+            for (; _indexed < rows.Count; _indexed++)
+            {
+                var row = rows[_indexed];
+                if (row.Object is not { } recipient) continue;
+                _totals[recipient] = _totals.GetValueOrDefault(recipient) + row.Amount;
+                if (!row.UnknownSource) _dealers.Add((recipient, row.Source, row.Combat));
+            }
+        }
+
+        internal long ReceivedBy(ObjectRef recipient) => _totals.GetValueOrDefault(recipient);
+
+        internal bool DealtBy(ObjectRef recipient, ObjectRef dealer, bool combat) =>
+            _dealers.Contains((recipient, dealer, combat));
+    }
+
 
     /// <summary>How many players have been dealt combat damage this turn (CR 510.2), a player who
     /// has since left the game included.</summary>
@@ -823,6 +864,7 @@ public sealed partial class TurnState
         _attackersDeclaredBy.Clear();
         _opponentsAttacked?.Clear();
         _damage.Clear();
+        _objectDamage = null;
         _playersWhoFlipped?.Clear();
         _combatPrices?.Clear();
         DamageVersion++;

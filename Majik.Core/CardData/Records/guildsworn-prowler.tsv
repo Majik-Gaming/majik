@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guildsworn Prowler	hash	b1d5f4da906727f6	
+Guildsworn Prowler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Tiefling Rogue Assassin 2/1
+Guildsworn Prowler	1	family:combat-keyword(deathtouch)	Deathtouch
+Guildsworn Prowler	2	family:triggered(watched-event;When ~ dies^ if it wasn't blocking^ draw a card.)	When this creature dies, if it wasn't blocking, draw a card.

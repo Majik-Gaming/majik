@@ -103,6 +103,15 @@ public abstract partial record EffectDef
         internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
             new(false, Names(Who, itself) && Toughness is QuantityDef.Fixed { Value: var more } ? more : 0, 0, 0);
 
+        internal override void ProjectDepartureWorth(ref Players.Agents.DepartureWatchValue worth,
+            in Players.Agents.DepartureForecast departure)
+        {
+            if (departure.Frame.If is not null && Who is Affected.Target { Slot: var slot }
+                && departure.Frame.Targets.Count > slot && DescribeRecipientChange() is { Shrink: > 0 } change)
+                worth.Benefit(departure.Watcher,
+                    departure.Conditions.HarmfulTarget(departure, departure.Frame.Targets[slot], change.Shrink));
+        }
+
         internal override Cards.BotIntent Intent =>
             Who is not Affected.Target || DescribeRecipientChange() is not { } change ? Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick
             : change.Helps ? Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick | Cards.BotIntent.BenefitsTarget

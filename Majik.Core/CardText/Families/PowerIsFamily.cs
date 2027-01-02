@@ -12,6 +12,9 @@ public sealed partial class PowerIsFamily : INodeFamily<ConditionDef.PowerIs>
     [GeneratedRegex(@"^(?<whose>Its|Her|His) power is (?<value>0|[1-9][0-9]*) or (?<direction>greater|less)$")]
     private static partial Regex Printed();
 
+    [GeneratedRegex(@"^(?<whose>Its|Her|His) power was (?<value>0|-?[1-9][0-9]*) or (?<direction>greater|less)$")]
+    private static partial Regex Past();
+
     public string Id => "condition.power-is";
 
     public NodeKind Kind => NodeKind.Condition;
@@ -26,8 +29,11 @@ public sealed partial class PowerIsFamily : INodeFamily<ConditionDef.PowerIs>
     };
 
     public ConditionDef.PowerIs? Read(Phrase phrase, IGrammar grammar) =>
-        Printed().Match(phrase.Text) is { Success: true } m
-        && int.TryParse(m.Groups["value"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var value)
+        ReadBound(phrase.Text, past: false);
+
+    internal static ConditionDef.PowerIs? ReadBound(string text, bool past) =>
+        (past ? Past() : Printed()).Match(text) is { Success: true } m
+        && int.TryParse(m.Groups["value"].Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value)
             ? new ConditionDef.PowerIs(m.Groups["whose"].Value, value, m.Groups["direction"].Value == "greater")
             : null;
 

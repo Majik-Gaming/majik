@@ -239,7 +239,7 @@ public class CopiedDefinitionCardsGuardTests
     [InlineData("Keywords/LinkedEntryCopies.cs", true)]
     [InlineData("Keywords/OffspringAbility.cs", false)]
     [InlineData("Keywords/SquadAbility.cs", false)]
-    [InlineData("CardData/Factories/VaultbornTyrantFactory.cs", true)]
+    [InlineData("Definitions/Effects/CreateTokenCopies.cs", true)]
     [InlineData("Effects/CopyEffects.cs", false)]
     [InlineData("Effects/CopiedRegistrations.cs", false)]
     [InlineData("Definitions/CopiedFace.cs", false)]

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Attendant of Vraska	hash	cfbf7762b7a6cdb8	
+Attendant of Vraska	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Creature — Zombie Soldier 3/3
+Attendant of Vraska	1	family:triggered(watched-event;When ~ dies^ if you control a Vraska planeswalker^ you gain life equal to ~'s power.)	When this creature dies, if you control a Vraska planeswalker, you gain life equal to this creature's power.

@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "BasrisLieutenant", "name": "Basri's Lieutenant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "ProtectionDef", "text": "multicolored"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies", "another": true, "orSelf": true, "printedReference": "this creature"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["White"], "subtypes": ["Knight"], "keywords": ["Vigilance"]
+        },
+        "if": {"$type": "DepartingPermanent", "test": {"$type": "WithCounters", "kind": {"name": "+1/+1"}}}
+      }
+    ]
+  }]}
+}

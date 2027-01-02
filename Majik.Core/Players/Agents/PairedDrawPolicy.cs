@@ -119,6 +119,17 @@ public static class PairedDrawPolicy
         return (1.0 + lands) / (2 + player.Zones.Hand.Count);
     }
 
+    // CR 608.2c, 704.5b. A later discard or life gain cannot undo a mandatory draw from an empty library.
+    internal static int FixedDraws(EffectDef effect)
+    {
+        if (effect is EffectDef.Draw { Count: QuantityDef.Fixed amount }) return amount.Value;
+        if (effect is not EffectDef.Instructions joined) return 0;
+        var draws = 0;
+        for (var i = 0; i < joined.Steps.Count; i++)
+            if (joined.Steps[i] is EffectDef.Draw { Count: QuantityDef.Fixed count }) draws += count.Value;
+        return draws;
+    }
+
     internal static int Expected(Player player, int count, int alreadyDrawn = 0)
     {
         var replacements = player.Replacements;

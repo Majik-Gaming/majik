@@ -210,7 +210,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         {
             Optional: false,
             When: Definitions.TriggerDef.EntersSelf or Definitions.TriggerDef.EntersOrDiesSelf
-                or Definitions.TriggerDef.EntersOrAttacksSelf or Definitions.TriggerDef.EntersOrWatched,
+                or Definitions.TriggerDef.EntersOrAttacksSelf or Definitions.TriggerDef.EntersOrWatched
+                or Definitions.TriggerDef.ObjectEnters { OrSelf: true },
         } frame,
     } ? frame.Effect : null;
     public IReadOnlyList<ITarget> Targets => _targets.AsReadOnly();
@@ -692,6 +693,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     {
         lock (_firingStamps) return entryId is { } id ? ModalEntryOf(id)?.Firing ?? Firing : Firing;
     }
+
+    internal void ObserveDepartureFact(bool occurred) => RestoreFiring(Firing with { ObservedDepartureFact = occurred });
 
     internal void RestoreFiring(TriggerFiring firing)
     {

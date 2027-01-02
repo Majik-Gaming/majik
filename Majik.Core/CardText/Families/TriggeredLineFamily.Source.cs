@@ -39,12 +39,13 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
                         or EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
                     || frame.If is not null && frame.Effect is EffectDef.CreateCreatureTokens) || ProvedBefore(frame);
             if (!canWrite) return false;
-            // CR 201.5: a named source in the condition can supply the instruction's "it".
+            // CR 201.5: the condition can name the source even when the event and instruction do not.
             var printed = Render(frame);
             var self = frame.If switch
             {
                 ConditionDef.SourceTapState(var source, _) => source.PrintedReference,
                 ConditionDef.ChoseOtherRingBearer choice => choice.Self,
+                ConditionDef.DamageToDepartingPermanent { Dealer: { } dealer } => dealer,
                 ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" } threshold => threshold.PrintedReference,
                 _ => SelfOfFrame(frame),
             };

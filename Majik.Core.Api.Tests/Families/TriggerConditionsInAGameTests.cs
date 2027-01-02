@@ -249,13 +249,13 @@ public sealed class TriggerConditionsInAGameTests
         Assert.Equal(life + (other || returns ? 1 : 0), game.Alice.LifeTotal);
     }
 
-    // CR 603.10a: a departure is matched as the game stood before it, so a condition would count what is leaving.
+    // A past blocking event requires history beyond the creature's status when it left (CR 509.1h, 603.10a).
     [Theory]
     [InlineData("Whenever another creature you control dies")]
     [InlineData("When this creature dies")]
     [InlineData("Whenever another creature you control leaves the battlefield")]
-    public void ADepartureAsksNoCondition(string head) => Assert.True(
-        TriggerProductGame.TryFrame(head, "if you control an artifact, you gain 1 life") is not { } frame
+    public void DeparturesDoNotReadBlockingHistory(string head) => Assert.True(
+        TriggerProductGame.TryFrame(head, "if it was blocked this turn, you gain 1 life") is not { } frame
         || TriggeredLineFamily.ProofOf(frame) is null);
 
     // What is no row's condition, and an "if" that is no intervening one, are not claimed.

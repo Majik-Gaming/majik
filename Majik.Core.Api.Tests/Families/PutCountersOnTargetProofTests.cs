@@ -105,7 +105,6 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     // Each of these cards still has a separate unproved line, or the two-face build is refused (#4917).
     private static readonly string[] RefusedFiltered =
     [
-        "Basri's Lieutenant",
         "Channeler Initiate", "Decimator Beetle", "Defiant Greatmaw", "Dr. McCoy, Surly Surgeon", "Dread Tiller",
         "Exemplar of Strength", "Fire Nation Salvagers", "Jukai Preserver",
         "Miles Morales // Ultimate Spider-Man", "Overgrowth Elemental",

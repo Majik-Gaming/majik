@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "UrzasMiter", "name": "Urza's Miter",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Artifact"},
+        "to": "PutIntoGraveyard"
+      },
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{3}"},
+        "then": {"$type": "Draw", "count": 1}
+      },
+      "if": {"$type": "DepartedWithout", "fact": "Sacrificed"}
+    }]
+  }]}
+}
