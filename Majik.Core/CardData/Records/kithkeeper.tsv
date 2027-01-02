@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kithkeeper	hash	0b369d24a158b6ec	
+Kithkeeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W} Creature — Elemental 3/3
+Kithkeeper	1	family:triggered(watched-event;Vivid — When ~ enters^ create X 1/1 green and white Kithkin creature tokens^ where X is the number of colors among permanents you control.)	Vivid — When this creature enters, create X 1/1 green and white Kithkin creature tokens, where X is the number of colors among permanents you control.
+Kithkeeper	2	family:simple-activation(turn-change;Tap three untapped creatures you control: This creature gets +3/+0 and gains flying until end of turn.)	Tap three untapped creatures you control: This creature gets +3/+0 and gains flying until end of turn.

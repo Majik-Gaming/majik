@@ -63,6 +63,7 @@ public sealed class EntersTriggerLookBackInventoryTests
     /// permanent leaves at once. Shrink-only; each names its item.</summary>
     private static readonly Dictionary<string, string> LostAllowed = new(StringComparer.Ordinal)
     {
+        ["Bishop of the Bloodstained"] = "correct: the Vampires you control are counted as it resolves, without the Bishop (CR 608.2h)",
         ["Champion of Dusk"] = "correct: the Vampires you control are counted as it resolves, without the Champion (CR 608.2h)",
         ["Cursed Courtier"] = "correct: a Role token attached to a creature that has left is not created (CR 303.4i)",
         ["Dragonhawk, Fate's Tempest"] = "correct: the creatures with power 4 or greater are counted as it resolves, without Dragonhawk (CR 608.2h); the table has no other",

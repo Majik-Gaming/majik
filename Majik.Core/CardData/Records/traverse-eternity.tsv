@@ -1,0 +1,4 @@
+card	line	proved by	text
+Traverse Eternity	hash	5e95515b7e0c65d6	
+Traverse Eternity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Sorcery
+Traverse Eternity	1	family:spell-instruction(counted;draw cards equal to the greatest mana value among historic permanents you control)	Draw cards equal to the greatest mana value among historic permanents you control.
