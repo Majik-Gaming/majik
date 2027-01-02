@@ -432,9 +432,9 @@ public sealed class KeptAnswersInAGameTests
         if (company) Register(game, Neutral(game, Layer.PT_Modify, ObjectFilter.Any, new LayerPart.PtModify(PtFormula.Of(0, 0))));
 
         var full = game.Services.Effects.Compute(it);
-        Assert.True(full.Subtypes.Contains(CardSubtype.Zombie));
+        Assert.Contains(CardSubtype.Zombie, full.Subtypes.AsEnumerable());
         Assert.Equal([ManaColor.Black], full.Colors);
-        Assert.True(full.Keywords.Contains("Flying"));
+        Assert.Contains("Flying", full.Keywords.AsEnumerable());
         Assert.Equal((6, 6), game.Services.Effects.ComputePowerToughness(it));
     }
 
