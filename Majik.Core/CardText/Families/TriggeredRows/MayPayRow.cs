@@ -144,9 +144,10 @@ internal sealed class MayPayRow : TriggerInstructionRow
     }
 
     /// <summary>The printed words of what a payment buys, for the player who is offered it. Null for an instruction no row reads.</summary>
-    internal static string? BenefitWords(EffectDef then)
+    internal static string? BenefitWords(EffectDef then, IReadOnlyList<TargetSpec>? targets = null)
     {
         var session = Grammar.Engine.Start();
+        if (targets is not null) session.UseTargets(targets);
         return TriggerProduct.RenderOwnWords(then, session) ?? InstructionRows.Render(then, session)
             ?? (then is EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens ? session.Render(NodeKind.Effect, then) : null);
     }

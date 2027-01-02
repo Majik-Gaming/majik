@@ -21,6 +21,7 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
     private const string SacrificePrice = "you may sacrifice another creature or artifact";
     private const string SelfPrice = "you may sacrifice this creature";
     private const string IfYouDo = ". If you do, ";
+    private const string ControlPrice = "you may pay {1}{C}" + IfYouDo + GainControlInstructionGame.BorrowAndReady;
     private const string TokenPrice = "you may pay {2}" + IfYouDo + CreatureTokensInstructionGame.PaidBearer;
 
     internal override string Id => "may-pay";
@@ -46,12 +47,14 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
         SelfPrice + ". If you do, draw a card",
         SelfPrice + ". If you do, " + SearchInstructionGame.ColorlessCreature,
         TokenPrice,
+        ControlPrice,
         ExileCreatedTokensEffectGame.PaidAttack,
     ];
 
     // CR 118.3, 701.21a: these product games offer the source of the cast or combat trigger as the payment.
     internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
-        words == TokenPrice ? at is SelfEntryEventGame ? ["When this Equipment enters"] : []
+        words == ControlPrice ? at is SelfCastEventGame ? at.Heads : []
+        : words == TokenPrice ? at is SelfEntryEventGame ? ["When this Equipment enters"] : []
         : IsSelf(words) && at is not (YourCastEventGame or SelfCombatDamageEventGame)
             ? [] : base.HeadsFor(at, words);
 
@@ -73,7 +76,8 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
 
     // The basic land of the price's colour; a price with none is paid with any.
     private static string Land(string price) =>
-        price.Contains("{W}", StringComparison.Ordinal) ? "Plains"
+        price.Contains("{C}", StringComparison.Ordinal) ? "Wastes"
+        : price.Contains("{W}", StringComparison.Ordinal) ? "Plains"
         : price.Contains("{U}", StringComparison.Ordinal) ? "Island"
         : price.Contains("{B}", StringComparison.Ordinal) ? "Swamp"
         : price.Contains("{R}", StringComparison.Ordinal) ? "Mountain" : "Forest";
@@ -119,7 +123,8 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
     private static string Paid(string words) => words[(words.IndexOf(IfYouDo, StringComparison.Ordinal) + IfYouDo.Length)..];
 
     private static TriggerInstructionGame Inner(string words) =>
-        words.StartsWith("draw", StringComparison.Ordinal) ? new DrawInstructionGame()
+        GainControlInstructionGame.Reads(words) ? new GainControlInstructionGame()
+        : words.StartsWith("draw", StringComparison.Ordinal) ? new DrawInstructionGame()
         : words.StartsWith("destroy", StringComparison.Ordinal) ? new DestroyTargetInstructionGame()
         : words.StartsWith("search", StringComparison.Ordinal) ? new SearchInstructionGame()
         : words == JoinedInstructionGame.CounterThenDraw ? new JoinedInstructionGame()

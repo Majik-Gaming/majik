@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	gain-control	Baseline	passed	InstructionRowProofTests.GainControl_Baseline	-
+spell-instruction	gain-control	ControlChange	passed	InstructionRowProofTests.GainControl_ControlChange	-
+spell-instruction	gain-control	LastKnownInformation	passed	InstructionRowProofTests.GainControl_Countered	-
+spell-instruction	gain-control	ThreeSeats	passed	InstructionRowProofTests.GainControl_ThreeSeats	-
+spell-instruction	gain-control	Replacement	passed	InstructionRowProofTests.GainControl_RestInPeace	-
+spell-instruction	gain-control	Copy	passed	InstructionRowProofTests.GainControl_Copy	-

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Eriette's Tempting Apple	hash	b14c24e243c56198	
+Eriette's Tempting Apple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Legendary Artifact — Food
+Eriette's Tempting Apple	1	family:triggered(watched-event;When ~ enters^ gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.)	When Eriette's Tempting Apple enters, gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.
+Eriette's Tempting Apple	2	family:simple-activation(gain-life;{2}%2C {T}%2C Sacrifice Eriette's Tempting Apple: You gain 3 life.)	{2}, {T}, Sacrifice Eriette's Tempting Apple: You gain 3 life.
+Eriette's Tempting Apple	3	family:simple-activation(lose-life;{2}%2C {T}%2C Sacrifice Eriette's Tempting Apple: Target opponent loses 3 life.)	{2}, {T}, Sacrifice Eriette's Tempting Apple: Target opponent loses 3 life.

@@ -79,6 +79,18 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         return exactX ? spec.ExactlyX() : spec;
     }
 
+    /// <summary>A single permanent's mana value compared with the announced X (CR 601.2b–c, 608.2b).</summary>
+    internal static TargetSpec? ReadPermanentWithAnnouncedManaValue(Phrase phrase, IGrammar grammar)
+    {
+        if (phrase.Card is { } card && card.ManaCost?.Contains("{X}", StringComparison.Ordinal) != true
+            || AnnouncedXComparison.Read(phrase.Text) is not { Measure: XMeasuredBy.ManaValue, Strict: false, AtLeast: not true } comparison
+            || !phrase.Text.EndsWith(comparison.Wording, StringComparison.Ordinal)) return null;
+        var basis = phrase with { Text = phrase.Text[..^comparison.Wording.Length] };
+        return grammar.Read<TargetSpec>(NodeKind.Filter, basis) is { Filter: ZoneSelector { Zone: Zones.ZoneType.Battlefield } } spec
+            ? spec with { Filter = new AnnouncedXSelector(spec.Filter, comparison), Description = phrase.Text }
+            : null;
+    }
+
     // The target phrase without the words that say what X is.
     internal static string TargetWords(string description) =>
         description.IndexOf(WhereX, StringComparison.Ordinal) is >= 0 and var binding ? description[..binding] : description;

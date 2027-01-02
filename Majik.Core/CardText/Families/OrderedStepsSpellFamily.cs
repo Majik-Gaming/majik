@@ -19,6 +19,7 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
         "CR 704.3") => Info = Info with { Item = OrderedSteps.Item };
 
     private static readonly DrawDiscardSpellRow DrawDiscard = new();
+    private static readonly BorrowCreatureSpellRow BorrowCreature = new();
 
     // Keep catalog misses out of the grammar: a line with no joiner is one instruction.
     private protected override bool Candidate(string paragraph) =>
@@ -42,7 +43,9 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
         if (HandEntryRows.HasCountedEntryWords(words.Text)) return HandEntryRows.ReadDrawThenEntry(words, grammar);
 
         // A paragraph a family claims whole is that family's.
-        if (SpellStepReader.Claim(words.Text, words.Card) is not null) return null;
+        if (SpellStepReader.Claim(words.Text, words.Card) is not null
+            || words.Text.StartsWith(GainControlRow.Prefix, StringComparison.Ordinal)
+            && BorrowCreature.Read(words, Grammar.Engine.Start(words.Card)) is not null) return null;
         var mayMakeBatch = TokenBatchCount.Starts(words.Text) || words.Text.Contains(". Create X ", StringComparison.Ordinal)
             || words.Text.Contains(" create X ", StringComparison.Ordinal);
         var instructions = OrderedSteps.Read(words, grammar,
