@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tyranid Invasion	hash	5f880c55c9f211b0	
+Tyranid Invasion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Tyranid Invasion	1	family:spell-instruction(variable-token-batch;create a number of 3/3 green Tyranid Warrior creature tokens with trample equal to the number of opponents you have)	Create a number of 3/3 green Tyranid Warrior creature tokens with trample equal to the number of opponents you have.

@@ -3,6 +3,8 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -22,10 +24,14 @@ public sealed class AnnouncedTokenBatchAllocationTests(ITestOutputHelper output)
         const int seed = 39187;
         var fixedBatch = await Resolve(QuantityDef.Of(x));
         var announced = await Resolve(QuantityDef.AnnouncedX);
+        var counted = await Resolve(new QuantityDef.InView(Quantity.Count(
+            Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.OwnedByYou & ObjectFilter.Is(CardType.Land)))));
         Assert.Equal(fixedBatch.Fingerprint, announced.Fingerprint);
+        Assert.Equal(fixedBatch.Fingerprint, counted.Fingerprint);
         Assert.Equal(x, fixedBatch.Moves);
         Assert.Equal(fixedBatch.Moves, announced.Moves);
-        output.WriteLine($"X={x} · fixed {fixedBatch.Bytes:N0} bytes · announced {announced.Bytes:N0} bytes · {announced.Moves} entries");
+        Assert.Equal(fixedBatch.Moves, counted.Moves);
+        output.WriteLine($"X={x}: fixed {fixedBatch.Bytes:N0} bytes, announced {announced.Bytes:N0}, counted {counted.Bytes:N0}, {counted.Moves} entries");
 
         async Task<(string Fingerprint, int Moves, long Bytes)> Resolve(QuantityDef count)
         {
@@ -36,6 +42,7 @@ public sealed class AnnouncedTokenBatchAllocationTests(ITestOutputHelper output)
             {
                 using var game = new TestGame(seed: seed);
                 var you = game.Alice;
+                for (var i = 0; i < x; i++) game.Place(you, "Island", ZoneType.Graveyard);
                 var definition = CardDefinition.Instant("Token allocation fixture", "{X}{W}")
                     .Spell(static _ => { },
                         new EffectDef.CreateCreatureTokens(count, 1, 1, ManaColor.White, Seq.Of(CardSubtype.Warrior), default))

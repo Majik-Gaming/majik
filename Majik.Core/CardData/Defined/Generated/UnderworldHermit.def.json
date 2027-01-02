@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "UnderworldHermit", "name": "Underworld Hermit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Peasant"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens",
+        "count": {"$type": "DevotionCount", "color": "Black"},
+        "power": 1, "toughness": 1, "colors": ["Green"], "subtypes": ["Squirrel"], "keywords": [],
+        "countWording": "EqualTo"
+      }
+    }]
+  }]}
+}

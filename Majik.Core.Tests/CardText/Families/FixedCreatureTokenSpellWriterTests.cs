@@ -16,6 +16,8 @@ public sealed class FixedCreatureTokenSpellWriterTests
     [Theory]
     [InlineData("Create three 1/1 black Bat creature tokens with flying.", 3, CardSubtype.Bat, ManaColor.Black, true)]
     [InlineData("Create four 1/1 red Goblin creature tokens.", 4, CardSubtype.Goblin, ManaColor.Red, false)]
+    [InlineData("Create eleven 1/1 red Goblin creature tokens.", 11, CardSubtype.Goblin, ManaColor.Red, false)]
+    [InlineData("Create twelve 1/1 red Goblin creature tokens.", 12, CardSubtype.Goblin, ManaColor.Red, false)]
     public void AStandaloneSpellRoundTripsItsExactCountAndCharacteristics(string text, int count, CardSubtype subtype,
         ManaColor color, bool flying)
     {
@@ -33,7 +35,7 @@ public sealed class FixedCreatureTokenSpellWriterTests
     [InlineData("Create three 1/1 red Goblin creature token.")]
     [InlineData("Create a 1/1 red Goblin creature tokens.")]
     [InlineData("Create 4 1/1 red Goblin creature tokens.")]
-    [InlineData("Create eleven 1/1 red Goblin creature tokens.")]
+    [InlineData("Create thirteen 1/1 red Goblin creature tokens.")]
     [InlineData("Create four 1/1 red Goblin creature tokens with toxic 1.")]
     [InlineData("Create four tapped 1/1 red Goblin creature tokens.")]
     [InlineData("Create four 2147483648/1 red Goblin creature tokens.")]

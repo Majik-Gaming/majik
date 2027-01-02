@@ -1003,7 +1003,8 @@ public sealed partial class CharacteristicsInAGameTests
         // A spell that returns a card from its caster's graveyard has one of each description there (CR 601.2c).
         var ownGraveyardTarget = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Spell is
             { } returnSpell && returnSpell.Targets.Any(target =>
-                target is { Min: > 0, Filter: ZoneSelector { Zone: ZoneType.Graveyard } }
+                target is { Filter: ZoneSelector { Zone: ZoneType.Graveyard } }
+                && (target.Min > 0 || target.CountIsX)
                 && target.Description.EndsWith(" from your graveyard", StringComparison.Ordinal));
         string[] own = ownGraveyardTarget || card is not null
             && FamilyRegistry.LineFamily(GraveyardReturnSpellFamily.FamilyName).LinesOf(card.Name).Any()
@@ -1031,6 +1032,8 @@ public sealed partial class CharacteristicsInAGameTests
         // CR 303.4a. An Aura that enchants one basic land type has such a land to aim at when its caster controls none.
         var enchantedLand = BasicLandMana.Select(land => land.Type)
             .Where(type => AuraEnchant.Clause(text) == type && !lands.Contains(type)).ToArray();
+        // CR 205.4g, 601.2c: a spell with exactly X snow-land targets needs a snow land to cast at one.
+        if (text.Contains("target snow land", StringComparison.Ordinal)) bobAlso = [.. bobAlso, "Snow-Covered Forest"];
         var t = LiveTable.Create(
             // The table finds a split card by its first half's name.
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. answer is { } spell ? new[] { spell.Name } : [], .. held, .. recentTarget],

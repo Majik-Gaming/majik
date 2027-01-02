@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "DeepfireElemental", "name": "Deepfire Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{X}{X}{1}"}],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact or creature with mana value X",
+        "filter": {"$type": "AnnouncedXSelector",
+          "basis": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}},
+          "comparison": {"measure": "ManaValue", "atLeast": null, "strict": false}
+        }
+      }]
+    }]
+  }]}
+}

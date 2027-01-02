@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "MinamoSightbender", "name": "Minamo Sightbender",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{X}"}, "TapSelf"],
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "Target", "slot": 0},
+        "restrictions": ["CannotBeBlocked"]
+      },
+      "targets": [{
+        "description": "target creature with power X or less",
+        "filter": {"$type": "AnnouncedXSelector",
+          "basis": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "comparison": {"measure": "Power", "atLeast": false, "strict": false}
+        }
+      }]
+    }]
+  }]}
+}

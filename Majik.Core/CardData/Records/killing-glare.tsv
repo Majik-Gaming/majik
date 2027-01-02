@@ -1,0 +1,4 @@
+card	line	proved by	text
+Killing Glare	hash	85afcf3ced53a40f	
+Killing Glare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{B} Instant
+Killing Glare	1	family:targeted-removal-spell(destroy;target creature with power X or less)	Destroy target creature with power X or less.

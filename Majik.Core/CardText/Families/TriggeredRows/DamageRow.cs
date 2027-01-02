@@ -150,8 +150,8 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     } damage
         && damage.Amount is not (QuantityDef.TargetPower or QuantityDef.SacrificedPower or QuantityDef.SacrificedManaValue
             or QuantityDef.TriggeringPermanentManaValue)
-        && SourceDamagePhrase.IsRead(damage.Amount, sourcePower: true,
-            eventDamage: true)
+        && (damage.Amount is QuantityDef.TriggeringCastKickerCount
+            || SourceDamagePhrase.IsRead(damage.Amount, sourcePower: true, eventDamage: true))
         && (damage is
             { Recipient: Affected.Target { Slot: 0, JoinedSource: null, Distributive: false }, Players: DamagedPlayers.None }
             or { Recipient: Affected.TriggeringPlayer, Players: DamagedPlayers.None }
@@ -164,7 +164,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
                 Amount: QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived } }
             or { Recipient: Affected.AttackedByIt or Affected.TriggeringPermanent, Players: DamagedPlayers.None, Amount: QuantityDef.Fixed }
             or { Recipient: null, Players: DamagedPlayers.You or DamagedPlayers.DefendingPlayer, Amount: not QuantityDef.SourcePower }
-            or { Recipient: null, Players: DamagedPlayers.Opponents, Amount: QuantityDef.SourcePower }
+            or { Recipient: null, Players: DamagedPlayers.Opponents, Amount: QuantityDef.SourcePower or QuantityDef.SourceCounters }
             or { Recipient: null, Players: DamagedPlayers.OpponentsExceptTriggeringPlayer, Amount: QuantityDef.Fixed }
             || damage is { Recipient: null, Players: DamagedPlayers.OpponentsExceptTriggeringPlayer } other
                 && QuantityDef.TriggeringEventAmount.IsCombatDamage(other.Amount));
@@ -179,10 +179,11 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             : targets.Count == 0;
 
     internal override bool Joins(EffectDef effect) => effect is EffectDef.DealDamage
-        { Amount: QuantityDef.SourcePower or QuantityDef.TriggeringCombatDamage or QuantityDef.TriggeringEventAmount };
+        { Amount: QuantityDef.SourcePower or QuantityDef.SourceCounters or QuantityDef.TriggeringCombatDamage or QuantityDef.TriggeringEventAmount };
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer { SaysThem: true } }
+        effect is not EffectDef.DealDamage { Amount: QuantityDef.SourceCounters }
+        && (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer { SaysThem: true } }
             || trigger is TriggerDef.EachUpkeep { NamesEachPlayer: true })
         && (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPermanentController { PrintedReference: { } reference } }
             || trigger is TriggerDef.WatchedDamage
@@ -206,7 +207,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
 
     // CR 603.5: the target was chosen as the ability was put on the stack.
     internal override bool MayBeOptional(EffectDef effect) =>
-        effect is EffectDef.DealDamage { Recipient: Affected.Target, Amount: QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage }
+        effect is EffectDef.DealDamage { Recipient: Affected.Target, Amount: QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage or QuantityDef.TriggeringCastKickerCount }
         || effect.CountedDamage() is { Recipient: Affected.Target } && effect is EffectDef.WhereX { Then: EffectDef.DealDamage }
         || effect is EffectDef.DealDamage
         { Recipient: Affected.Each, Amount: QuantityDef.Fixed, Dealer: null, TrampleExcessToController: false };
@@ -231,12 +232,24 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         (IsCountedDamageText(phrase.Text) ? ReadCounted(phrase, session) : null) ?? ReadDamage(phrase, session);
 
+    private const string KickedDamage = "damage to any target equal to the number of times that spell was kicked";
     private const string ThatAmount = " that amount of damage to ";
     private const string ThatMuch = " that much damage to ";
 
     private static EffectDef.DealDamage? ReadDamage(Phrase phrase, Grammar.Session session, bool counted = false)
     {
         var text = phrase.Text;
+        if (text.EndsWith(KickedDamage, StringComparison.Ordinal))
+        {
+            var head = text[..^KickedDamage.Length];
+            var haveSource = head.StartsWith(Have, StringComparison.Ordinal) && head.EndsWith(Deal, StringComparison.Ordinal);
+            var dealer = haveSource ? head[Have.Length..^Deal.Length]
+                : head.EndsWith(Deals, StringComparison.Ordinal) ? head[..^Deals.Length] : null;
+            return dealer is not null && SelfReference.IsWholeReference(dealer, phrase.Card)
+                ? new(new Affected.Target(session.DeclareTarget(TargetSpec.AnyTarget())), new QuantityDef.TriggeringCastKickerCount())
+                    { PrintedSource = dealer }
+                : null;
+        }
         if (text.Contains(ThatAmount, StringComparison.Ordinal))
             return ReadDamage(phrase with { Text = text.Replace(ThatAmount, ThatMuch, StringComparison.Ordinal) }, session, counted)
                 is { Amount: QuantityDef.TriggeringEventAmount } reflected ? reflected with { SaysThatAmount = true } : null;
@@ -288,7 +301,9 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             && (recipient == Attacked || phrase.Referent == Referent.TriggeringPermanent)
             ? new EffectDef.DealDamage(new Affected.AttackedByIt { SaysThatCreature = recipient == ThatCreatureAttacks },
                 amount) { PrintedSource = source } : null;
-        if (recipient == "each opponent" && amount is QuantityDef.SourcePower)
+        if (amount is QuantityDef.SourceCounters && (phrase.Referent != Referent.Source || recipient != "each opponent"))
+            return null;
+        if (recipient == "each opponent" && amount is QuantityDef.SourcePower or QuantityDef.SourceCounters)
             return new EffectDef.DealDamage(DamagedPlayers.Opponents, amount) { PrintedSource = source };
         if (amount is QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived } && recipient == "each player")
             return new EffectDef.DealDamage(DamagedPlayers.Each, amount) { PrintedSource = source };
@@ -351,6 +366,9 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         if (effect is EffectDef.WhereX bound && bound.CountedDamage() is { } hit) return RenderCounted(bound, hit, renderer);
         if (effect is EffectDef.DealDamageTogether both) return IsTwoAmounts(both) ? RenderTwoAmounts(both, renderer) : null;
         if (effect is not EffectDef.DealDamage damage) return null;
+        if (damage.Amount is QuantityDef.TriggeringCastKickerCount)
+            return damage.Recipient is Affected.Target { Slot: var slot } && renderer.Target(slot) == TargetSpec.AnyTarget()
+                ? damage.PrintedSource + Deals + KickedDamage : null;
         var words = RecipientWords(damage, renderer) is { } recipient
             ? SourceDamagePhrase.Print(damage.PrintedSource ?? "it", damage.Amount,
                 damage.PerAttached is null ? recipient : recipient + ForEachAura, sourcePower: true,

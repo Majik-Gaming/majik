@@ -1,0 +1,4 @@
+card	line	proved by	text
+Orcish Settlers	hash	d3821159fb60a888	
+Orcish Settlers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Orc 1/1
+Orcish Settlers	1	family:targeted-removal-activation(destroy;{X}{X}{R}%2C {T}%2C Sacrifice this creature: Destroy X target lands.)	{X}{X}{R}, {T}, Sacrifice this creature: Destroy X target lands.

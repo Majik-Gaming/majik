@@ -40,7 +40,7 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
         effect is not EffectDef.CreateCreatureTokens tokens || (tokens.MayByTriggeringController
             ? trigger is TriggerDef.ObjectHitsAPlayer
-            : (tokens.Creator == TokenCreator.Implicit || trigger is TriggerDef.WatchedDamage)
+            : (tokens.Creator == TokenCreator.Implicit || tokens.CountWording is not null || trigger is TriggerDef.WatchedDamage)
                 && (!UsesDepartedSource(tokens) || trigger is TriggerDef.DiesSelf && condition is null));
 
     private static bool UsesDepartedSource(EffectDef.CreateCreatureTokens tokens) =>
@@ -76,7 +76,8 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         | (effect is EffectDef.CreateCreatureTokens { MayByTriggeringController: true } ? TriggerOffer.BattlefieldCreature : TriggerOffer.None)
         | effect.EventAmountNeeds
         | (effect.ReadsAnnouncedX ? TriggerOffer.AnnouncedX : TriggerOffer.None)
-        | (effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.OpponentsAttackedThisTurn } ? TriggerOffer.ControllerAttacks : TriggerOffer.None);
+        | (effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.OpponentsAttackedThisTurn, CountWording: null }
+            ? TriggerOffer.ControllerAttacks : TriggerOffer.None);
 
     internal override TriggerOffer Needs(EffectDef effect, InstructionHost host) => host == InstructionHost.Activation
         ? (Needs(effect) & ~TriggerOffer.NoLandToken) | TriggerOffer.NewToken

@@ -41,6 +41,8 @@ internal sealed class SacrificeUnlessInstructionGame : TriggerInstructionGame
         if (words == AnotherCreature)
         {
             var price = game.Place(you, "Grizzly Bears");
+            // The price can still be paid when the source has left with the trigger waiting (CR 113.7a).
+            var stays = source.Zone;
             var offeredSource = false;
             game.Script(you).QueueYesNo(true);
             game.Script(you).QueueChoice(candidates =>
@@ -52,7 +54,7 @@ internal sealed class SacrificeUnlessInstructionGame : TriggerInstructionGame
             {
                 Assert.Equal(1, times);
                 Assert.False(offeredSource, "CR 109.2: the source is excluded by 'another'");
-                Assert.Equal(ZoneType.Battlefield, source.Zone);
+                Assert.Equal(stays, source.Zone);
                 Assert.Equal(ZoneType.Hand, price.Zone);
             };
         }

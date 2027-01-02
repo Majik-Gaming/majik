@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gather the White Lotus	hash	9025e51b055fde7d	
+Gather the White Lotus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Sorcery
+Gather the White Lotus	1	family:ordered-steps-spell(create a 1/1 white Ally creature token for each Plains you control. Scry 2)	Create a 1/1 white Ally creature token for each Plains you control. Scry 2.

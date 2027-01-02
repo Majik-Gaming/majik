@@ -62,9 +62,17 @@ internal readonly record struct AnnouncedXComparison(XMeasuredBy Measure, bool? 
         return [.. pool.Where(target => comparison.Includes(target, bound))];
     }
 
-    internal bool Includes(object target, int x)
+    internal static AnnouncedXComparison? SplitSuffix(ref string noun)
     {
-        var value = (Measure, target) switch
+        if (!noun.EndsWith(" X", StringComparison.Ordinal)
+            && !noun.Contains(" X or ", StringComparison.Ordinal)) return null;
+        if (Read(noun) is not { } comparison || !noun.EndsWith(comparison.Wording, StringComparison.Ordinal)) return null;
+        noun = noun[..^comparison.Wording.Length];
+        return comparison;
+    }
+
+    internal int? MeasureOf(object target) =>
+        (Measure, target) switch
         {
             (XMeasuredBy.ManaValue, ISpell spell) => SpellManaValue.Of(spell),
             (XMeasuredBy.ManaValue, ICard card) => CurrentCharacteristics.ManaValue(card),
@@ -72,11 +80,28 @@ internal readonly record struct AnnouncedXComparison(XMeasuredBy Measure, bool? 
             (XMeasuredBy.Toughness, ICard card) => TargetCandidateService.PowerAndToughness(card)?.Toughness,
             _ => null,
         };
-        return value is { } measured && (AtLeast switch
+    internal bool Includes(object target, int x) =>
+        MeasureOf(target) is { } measured && (AtLeast switch
         {
             true => Strict ? measured > x : measured >= x,
             false => Strict ? measured < x : measured <= x,
             null => measured == x,
         });
-    }
+
+    // CR 107.3: X is nonnegative, but a creature's current P/T can be negative.
+    internal (long Min, long Max) Bounds(int value) => AtLeast switch
+    {
+        true => (0, (long)value - (Strict ? 1 : 0)),
+        false => ((long)value + (Strict ? 1 : 0), int.MaxValue),
+        null => (value, value),
+    };
+
+    internal static AnnouncedXComparison? Of(Selector filter) => filter switch
+    {
+        AnnouncedXSelector typed => typed.Comparison,
+        DescribedSelector legacy => legacy.Comparison,
+        SpellSelector { Filter: ObjectFilter.SpellManaValue { Value: null, AtLeast: var direction } } =>
+            new AnnouncedXComparison(XMeasuredBy.ManaValue, direction, Strict: false),
+        _ => null,
+    };
 }

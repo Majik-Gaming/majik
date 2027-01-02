@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gorilla Shaman	hash	bc616f3e568b5aad	
+Gorilla Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Ape Shaman 1/1
+Gorilla Shaman	1	family:targeted-removal-activation(destroy;{X}{X}{1}: Destroy target noncreature artifact with mana value X.)	{X}{X}{1}: Destroy target noncreature artifact with mana value X.

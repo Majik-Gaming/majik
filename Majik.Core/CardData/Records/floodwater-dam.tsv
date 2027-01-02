@@ -1,0 +1,4 @@
+card	line	proved by	text
+Floodwater Dam	hash	b53d3b5ce34cee81	
+Floodwater Dam	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Floodwater Dam	1	family:simple-activation(tap-target;{X}{X}{1}%2C {T}: Tap X target lands.)	{X}{X}{1}, {T}: Tap X target lands.

@@ -30,7 +30,9 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     private const string Expected = "expected";
     private const string DiscoveredReading = "discovered-reading";
     private const string LandAndTurnFacts = "land-and-turn-facts";
+    private const string KickedEntryReward = "kicked-entry-reward";
     private const string KickedSweep = "kicked-sweep";
+    private const string KickedCastReward = "kicked-cast-reward";
     private const string Incubator = "incubator";
 
     /// <summary>The line of a reading with the source as "~", which is how the games read it.</summary>
@@ -94,6 +96,16 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
             return;
         }
+        if (KickedCastRewardInAGameTests.Witness(frame) is { } watcher)
+        {
+            scene.Facts[KickedCastReward] = watcher;
+            return;
+        }
+        if (KickedEntryRewardInAGameTests.Reads(frame))
+        {
+            scene.Facts[KickedEntryReward] = node.Rest;
+            return;
+        }
         if (KickedEntryReplacementInAGameTests.IsSweep(frame))
         {
             scene.Facts[KickedSweep] = Line(node).Contains("destroy all lands", StringComparison.Ordinal);
@@ -154,6 +166,10 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return PermanentBanGame.PlayTriggerFixture(scene.Game, Line(node), omitLine ? null : frame);
         // What the generator writes for the line is that ability and nothing beside it.
         if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
+        if (scene.Facts.GetValueOrDefault(KickedCastReward) is string watcher)
+            return KickedCastRewardInAGameTests.PlayReading(scene.Game, watcher, omitLine ? null : frame);
+        if (scene.Facts.GetValueOrDefault(KickedEntryReward) is string entrant)
+            return KickedEntryRewardInAGameTests.PlayReading(scene.Game, entrant, omitLine ? null : frame);
         if (scene.Facts.TryGetValue(KickedSweep, out var sweep) && sweep is bool sweepsLand)
             return KickedEntryReplacementInAGameTests.PlayReading(scene.Game, node.Rest!, sweepsLand, omitLine ? null : frame);
         if (scene.Facts.TryGetValue(LandAndTurnFacts, out var wording) && wording is TriggeredAbilityDef expected)
@@ -246,6 +262,17 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With(line.Replace("you skip your next two turns", "you skip your next turn", StringComparison.Ordinal));
         else if (line.Contains("you skip your next turn", StringComparison.Ordinal))
             yield return With(line.Replace("you skip your next turn", "you skip your next two turns", StringComparison.Ordinal));
+        if (line.StartsWith(KickedCastRewardInAGameTests.Head, StringComparison.Ordinal))
+        {
+            yield return With(line.Replace("cast a kicked spell", "cast a spell", StringComparison.Ordinal));
+            yield return With(line.Replace("you cast a kicked spell", "an opponent casts a kicked spell", StringComparison.Ordinal));
+            if (InstructionGame.ReadBaseSize(line) is { } size)
+                yield return With(line.Replace($"{size.Power}/{size.Toughness}", $"{size.Power + 1}/{size.Toughness}", StringComparison.Ordinal));
+            if (line.Contains("the number of times that spell was kicked", StringComparison.Ordinal))
+                yield return With(line.Replace("the number of times that spell was kicked", "1", StringComparison.Ordinal));
+        }
+        if (line.Contains("if that spell was kicked", StringComparison.Ordinal))
+            yield return With(line.Replace(" if that spell was kicked^", "", StringComparison.Ordinal));
         foreach (var changed in TopTakeObserver.Mutations(line.Replace('^', ',')))
             yield return With(changed.Replace(',', '^'));
         if (LookAssignmentsObserver.Reads(line))
@@ -771,6 +798,21 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (row is not null && KickedEntryReplacementInAGameTests.IsSweep(TriggeredLineFamily.FrameOn(row, line.Reading)))
             {
                 await KickedEntryReplacementInAGameTests.Play(name, Table.MinimumSeats, variant);
+                continue;
+            }
+            if (KickedCastRewardInAGameTests.Reads(triggered))
+            {
+                using var kickedGame = Table.New(variant, ScenarioKit.Library);
+                var kickedTable = Table.Of(kickedGame);
+                var watcher = (Permanent)kickedGame.Place(kickedTable.Owner, name);
+                if (kickedTable.Owner != kickedTable.You)
+                    kickedGame.Services.Effects.Register(ControlEffects.Gain(watcher, kickedTable.You));
+                await KickedCastRewardInAGameTests.Play(kickedGame, watcher, 2, kickedTable.You, accept: true, present: true);
+                continue;
+            }
+            if (row is not null && KickedEntryRewardInAGameTests.Reads(TriggeredLineFamily.FrameOn(row, line.Reading)))
+            {
+                await KickedEntryRewardInAGameTests.Play(name, variant, Table.MinimumSeats);
                 continue;
             }
             using var game = Table.New(variant, ScenarioKit.Library);

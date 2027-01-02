@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Disembowel", "name": "Disembowel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature with mana value X",
+        "filter": {"$type": "AnnouncedXSelector",
+          "basis": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "comparison": {"measure": "ManaValue", "atLeast": null, "strict": false}
+        }
+      }]
+    }
+  }]}
+}

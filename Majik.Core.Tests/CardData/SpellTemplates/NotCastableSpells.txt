@@ -763,7 +763,6 @@ Retaliate
 Retether
 Return the Favor
 Return to Action
-Return to the Ranks
 Return to the Sewers
 Revealing Wind
 Revenge of the Hunted
@@ -989,7 +988,6 @@ Thought Hemorrhage
 Thoughts of Ruin
 Thrash // Threat
 Threats Undetected
-Thrive
 Throes of Chaos
 Through the Breach
 Thunder Magic
