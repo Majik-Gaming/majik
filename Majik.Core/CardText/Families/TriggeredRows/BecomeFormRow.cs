@@ -31,26 +31,31 @@ internal sealed partial class BecomeFormRow : TriggerInstructionRow
         InstructionHost.Trigger | InstructionHost.Activation | InstructionHost.Spell,
         ["It" + Becomes, "This permanent" + Becomes, "This enchantment" + Becomes])
     {
-        Candidate = static words => words.Contains(SizeWords, StringComparison.Ordinal),
+        Candidate = HasSizeWords,
     };
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.BecomeForm;
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.BecomeForm form && (Modern(form) || form is { UntilEndOfTurn: false, Subject: null });
 
-    // An activation has no event to give "it" or a spell, and a spell is never its own battlefield subject (CR 400.7).
+    internal override int? TargetSlot(EffectDef effect) => effect is EffectDef.BecomeForm form
+        ? form.JoinedTargetSlot ?? form.SizeTargetSlot : null;
+
+    internal override bool MayBeOptional(EffectDef effect) => effect is EffectDef.BecomeForm
+        { SizeSyntax: EffectDef.BecomeForm.SizeWording.HavePossessive or EffectDef.BecomeForm.SizeWording.HaveTarget };
+
     internal override bool AcceptsHost(EffectDef effect, InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
         effect is EffectDef.BecomeForm form && (host == InstructionHost.Trigger
-            || host == InstructionHost.Activation && (Modern(form) || form.Type == CardType.Enchantment)
-            || host == InstructionHost.Spell && Modern(form) && form.Subject is not null);
-
-    internal override int? TargetSlot(EffectDef effect) => effect.JoinedTargetSlot;
+            || !MayBeOptional(form) && (form.EventAmountNeeds & ~TriggerOffer.Source) == TriggerOffer.None
+                && (host == InstructionHost.Activation && (Modern(form) || form.Type == CardType.Enchantment)
+                    || host == InstructionHost.Spell && Modern(form) && form.Subject is not null));
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         TargetSlot(effect) is null ? targets.Count == 0
         : effect is EffectDef.BecomeForm { Subject: Affected.ControlledByTarget }
             ? targets is [var player] && (player == TargetSpec.Player() || player == TargetSpec.Opponent())
-            : One(targets, ZoneType.Battlefield);
+            : One(targets, ZoneType.Battlefield)
+                || targets is [var defender] && defender == TargetSpec.CreatureDefendingPlayerControls;
 
     internal override InstructionHost JoinedHosts => InstructionHost.Spell;
     internal override bool MatchesJoined(EffectDef effect) =>
@@ -61,16 +66,18 @@ internal sealed partial class BecomeFormRow : TriggerInstructionRow
 
     // CR 603.8: a state trigger fires again while its state holds, so its new form must be what ends the "if".
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        effect is EffectDef.BecomeForm { Subject: null } form
+        effect is EffectDef.BecomeForm form
+        && (form is not { AddsTypes: true, Subject: Affected.ControlledByTarget } || trigger is TriggerDef.EntersSelf)
         && (trigger is not TriggerDef.ControlState
             || condition is ConditionDef.SourceCardType { Type: CardType.Enchantment }
-                && form is { Type: CardType.Creature, UntilEndOfTurn: false });
+                && form is { Subject: null, Type: CardType.Creature, UntilEndOfTurn: false });
 
     internal override TriggerOffer Needs(EffectDef effect)
     {
         var form = (EffectDef.BecomeForm)effect;
         var subject = form.Subject is null ? TriggerOffer.SourcePermanent : TriggerOffer.None;
         return subject
+            | (form.Subject is Affected.TriggeringPermanent ? TriggerOffer.BattlefieldCreature : TriggerOffer.None)
             | (form.PrintedReference == "it" ? TriggerOffer.It : TriggerOffer.None)
             | (form.ProtectionFromThatSpell ? TriggerOffer.ExactCast : TriggerOffer.None)
             | form.EventAmountNeeds
@@ -82,7 +89,7 @@ internal sealed partial class BecomeFormRow : TriggerInstructionRow
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
-        if (phrase.Text.Contains(SizeWords, StringComparison.Ordinal)) return ReadModern(phrase, session);
+        if (HasSizeWords(phrase.Text)) return ReadModern(phrase, session);
         var text = phrase.Text;
         var at = text.IndexOf(Becomes, StringComparison.Ordinal);
         if (at <= 0) return null;

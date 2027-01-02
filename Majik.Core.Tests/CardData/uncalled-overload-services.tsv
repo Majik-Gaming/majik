@@ -115,8 +115,6 @@ Dragonback Lancer	TriggerManager	Factory:owner/name/args	-	-
 Dwynen, Gilt-Leaf Daen	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Dwynen, Gilt-Leaf Daen	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Eldrazi Displacer	ZoneService	Factory:owner/name/args	AzoriusBlink	-
-Eldrazi Mimic	ContinuousEffectsService	Factory:owner/name/args	-	-
-Eldrazi Mimic	TriggerManager	Factory:owner/name/args	-	-
 Eldrazi Skyspawner	TriggerManager	Factory:owner/name/args	-	-
 Eldrazi Skyspawner	ZoneService	Factory:owner/name/args	-	-
 Elvish Warmaster	TriggerManager	Factory:owner/name/args	-	-

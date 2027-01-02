@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ShapeStealer", "name": "Shape Stealer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{U}", "types": ["Creature"], "subtypes": ["Shapeshifter", "Spirit"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "Either",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature",
+        "opposite": {"$type": "HasCardType", "type": "Creature"},
+        "perPair": true
+      },
+      "effect": {"$type": "BecomeForm", "printedReference": "this creature",
+        "duration": "UntilEndOfTurnDuration", "power": "TriggeringCreaturePower", "saysBaseSize": true,
+        "sizeSyntax": "Possessive", "toughness": "TriggeringCreatureToughness"
+      }
+    }]
+  }]}
+}

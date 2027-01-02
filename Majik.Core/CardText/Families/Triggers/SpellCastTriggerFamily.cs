@@ -15,6 +15,7 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
     private const string AnyPlayer = "a player casts ";
     private const string Suffix = " spell";
     private const string WithFlying = " with flying";
+    private const string BothColors = "a spell that's both ";
     private const string WithTargets = " with one or more targets";
     private const string Targets = " that targets ";
     private static readonly TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount CountTargets = new();
@@ -40,6 +41,15 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
         if (saysWhen && !text[bodyAt..].StartsWith(Yours, StringComparison.Ordinal)
             && !text[bodyAt..].StartsWith(Opponents, StringComparison.Ordinal)
             && !text[bodyAt..].StartsWith(AnyPlayer, StringComparison.Ordinal)) return null;
+        var yours = text[bodyAt..];
+        if (!saysWhen && yours.StartsWith(Yours + BothColors, StringComparison.Ordinal))
+        {
+            var colors = yours[(Yours.Length + BothColors.Length)..].ToString().Split(" and ");
+            return colors is [var left, var right] && ReadWord(left) is CostSpellFilter.Color first
+                && ReadWord(right) is CostSpellFilter.Color second && first != second
+                && PrintKind(first) == left && PrintKind(second) == right
+                    ? new(TriggerPlayer.You, new CostSpellFilter.Both(first, second)) { SaysBothColors = true } : null;
+        }
         var ordinal = text.EndsWith(EachTurn, StringComparison.Ordinal);
         if (ordinal) text = text[..^EachTurn.Length];
         TriggerDef.SpellCast.AnnouncedTargetTest? targets = null;
@@ -248,7 +258,8 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
         }
         var nth = cast.Nth is { } n ? $", {n}" : "";
         var made = $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {filter}{nth})";
-        if (cast.ManaValue is not { } test) return made + (cast.SaysWhen ? " { SaysWhen = true }" : "");
+        if (cast.ManaValue is not { } test) return made + (cast.SaysWhen ? " { SaysWhen = true }"
+            : cast.SaysBothColors ? " { SaysBothColors = true }" : "");
         return SourceOf(test, writer) is { } bound ? $"{made} {{ ManaValue = {bound} }}" : null;
     }
 
@@ -260,6 +271,8 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
             TriggerPlayer.APlayer => AnyPlayer,
             _ => Yours,
         };
+        if (node.SaysBothColors && node.Spell is CostSpellFilter.Both { Left: CostSpellFilter.Color first, Right: CostSpellFilter.Color second })
+            return caster + BothColors + PrintKind(first) + " and " + PrintKind(second);
         if (node.Nth is { } nth)
         {
             var kind = node.Spell is { } filter ? " " + PrintKind(filter) : "";

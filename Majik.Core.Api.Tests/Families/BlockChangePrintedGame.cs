@@ -167,6 +167,9 @@ internal static class BlockChangePrintedGame
             ? attackPlan.Select(pair => pair.Item1).Concat(pairs.Select(pair => pair.Blocker))
                 .Where(creature => creature.IsPresentOnBattlefield).Select(creature => creature.InstanceId).Distinct().Order().ToArray()
             : null;
+        var originalSize = (subject.GetEffectivePower(), subject.GetEffectiveToughness());
+        var matching = partners.LastOrDefault(pair => pair.Fits).Permanent;
+        var copiedSize = matching is null ? originalSize : (matching.GetEffectivePower(), matching.GetEffectiveToughness());
         await game.ResolveAsync();
 
         var pairCounts = opposite.Length > 0 && !opposite.StartsWith("one or more ", StringComparison.Ordinal);
@@ -190,6 +193,13 @@ internal static class BlockChangePrintedGame
             Assert.Equal(ownColor.Expected(0), ownColor.Seen());
             foreach (var (fits, witness) in colorChanges)
                 Assert.Equal(witness.Expected(fits && times > 0 ? 1 : 0), witness.Seen());
+        }
+        else if (instruction.EndsWith("base power and toughness become equal to that creature's power and toughness until end of turn.", StringComparison.Ordinal)
+            || instruction.EndsWith("base power and toughness become equal to that creature's power and toughness until end of turn", StringComparison.Ordinal))
+        {
+            if (!sourceLeaves)
+                Assert.Equal(times > 0 ? copiedSize : originalSize,
+                    (subject.GetEffectivePower(), subject.GetEffectiveToughness()));
         }
         else if (instruction.Contains(" draw ", StringComparison.Ordinal) || instruction.StartsWith("draw ", StringComparison.Ordinal))
             Assert.Equal(hand + times * (instruction.Contains("two cards", StringComparison.Ordinal) ? 2 : 1), you.Zones.Hand.CardsView.Count);

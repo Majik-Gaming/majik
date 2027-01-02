@@ -594,6 +594,21 @@ internal sealed partial class SimpleActivationGame
                 : instruction.ChangesThisTurn ? instruction.TurnChangeBoard(_game, _you, _source)
                 : instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
+            if (instruction.FormTarget == "attacking creature" && _instructionTarget is Permanent attacker)
+            {
+                attacker.ClearSummoningSickness();
+                using var scope = _game.Game.EnterScope();
+                LiveAttack.Declare(InstructionGame.Opponent(_game, _you), _you, attacker);
+            }
+            if (instruction.ChoosesBaseValue)
+                _instructionTarget = _game.Place(InstructionGame.Opponent(_game, _you), "Air Elemental");
+            if (instruction.CountsTowns)
+            {
+                _game.Place(_you, "Adventurer's Inn");
+                _game.Place(_you, "Capital City");
+                _game.Place(_you, "Forest");
+                _game.Place(InstructionGame.Opponent(_game, _you), "Adventurer's Inn");
+            }
         }
         ArrangeSearchOrPlay();
         if (_printed.Exiling is { } exiling) _instructionTarget = exiling.Arrange(_game, _you);
@@ -1027,6 +1042,8 @@ internal sealed partial class SimpleActivationGame
             _assignments?.Queue();
         }
         // CR 608.2d: asked as the ability resolves.
+        if (_activated && _printed.SharedInstruction is { ChoosesBaseValue: true })
+            _game.Script(_you).QueueMode(0);
         if (_activated && _printed.SharedInstruction is { GrantsChosenProtection: true })
             _game.Script(_you).QueueChoice(options =>
             {

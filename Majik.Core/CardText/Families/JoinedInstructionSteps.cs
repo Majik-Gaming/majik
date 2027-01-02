@@ -130,6 +130,10 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
         return null;
     }
 
+    public EffectDef? ReadChange(Phrase words, IGrammar grammar) =>
+        TurnChangeRows.Read(words, grammar) ?? (_trigger && grammar is Grammar.Session apart
+            ? BecomeFormRow.ReadModern(words, apart) : null);
+
     public string? Render(EffectDef step, IRenderer renderer) =>
         Row(step)?.Render(step, renderer) ?? renderer.Render(NodeKind.Effect, step);
 

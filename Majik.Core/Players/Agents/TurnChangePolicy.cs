@@ -275,8 +275,20 @@ public static class TurnChangePolicy
         var candidates = TargetEvaluator.Candidates(definition.TargetRequests[group.Slot].Spec, game,
             new TargetChooser(self, card, SourceIsSpell: true));
         foreach (var candidate in candidates)
-            if (SizeServes(size, ControlledGroup(group, candidate, game), game, sorcery, basis, x)) return true;
+            if (candidate is Player player && SizeGroupServes(size, group, player, game, sorcery, basis, x)) return true;
         return false;
+    }
+
+    private static bool SizeGroupServes(EffectDef.BecomeForm form, Affected.ControlledByTarget group, Player player,
+        GameContext game, bool sorcery, CharacteristicsView basis, int? x)
+    {
+        var reached = ControlledGroup(group, player, game);
+        if (SizeServes(form, reached, game, sorcery, basis, x)) return true;
+        // CR 611.2a: a change lasting to our next turn also matters on the opponent's intervening attack.
+        if (form.Duration != DurationDef.UntilYourNextTurn || player == game.Self || game.Self != game.ActivePlayer
+            || !OpponentThreat.CanWinSoon(game.Self, player)) return false;
+        return reached.Any(creature => OpponentThreat.CanAttackSeat(creature, game.Self)
+            && InstructionWorth.Resized(form, creature, basis, x, game.Self) is { Power: < 0 });
     }
 
     private static bool SizeServes(EffectDef.BecomeForm form, IEnumerable<Permanent> reached, GameContext game,
@@ -285,7 +297,7 @@ public static class TurnChangePolicy
         var total = 0;
         foreach (var permanent in reached)
         {
-            if (InstructionWorth.Resized(form, permanent, basis, x) is not { } change || Empty(change)) continue;
+            if (InstructionWorth.Resized(form, permanent, basis, x, game.Self) is not { } change || Empty(change)) continue;
             var use = !GivesUpItsFight(form, permanent, game.Self) && MattersNow(change, permanent, game, sorcery);
             if (form.Who is Affected.Target)
             {
@@ -393,10 +405,11 @@ public static class TurnChangePolicy
         internal EffectDef.BecomeForm? Form { get; init; }
         internal CharacteristicsView? Basis { get; init; }
         internal int? X { get; init; }
+        internal Player? Chooser { get; init; }
 
         internal TargetObservation ForCandidate(object candidate) =>
             Form is { Who: Affected.Target } form && candidate is Permanent permanent
-                ? this with { Change = InstructionWorth.Resized(form, permanent, Basis, X) }
+                ? this with { Change = InstructionWorth.Resized(form, permanent, Basis, X, Chooser) }
                 : this;
     }
 
@@ -409,7 +422,8 @@ public static class TurnChangePolicy
             { Who: Affected.Target or Affected.ControlledByTarget } form && game.Self.Game is { } realGame)
         {
             // One view through layer 7b serves every candidate in this target request.
-            return new(null, IsSorcery(cast)) { Form = form, Basis = InstructionWorth.SizeBasis(realGame), X = cast?.FixedX };
+            return new(null, IsSorcery(cast))
+                { Form = form, Basis = InstructionWorth.SizeBasis(realGame), X = cast?.FixedX, Chooser = game.Self };
         }
         if (request.Effect is not EffectDef.WhereX effect || TurnChangeRows.Of(effect) is null
             || effect.Amount is QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue) return null;
@@ -423,7 +437,7 @@ public static class TurnChangePolicy
         ArgumentNullException.ThrowIfNull(game);
         if (candidate is Player player && request.Intent.HasAny(BotIntent.CombatTrick)
             && observed is { Form: { Who: Affected.ControlledByTarget group } groupForm, Basis: { } basis } groupRead)
-            return SizeServes(groupForm, ControlledGroup(group, player, game), game, groupRead.Sorcery, basis, groupRead.X);
+            return SizeGroupServes(groupForm, group, player, game, groupRead.Sorcery, basis, groupRead.X);
         if (candidate is not Permanent permanent) return false;
         if (observed is { Form: { } setter } set)
             return set.Change is { } size && !Empty(size) && !GivesUpItsFight(setter, permanent, game.Self)

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chariot of the Sun	hash	083000cc2de4bb3c	
+Chariot of the Sun	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Chariot of the Sun	1	family:simple-activation(become-form;{2}%2C {T}: Until end of turn%2C target creature you control gains flying and has base toughness 1.)	{2}, {T}: Until end of turn, target creature you control gains flying and has base toughness 1.

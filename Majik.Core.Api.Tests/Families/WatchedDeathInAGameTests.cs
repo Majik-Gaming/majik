@@ -888,7 +888,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (sourceBody && source.IsPresentOnBattlefield) ObjectAmountWitness.SeparateBody(game, source);
         if (tapped) source.Tap();
         if (words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal))
-            for (var pick = 0; pick < (on is WatchedCombatDamageEventGame ? 2 : 1); pick++)
+            for (var pick = 0; pick < (on is WatchedCombatDamageEventGame
+                || on is WatchedEntryEventGame && then is BecomeFormInstructionGame ? 2 : 1); pick++)
                 game.Script(you).QueueYesNo(true);
         then.ArrangeFor(on, game, you, source, head, words);
         Action<int> Watch() => Observe(allowDeparture: true);
@@ -897,7 +898,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var leaves = sourceLeaves && allowDeparture;
             // CR 608.2h: when the Aura leaves, the firing still knows its last host.
             var lastHost = leaves && (words == "suspect enchanted creature"
-                || then is DeclarationRequirementInstructionGame && on is AttachedAttackEventGame)
+                || then is DeclarationRequirementInstructionGame && on is AttachedAttackEventGame
+                || then is BecomeFormInstructionGame
+                    && words.Contains("equal to this creature's power and toughness", StringComparison.Ordinal))
                 ? then.WatchFor(on, game, you, source, head, words) : null;
             var losesGraveyardCondition = leaves && on.SourceStartsIn == ZoneType.Graveyard;
             if (losesGraveyardCondition)

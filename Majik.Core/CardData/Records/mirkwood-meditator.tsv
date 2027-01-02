@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mirkwood Meditator	hash	58884a863b6f1c4f	
+Mirkwood Meditator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Elf Druid 2/4
+Mirkwood Meditator	1	family:triggered(watched-event;Landfall — Whenever a land you control enters^ you may have ~'s base power and toughness become 4/2 until end of turn.)	Landfall — Whenever a land you control enters, you may have this creature's base power and toughness become 4/2 until end of turn.

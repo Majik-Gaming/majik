@@ -14,6 +14,7 @@ internal static partial class OrderedSteps
     private const string PutVerb = "put ";
     private const string On = " on ";
     private const string TurnEnd = " until end of turn";
+    private const string LeadingTurnEnd = "until end of turn, ";
     private const string ActivationBan = "its activated abilities can't be activated";
     private const string ThisTurn = " this turn";
     private const string NextTurnBan = "until your next turn, it can't attack or block, and " + ActivationBan;
@@ -200,6 +201,13 @@ internal static partial class OrderedSteps
             if (piece.StartsWith("it ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
             if (piece.StartsWith("that creature ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatCreature;
         }
+        if (piece.StartsWith(LeadingTurnEnd, StringComparison.Ordinal)
+            && piece.Contains(" base power ", StringComparison.Ordinal))
+        {
+            var clause = piece.AsSpan(LeadingTurnEnd.Length);
+            if (clause.StartsWith("it ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
+            if (clause.StartsWith("that creature ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatCreature;
+        }
 
         if (TapOrUntapVerb(piece) is null && !piece.StartsWith(PutVerb, StringComparison.Ordinal)
             && !piece.StartsWith(GoadKeywordCase.Word, StringComparison.Ordinal)
@@ -236,9 +244,10 @@ internal static partial class OrderedSteps
             && PutCountersEffectFamily.ReadCounter(words[PutVerb.Length..on], onSource: false, bounded: true) is { } counter)
             return new EffectDef.PutCounters(who, counter.Counter, counter.Count);
 
-        if (!words.StartsWith(name + " ", StringComparison.Ordinal)) return null;
+        var offset = words.StartsWith(LeadingTurnEnd, StringComparison.Ordinal) ? LeadingTurnEnd.Length : 0;
+        if (!words.AsSpan(offset).StartsWith(name + " ", StringComparison.Ordinal)) return null;
         var apart = Grammar.Engine.Start(phrase.Card);
-        var named = phrase with { Text = TargetCreature + words[name.Length..], AsStep = true };
+        var named = phrase with { Text = words[..offset] + TargetCreature + words[(offset + name.Length)..], AsStep = true };
         if (reader.ReadChange(named, apart) is not { } change || apart.Targets is not [_]) return null;
         return who is Affected.Target target ? change.OfEarlierTarget(target.Slot) : change.ChangeAbout(who);
     }
@@ -249,6 +258,8 @@ internal static partial class OrderedSteps
             return DelayedObjectActionRow.Print(delay, renderer, PronounWords(subject));
         if (IsPermanentRider(subject) && step is EffectDef.PreventAllDamageThisTurn shield)
             return DamageMatchPhrase.Print(shield.Damage, shield.Wording, renderer);
+        if (IsPermanentRider(subject) && step is EffectDef.BecomeForm { SaysBaseSize: true } form)
+            return BecomeFormRow.ModernWords(form, renderer, PronounWords(subject));
         if (ChangedPermanent(step) is not { } who) return null;
         var rider = IsPermanentRider(subject);
         if (!rider && step is not (EffectDef.Tap or EffectDef.Untap)) return null;

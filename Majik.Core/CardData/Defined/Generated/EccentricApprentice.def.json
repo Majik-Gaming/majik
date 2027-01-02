@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "EccentricApprentice", "name": "Eccentric Apprentice",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Tiefling", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Venture"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "keywords": ["Flying"],
+          "keywordsWithoutGains": true, "power": 1, "saysBaseSize": true,
+          "subject": {"$type": "Target", "slot": 0},
+          "subtypes": ["Bird"], "toughness": 1
+        },
+        "targets": [{
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }],
+        "if": "CompletedDungeon"
+      }
+    ]
+  }]}
+}
