@@ -1,0 +1,5 @@
+card	line	proved by	text
+Knight of Sursi	hash	3d3fcd65add4ec72	
+Knight of Sursi	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Knight 2/2
+Knight of Sursi	1	family:combat-keyword(flying;flanking;separator=semicolon)	Flying; flanking
+Knight of Sursi	2	family:suspend-keyword(3—{W})	Suspend 3—{W}

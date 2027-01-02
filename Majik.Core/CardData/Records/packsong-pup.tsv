@@ -1,0 +1,5 @@
+card	line	proved by	text
+Packsong Pup	hash	166c3b3b7ebfd9fa	
+Packsong Pup	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Wolf 1/1
+Packsong Pup	1	family:triggered(watched-event;At the beginning of combat on your turn^ if you control another Wolf or Werewolf^ put a +1/+1 counter on ~.)	At the beginning of combat on your turn, if you control another Wolf or Werewolf, put a +1/+1 counter on this creature.
+Packsong Pup	2	family:triggered(dies;When ~ dies^ you gain life equal to its power.)	When this creature dies, you gain life equal to its power.

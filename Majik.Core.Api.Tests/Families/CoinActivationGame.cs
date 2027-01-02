@@ -35,7 +35,7 @@ internal static class CoinActivationGame
     }
 
     internal static async Task<bool?> Play(TestGame game, Player you, Permanent source, string line, CoinFace call,
-        string? change = null, string? missing = null, int lifeMultiplier = 1)
+        string? change = null, string? missing = null, int lifeMultiplier = 1, int tokenMultiplier = 1)
     {
         var branch = Branch(line);
         var costs = line[..line.IndexOf(Opener, StringComparison.Ordinal)].Split(", ");
@@ -148,7 +148,7 @@ internal static class CoinActivationGame
                 if (change is null) Assert.Equal(won ? ZoneType.Graveyard : ZoneType.Battlefield, source.Zone);
                 break;
             case Treasure:
-                Assert.Equal(treasureBefore + (won ? 1 : 0), you.Zones.Battlefield.CardsView.Count(card =>
+                Assert.Equal(treasureBefore + (won ? tokenMultiplier : 0), you.Zones.Battlefield.CardsView.Count(card =>
                     card is Permanent { IsToken: true } token && token.HasSubtype(CardSubtype.Treasure)));
                 break;
         }

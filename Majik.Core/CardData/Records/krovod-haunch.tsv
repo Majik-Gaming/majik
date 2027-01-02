@@ -1,0 +1,7 @@
+card	line	proved by	text
+Krovod Haunch	hash	78566d4bfddc446f	
+Krovod Haunch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Artifact — Food Equipment
+Krovod Haunch	1	family:equipped-creature-gets(+2/+0)	Equipped creature gets +2/+0.
+Krovod Haunch	2	family:simple-activation(gain-life;{2}%2C {T}%2C Sacrifice this Equipment: You gain 3 life.)	{2}, {T}, Sacrifice this Equipment: You gain 3 life.
+Krovod Haunch	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ you may pay {1}{W}. If you do^ create two 1/1 white Dog creature tokens.)	When this Equipment is put into a graveyard from the battlefield, you may pay {1}{W}. If you do, create two 1/1 white Dog creature tokens.
+Krovod Haunch	4	family:equip({2})	Equip {2}

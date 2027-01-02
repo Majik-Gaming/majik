@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hydra's Growth	hash	ec26b8ca02c09cd0	
+Hydra's Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Hydra's Growth	1	family:enchant-creature(creature)	Enchant creature
+Hydra's Growth	2	family:triggered(enters;When ~ enters^ put a +1/+1 counter on enchanted creature.)	When this Aura enters, put a +1/+1 counter on enchanted creature.
+Hydra's Growth	3	family:triggered(watched-event;At the beginning of your upkeep^ double the number of +1/+1 counters on enchanted creature.)	At the beginning of your upkeep, double the number of +1/+1 counters on enchanted creature.

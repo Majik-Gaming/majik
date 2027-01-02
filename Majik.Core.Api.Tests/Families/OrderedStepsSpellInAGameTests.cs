@@ -795,6 +795,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 else if (Clauses(line).Any(words => words.Contains("target ", StringComparison.Ordinal)))
                     game.Script(game.Alice).QueueTargets([game.Bob]);
                 (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue(line);
+                foreach (var words in Clauses(line))
+                    if (CountedWords.Of(words) is { } amount && amount.Does(1).YourLife > 0)
+                        amount.Arrange(game);
                 int? namedDraws = null;
                 if (namedDraw is { } counted)
                 {

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Null Group Biological Assets	hash	bbafac9605d3e2dd	
+Null Group Biological Assets	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Mutant Mercenary 3/1
+Null Group Biological Assets	1	family:conditional-self-static(during;;first strike;during your turn;)	During your turn, this creature has first strike.
+Null Group Biological Assets	2	family:triggered(watched-event;Whenever ~ attacks^ you may discard a card. If you do^ draw a card.)	Whenever this creature attacks, you may discard a card. If you do, draw a card.

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BurningTreeVandal", "name": "Burning-Tree Vandal",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Riot"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "OptionalDiscardDraw", "then": {"count": 1}}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,30 @@
+# Draw, damage, and life totals that count the current game state.
+Accelerated Mutation
+Bishop of the Bloodstained
+Chastise
+Congregate
+Exile
+Explosive Prodigy
+Glister Bairn
+Gregor, Shrewd Magistrate
+Gristleback
+Ishkanah, Grafwidow
+Jaws of Defeat
+Karn, Gilded Guardian
+Kithkeeper
+Marionette Master
+One with the Machine
+Packsong Pup
+Paladin of Atonement
+Pledge of Unity
+Rapacious Guest
+Rush of Knowledge
+Shepherd of Rot
+Shimmercreep
+Shinestriker
+Soul's Grace
+The Frightful Four
+Tidy Conclusion
+Torrent of Fire
+Traverse Eternity
+Union of the Third Path

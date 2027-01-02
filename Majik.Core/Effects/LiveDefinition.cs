@@ -862,7 +862,11 @@ internal static partial class LiveDefinition
 
     private static bool YouControl(ObjectFilter matching, int atLeast, in LiveScope scope, DeclarationAnswers.Counts? counts) =>
         scope.You is not null
-        && (counts?.CountControlled(matching, atLeast, scope) ?? CountControlled(matching, atLeast, scope, out _)) >= atLeast;
+        && (counts is not null ? counts.CountControlled(matching, atLeast, scope)
+            : scope is { InCharacteristicSelector: true, BeforeTypeLayer: false, Effects: { } effects }
+                && IsBattlefieldTypeFilter(matching)
+                ? effects.CountControlledTypes(matching, atLeast, scope)
+                : CountControlled(matching, atLeast, scope, out _)) >= atLeast;
 
     // The creatures "you" control now (CR 109.5), each with its power through the layers (CR 613.4); a noncreature has none (CR 208.3).
     private static long TotalPowerYouControl(Player you)
@@ -882,12 +886,17 @@ internal static partial class LiveDefinition
         if (scope.You is not { } you) return 0;
         var cards = you.Zones.Battlefield.CardsView;
         var found = 0;
+        var work = scope.Effects?.EntryWork;
+        if (work is not null) work.ControlCounts++;
         for (var i = 0; i < cards.Count && found < cap; i++)
+        {
+            if (work is not null) work.ControlCountReads++;
             if (cards[i] is Card card && Matches(matching, scope, card))
             {
                 first ??= card;
                 found++;
             }
+        }
 
         return found;
     }

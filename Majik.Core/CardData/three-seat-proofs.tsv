@@ -110,6 +110,7 @@ Bident of Thassa	2	an opponent	ThreeSeatDeclarationRequirementTests.BidentRequir
 Bigfin Bouncer	1	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When this creature enters, return target creature an opponent controls to its owner's hand.
 Bio-Asset Allocator	1	each opponent	ReleasedCreatureTriggersThreeSeatTests.AGrantedAttackTriggerDrainsBothOpponents	Artifact creatures you control have "Whenever this creature attacks, each opponent loses 1 life and you gain 1 life."
 Biotech Specialist	2	target opponent	SacrificeTriggerThreeSeatTests.OnlyOpponentsOfTheSacrificingControllerCanBeTargeted	Whenever you sacrifice an artifact, this creature deals 2 damage to target opponent.
+Bishop of the Bloodstained	1	target opponent	CountedAmountThreeSeatTests.TheBishopAndTheJawsCanChooseDifferentOpponents	When this creature enters, target opponent loses 1 life for each Vampire you control.
 Black Cat	1	target opponent	ThreeSeatPlayerDiscardTests.DyingDiscardsFromTheNamedSeats	When this creature dies, target opponent discards a card at random.
 Black Dragon	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	Acid Breath — When this creature enters, target creature an opponent controls gets -3/-3 until end of turn.
 Black Scarab	3	an opponent	StaticBearerThreeSeatTests.AThirdSeatsPermanentCountsAsAnOpponentsUntilThatSeatTakesTheAura	Enchanted creature gets +2/+2 as long as an opponent controls a black permanent.
@@ -403,6 +404,7 @@ Exhaustion	1	target opponent	ThreeSeatTargetOpponentTests.Exhaustion_HoldsOnlyTh
 Exhume	1	each player	-	Each player puts a creature card from their graveyard onto the battlefield.
 Exotic Orchard	1	an opponent	ThreeSeatOpponentTests.TheLandsOfBothOpponentsAreRead	{T}: Add one mana of any color that a land an opponent controls could produce.
 Expedition Lookout	2	an opponent	OpponentGraveyardThreeSeatTests.TheLookoutCanAttackUnblockedForEitherOpponentsEighthCard	As long as an opponent has eight or more cards in their graveyard, this creature can attack as though it didn't have defender and it can't be blocked.
+Explosive Prodigy	1	an opponent	CountedAmountThreeSeatTests.VividCanHitTheLastSeatsCreatureAndDrainAllThreeOpponents	Vivid — When this creature enters, it deals X damage to target creature an opponent controls, where X is the number of colors among permanents you control.
 Exquisite Blood	1	an opponent	ThreeSeatAnOpponentTests.WheneverAnOpponentLosesLife_YouGainThatMuch	Whenever an opponent loses life, you gain that much life.
 Exsanguinate	1	each opponent	ThreeSeatEachOpponentTests.Exsanguinate_EachOpponentLosesX_AndYouGainAllOfIt	Each opponent loses X life. You gain life equal to the life lost this way.
 Extended Absence	1	each opponent	GroupDamageSentencesThreeSeatTests.TheSweepReachesTheSeatsItsWordsName	Exile target creature or planeswalker. Extended Absence deals 1 damage to each opponent and you gain 1 life.
@@ -659,12 +661,14 @@ Iron-Fist Pulverizer	2	target opponent	ThreeSeatJoinedInstructionGames.TheSecond
 Ironclad Revolutionary	1	each opponent	SacrificePriceThreeSeatTests.PaidRevolutionaryHitsBothOpponents	When this creature enters, you may sacrifice an artifact. If you do, put two +1/+1 counters on this creature and each opponent loses 2 life.
 Ishai, Ojutai Dragonspeaker	2	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a spell, put a +1/+1 counter on Ishai.
 Ishi-Ishi, Akki Crackshot	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a Spirit or Arcane spell, Ishi-Ishi deals 2 damage to that player.
+Ishkanah, Grafwidow	3	target opponent	CountedAmountThreeSeatTests.IshkanahNamesOneOpponentWhileTheShepherdDrainsAllPlayers	{6}{B}: Target opponent loses 1 life for each Spider you control.
 Island Fish Jasconius	3	defending player	ThreeSeatAttackRestrictionTests.AThirdSeatsLandPermitsTheAttackWhileYourLandKeepsTheCreature	This creature can't attack unless defending player controls an Island.
 Isolation Zone	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target creature or enchantment an opponent controls until this enchantment leaves the battlefield.
 Isperia's Skywatch	2	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	When this creature enters, detain target creature an opponent controls.
 It That Betrays	2	an opponent	ThreeSeatAnOpponentTests.ItThatBetrays_TakesWhatEitherOpponentSacrifices	Whenever an opponent sacrifices a nontoken permanent, put that card onto the battlefield under your control.
 Jace's Phantasm	2	an opponent	OpponentGraveyardThreeSeatTests.ThePhantasmGrowsForEitherOpponentsTenthCard	This creature gets +4/+4 as long as an opponent has ten or more cards in their graveyard.
 Jagged Barrens	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters_ItDamagesTheChosenOpponent	When this land enters, it deals 1 damage to target opponent.
+Jaws of Defeat	1	target opponent	CountedAmountThreeSeatTests.TheBishopAndTheJawsCanChooseDifferentOpponents	Whenever a creature you control enters, target opponent loses life equal to the difference between that creature's power and its toughness.
 Jeskai Charm	1	target opponent	-	Choose one — • Put target creature on top of its owner's library. • Jeskai Charm deals 4 damage to target opponent or planeswalker. • Creatures you control get +1/+1 and gain lifelink until end of turn.
 Jet, Freedom Fighter	1	an opponent	ThreeSeatCountedDamageTests.EnteringCanDamageTheThirdSeatsCreature	When Jet enters, he deals damage equal to the number of creatures you control to target creature an opponent controls.
 Journey to Oblivion	2	an opponent	OwnSpellCostThreeSeatTests.EntryCanMoveEitherOpponentsPermanent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
@@ -792,6 +796,7 @@ Marauding Knight	2	an opponent	CountedOpponentsThreeSeatTests.EachOpponentAddsOn
 Mardu Shadowspear	1	each opponent	ThreeSeatEachOpponentTests.MarduShadowspear_WhenItAttacks_EachOpponentLosesOne	Whenever this creature attacks, each opponent loses 1 life.
 Mardu Skullhunter	2	target opponent	RaidAndScaleguardThreeSeatTests.RaidCanMakeTheOtherOpponentDiscard	Raid — When this creature enters, if you attacked this turn, target opponent discards a card.
 Marionette Apprentice	2	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another creature or artifact you control is put into a graveyard from the battlefield, each opponent loses 1 life.
+Marionette Master	2	target opponent	CountedAmountThreeSeatTests.ADepartingArtifactOrGuestHarmsOnlyTheChosenOpponent	Whenever an artifact you control is put into a graveyard from the battlefield, target opponent loses life equal to this creature's power.
 Marsh Crocodile	2	each player	ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	When this creature enters, each player discards a card.
 Marshdrinker Giant	1	an opponent	ThreeSeatOwnEventTests.APermanentOfEitherOpponentMayBeDestroyed	When this creature enters, destroy target Island or Swamp an opponent controls.
 Martial Law	1	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	At the beginning of your upkeep, detain target creature an opponent controls.
@@ -973,6 +978,7 @@ Rambunctious Mutt	1	an opponent	ThreeSeatOwnEventTests.APermanentOfEitherOpponen
 Ramunap Ruins	3	each opponent	ThreeSeatEachOpponentTests.RamunapRuins_SacrificeADesert_DealsTwoToEachOpponent	{2}{R}{R}, {T}, Sacrifice a Desert: This land deals 2 damage to each opponent.
 Ranger-Captain of Eos	2	an opponent	ThreeSeatAnOpponentControlsTests.RangerCaptain_Sacrificed_NeitherOpponentCastsANoncreatureSpell	Sacrifice this creature: Your opponents can't cast noncreature spells this turn.
 Rank Rat	1	each opponent	PrintedOpponentLinesInAGameTests.AnOpponentGroupIncludesBothOpponents, ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	When this creature enters, each opponent discards a card.
+Rapacious Guest	4	target opponent	CountedAmountThreeSeatTests.ADepartingArtifactOrGuestHarmsOnlyTheChosenOpponent	When this creature leaves the battlefield, target opponent loses life equal to its power.
 Raphael's Technique	2	each player	ThreeSeatEachPlayerTests.EachPlayerCanChooseToRedrawTheirHand	Each player may discard their hand and draw seven cards.
 Raphael, Tough Turtle	1	target opponent	ThreeSeatDamageTriggerTests.Raphael_DamagesTheTargetedOpponent	Alliance — Whenever another creature you control enters, Raphael deals 1 damage to target opponent.
 Rathi Fiend	1	each player	ThreeSeatLegacyCardsTests.RathiFiend_EachOfThreePlayersLosesThree	When this creature enters, each player loses 3 life.
@@ -1108,6 +1114,8 @@ Sheltered by Ghosts	2	an opponent	ThreeSeatAnOpponentControlsTests.ShelteredByGh
 Sheoldred's Edict	1	each opponent	ThreeSeatEachOpponentTests.AModalEdict_EachOpponentSacrifices, ThreeSeatEachOpponentTests.SheoldredsEdict_EachOpponentSacrificesACreatureToken	Choose one — • Each opponent sacrifices a nontoken creature of their choice. • Each opponent sacrifices a creature token of their choice. • Each opponent sacrifices a planeswalker of their choice.
 Sheoldred, Whispering One	3	each opponent	ThreeSeatEachOpponentTests.Sheoldred_AtEachOpponentsUpkeep_ThatPlayerSacrifices	At the beginning of each opponent's upkeep, that player sacrifices a creature of their choice.
 Sheoldred, the Apocalypse	3	an opponent	ThreeSeatAnOpponentTests.SheoldredDrainsOnlyTheOpponentWhoDrew	Whenever an opponent draws a card, they lose 2 life.
+Shepherd of Rot	1	each player	CountedAmountThreeSeatTests.IshkanahNamesOneOpponentWhileTheShepherdDrainsAllPlayers	{T}: Each player loses 1 life for each Zombie on the battlefield.
+Shimmercreep	2	each opponent	CountedAmountThreeSeatTests.VividCanHitTheLastSeatsCreatureAndDrainAllThreeOpponents	Vivid — When this creature enters, each opponent loses X life and you gain X life, where X is the number of colors among permanents you control.
 Shipwreck Patrol	1	an opponent	PermanentRiderThreeSeatTests.TheChosenOpponentPermanentIsTheOnlyOneTappedAndStunned	When this creature enters, tap target creature an opponent controls and put a stun counter on it.
 Shivan Gorge	2	each opponent	ThreeSeatEachOpponentTests.AnActivatedAbility_HitsEachOpponent	{2}{R}, {T}: Shivan Gorge deals 1 damage to each opponent.
 Shocking Sharpshooter	2	target opponent	ThreeSeatDamageTriggerTests.ShockingSharpshooter_DamagesTheTargetedOpponent	Whenever another creature you control enters, this creature deals 1 damage to target opponent.
@@ -1280,6 +1288,7 @@ Thalia, the Survivor	2	an opponent	ThreeSeatBattlefieldSpellPriceTests.BothOppon
 The Beacon of Kahless	2	an opponent	BeaconManaThreeSeatTests.TheBeaconCanPayForACastAfterAttackingBothOpponents	Battlefront — {T}: Choose a color. Add an amount of mana of that color equal to the number of opponents you attacked this turn.
 The Black Breath	1	an opponent	RingTemptationThreeSeatTests.TheBlackBreathShrinksBothOpponentsCreaturesBeforeTempting	Creatures your opponents control get -1/-1 until end of turn. The Ring tempts you.
 The Elder Dragon War	2	each opponent	ElderDragonWarThreeSeatTests.ChapterOneDamagesEachOpponentAndNotItsController	I — This Saga deals 2 damage to each creature and each opponent.
+The Frightful Four	2	an opponent	CountedAmountThreeSeatTests.TheFirstNoncreatureSpellIsTrackedForEachOpponentInTheSameTurn	Whenever an opponent casts their first noncreature spell each turn, that player loses life equal to that spell's mana value.
 The Meathook Massacre	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever a creature you control dies, each opponent loses 1 life.
 The Meathook Massacre	3	an opponent	ThreeSeatAnOpponentTests.TheMeathookMassacre_GainsLifeWhenACreatureOfEitherOpponentDies	Whenever a creature an opponent controls dies, you gain 1 life.
 The Stone Brain	1	target opponent	ThreeSeatTargetOpponentTests.TheStoneBrain_SearchesTheTargetedOpponentsZones	{2}, {T}, Exile The Stone Brain: Choose a card name. Search target opponent's graveyard, hand, and library for up to four cards with that name and exile them. That player shuffles, then draws a card for each card exiled from their hand this way. Activate only as a sorcery.

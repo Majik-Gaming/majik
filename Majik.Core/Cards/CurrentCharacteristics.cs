@@ -85,7 +85,7 @@ public static class CurrentCharacteristics
     /// gets it.</summary>
     public static bool HasType(ICard card, CardType type) =>
         card is Permanent { IsPresentOnBattlefield: true, ActiveEffects: { } effects } p
-            ? effects.EffectiveTypes(p).Contains(type)
+            ? effects.ContainsType(p, type)
             : card.HasType(type);
 
     /// <summary>CR 110.4a. A permanent card or spell has at least one of these types.</summary>
@@ -107,7 +107,7 @@ public static class CurrentCharacteristics
     /// <see cref="HasType"/>.</summary>
     public static bool HasSubtype(ICard card, CardSubtype subtype) =>
         card is Permanent { IsPresentOnBattlefield: true, ActiveEffects: { } effects } p
-            ? effects.EffectiveSubtypes(p).Contains(subtype)
+            ? effects.ContainsSubtype(p, subtype)
             : card.HasSubtype(subtype);
 
     /// <summary>CR 205.4 / 613.1d — the supertype counterpart of <see cref="HasType"/>.</summary>

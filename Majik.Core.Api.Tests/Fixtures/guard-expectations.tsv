@@ -483,6 +483,7 @@ tap.activated	High Perfect Morcant	[["Llanowar Elves","Llanowar Elves"],["Llanow
 tap.activated	Honor-Worn Shaku	[["Isamaru, Hound of Konda"],[],"Battlefield",false,140]
 tap.activated	Karplusan Giant	[["Snow-Covered Forest"],["Forest"],"Battlefield",false,400]
 tap.activated	Keeper of the Nine Gales	[["Woodland Changeling","Woodland Changeling"],["Woodland Changeling"],"Battlefield",false,150]
+tap.activated	Kithkeeper	[["Memnite","Memnite"],["Memnite"],"Battlefield",false,160]
 tap.activated	Larder Zombie	[["Memnite","Memnite"],["Memnite"],"Battlefield",false,170]
 tap.activated	Llanowar Behemoth	[[],null,"Battlefield",false,410]
 tap.activated	Lodestone Myr	[[],null,"Battlefield",false,420]
