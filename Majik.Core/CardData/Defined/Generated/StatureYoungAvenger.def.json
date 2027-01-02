@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "StatureYoungAvenger", "name": "Stature, Young Avenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R/G}", "types": ["Creature"], "subtypes": ["Human", "Hero"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "BecomeForm", "printedReference": "Stature", "duration": "UntilEndOfTurnDuration",
+          "power": 4, "saysBaseSize": true, "toughness": 4
+        }
+      }
+    ]
+  }]}
+}

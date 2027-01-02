@@ -39,6 +39,8 @@ public sealed class ReleasedKeywordListsInAGameTests
         var reach = (Permanent)game.Place(game.Bob, "Giant Spider");
         var ordinary = (Permanent)game.Place(game.Alice, "Grizzly Bears");
 
+        // CR 302.6, 702.10b: only haste lets it attack the turn it came in.
+        Assert.Equal(haste, BlockLegality.CanAttack(rider, out _));
         if (!haste) rider.ClearSummoningSickness();
         await WatchedAttackCohortInAGameTests.Declare(game, game.Alice, (rider, game.Bob), (ordinary, game.Bob));
         Assert.Equal(haste, rider.IsTapped);
@@ -191,11 +193,14 @@ public sealed class ReleasedKeywordListsInAGameTests
             game.Place(game.Alice, "Abomination of Llanowar", ZoneType.Hand),
             game.Place(game.Bob, "Lu Bu, Master-at-Arms", ZoneType.Hand),
             game.Place(game.Carol, "Traproot Kami", ZoneType.Hand),
+            game.Place(game.Players[3], "Shu General", ZoneType.Hand),
+            game.Place(game.Players[3], "Zhang Fei, Fierce Warrior", ZoneType.Hand),
         };
         foreach (var land in new[] { "Forest", "Swamp", "Forest" }) game.Place(game.Alice, land);
         foreach (var land in new[] { "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain" })
             game.Place(game.Bob, land);
         game.Place(game.Carol, "Forest");
+        for (var i = 0; i < 6; ++i) game.Place(game.Players[3], "Plains");
         var casts = game.Record<SpellCastEvent>();
         using var faults = EngineDiagnostics.Collect();
 

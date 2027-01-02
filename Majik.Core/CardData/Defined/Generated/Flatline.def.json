@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Flatline", "name": "Flatline",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "power": 0,
+      "saysBaseSize": true,
+      "subject": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+        "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByAnOpponent"]
+      }}},
+      "toughness": 1
+    }}
+  }]}
+}

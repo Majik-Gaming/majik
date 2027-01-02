@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TurnToFrog", "name": "Turn to Frog",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "BecomeForm", "colors": ["Blue"], "duration": "UntilEndOfTurnDuration",
+        "durationFirst": true, "losesAbilities": true, "power": 1, "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "subtypes": ["Frog"], "toughness": 1
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}
