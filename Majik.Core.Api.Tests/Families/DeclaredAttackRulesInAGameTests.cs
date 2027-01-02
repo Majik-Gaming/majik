@@ -287,6 +287,19 @@ public sealed class DeclaredAttackRulesInAGameTests
         Assert.Contains(walker, game.Carol.Zones.Battlefield.CardsView);
     }
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task ExactlyTwoCountsOnlyYourOwnAttack(bool yours, int firings)
+    {
+        using var game = Seats(4);
+        var source = new WatchedCreatureFixtures.Creature().Place(game, game.Alice,
+            TriggerProductGame.Frame("Whenever you attack with exactly two creatures", "draw a card"));
+        var attacker = yours ? game.Alice : game.Bob;
+        await Declare(game, attacker, (Bear(game, attacker), game.Carol), (Bear(game, attacker), game.Carol));
+        Assert.Equal(firings, Firings(game, source));
+    }
+
     private static int Firings(TestGame game, Permanent source) =>
         game.Services.Stack.GetAll().OfType<TriggeredAbility>().Count(firing => firing.Source == source);
 }
