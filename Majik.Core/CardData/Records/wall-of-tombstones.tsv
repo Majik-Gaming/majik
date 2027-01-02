@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wall of Tombstones	hash	441e9f2a419951b9	
+Wall of Tombstones	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Wall 0/1
+Wall of Tombstones	1	family:combat-keyword(defender)	Defender
+Wall of Tombstones	2	family:triggered(watched-event;At the beginning of your upkeep^ ~'s base toughness becomes equal to 1 plus the number of creature cards in your graveyard.)	At the beginning of your upkeep, this creature's base toughness becomes equal to 1 plus the number of creature cards in your graveyard.

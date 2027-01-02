@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reptil, Dinomorpher	hash	c147e7c62803fcf6	
+Reptil, Dinomorpher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Legendary Creature — Human Hero 1/2
+Reptil, Dinomorpher	1	family:simple-activation(become-form;Brontosaurus — {3}: Until end of turn%2C Reptil becomes a Dinosaur Hero with base power and toughness 3/5 and gains reach and vigilance.)	Brontosaurus — {3}: Until end of turn, Reptil becomes a Dinosaur Hero with base power and toughness 3/5 and gains reach and vigilance.
+Reptil, Dinomorpher	2	family:simple-activation(become-form;Tyrannosaurus Rex — {6}: Until end of turn%2C Reptil becomes a Dinosaur Hero with base power and toughness 6/6 and gains trample.)	Tyrannosaurus Rex — {6}: Until end of turn, Reptil becomes a Dinosaur Hero with base power and toughness 6/6 and gains trample.

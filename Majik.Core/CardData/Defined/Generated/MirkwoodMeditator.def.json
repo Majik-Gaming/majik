@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MirkwoodMeditator", "name": "Mirkwood Meditator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "BecomeForm", "printedReference": "this creature",
+        "duration": "UntilEndOfTurnDuration", "power": 4, "saysBaseSize": true,
+        "sizeSyntax": "HavePossessive", "toughness": 2
+      },
+      "optional": true, "word": "Landfall"
+    }]
+  }]}
+}

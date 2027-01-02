@@ -77,6 +77,38 @@ public class ThreeSeatDefendingPlayerTests
     }
 
     [Fact]
+    [ThreeSeatProof("Warkite Marauder", 2, Defending)]
+    public async Task WarkiteMarauder_ChangesACreatureOfTheAttackedPlayerThroughCombat()
+    {
+        var marauder = Put(Alice, "Warkite Marauder");
+        var bobs = Put(Bob, "Air Elemental");
+        var carols = Put(Carol, "Air Elemental");
+        Attack((marauder, Carol));
+        _game.Script(Alice).QueueTargetChoice(request =>
+        {
+            Assert.Contains(carols, request.LegalCandidates);
+            Assert.DoesNotContain(bobs, request.LegalCandidates);
+            return [carols];
+        });
+        var sawCombat = false;
+        AtBlocks(() =>
+        {
+            // CR 508.5: Carol is the defending player for this attacker.
+            Assert.Equal((0, 1), (carols.GetEffectivePower(), carols.GetEffectiveToughness()));
+            Assert.False(carols.HasEffectiveKeyword("Flying"));
+            Assert.Equal(4, bobs.GetEffectivePower());
+            Assert.True(bobs.HasEffectiveKeyword("Flying"));
+            sawCombat = true;
+        });
+
+        await _game.RunTurnAsync(Alice);
+
+        Assert.True(sawCombat);
+        Assert.Equal((4, 4), (carols.GetEffectivePower(), carols.GetEffectiveToughness()));
+        Assert.True(carols.HasEffectiveKeyword("Flying"));
+    }
+
+    [Fact]
     [ThreeSeatProof("Fear of Falling", 2, Defending)]
     public async Task FearOfFalling_TargetsACreatureOfTheAttackedPlayer()
     {

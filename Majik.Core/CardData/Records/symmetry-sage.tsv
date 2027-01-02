@@ -1,0 +1,5 @@
+card	line	proved by	text
+Symmetry Sage	hash	daf5e807810608d8	
+Symmetry Sage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Human Wizard 0/2
+Symmetry Sage	1	family:combat-keyword(flying)	Flying
+Symmetry Sage	2	family:triggered(watched-event;Magecraft — Whenever you cast or copy an instant or sorcery spell^ target creature you control has base power 2 until end of turn.)	Magecraft — Whenever you cast or copy an instant or sorcery spell, target creature you control has base power 2 until end of turn.

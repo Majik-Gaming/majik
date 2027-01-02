@@ -775,6 +775,7 @@ public sealed class TriggeredMayInventoryTests
                 ?? await GainLifeInstructionGame.Asked(card, line)
                 ?? await EventCounterGames.Asked(card, line)
                 ?? await WatchedDeathInAGameTests.AskedAfterDamage(card, line)
+                ?? await WatchedDeathInAGameTests.AskedToSetBaseSize(card, line)
                 ?? await AttachSourceInstructionGame.Asked(card, line)
                 ?? await EquipmentTokenInstructionGame.Asked(card, line);
             if (optionalObservation is null && line.Contains(" deals damage to ", StringComparison.Ordinal)
