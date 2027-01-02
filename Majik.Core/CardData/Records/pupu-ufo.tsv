@@ -1,0 +1,6 @@
+card	line	proved by	text
+PuPu UFO	hash	f85ee9d0497f50dd	
+PuPu UFO	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Construct Alien 0/4
+PuPu UFO	1	family:combat-keyword(flying)	Flying
+PuPu UFO	2	family:simple-activation(hand-entry;{T}: You may put a land card from your hand onto the battlefield.)	{T}: You may put a land card from your hand onto the battlefield.
+PuPu UFO	3	family:simple-activation(become-form;{3}: Until end of turn%2C this creature's base power becomes equal to the number of Towns you control.)	{3}: Until end of turn, this creature's base power becomes equal to the number of Towns you control.

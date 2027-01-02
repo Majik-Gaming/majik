@@ -1604,6 +1604,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     {
         if (Program?.FiringFrame is not { Optional: true } frame) return offered;
         var controller = context.Controller;
+        if (frame.Effect is Definitions.EffectDef.BecomeForm form)
+            return offered with
+            {
+                Intent = Players.Agents.InstructionWorth.SizeOffer(form, new Definitions.EffectContext(context, Source as ICard)),
+            };
         // CR 121.3, 121.4, 608.2d: a draw prohibition removes the choice. An empty library does not.
         if (frame.Effect is Definitions.EffectDef.Draw draw)
         {

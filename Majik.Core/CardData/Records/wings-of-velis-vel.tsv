@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wings of Velis Vel	hash	d1f5a9e2476ed022	
+Wings of Velis Vel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Kindred Instant — Shapeshifter
+Wings of Velis Vel	1	family:changeling(changeling)	Changeling
+Wings of Velis Vel	2	family:spell-instruction(become-form;until end of turn%2C target creature has base power and toughness 4/4%2C gains all creature types%2C and gains flying)	Until end of turn, target creature has base power and toughness 4/4, gains all creature types, and gains flying.

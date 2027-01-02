@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "GenemorphImago", "name": "Genemorph Imago",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{U}", "types": ["Creature"], "subtypes": ["Insect", "Druid"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "InsteadIf",
+          "if": {"$type": "YouControlAtLeast", "count": 6,
+            "filter": {"$type": "HasCardType", "type": "Land"}
+          },
+          "usually": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "power": 3,
+            "saysBaseSize": true,
+            "subject": {"$type": "Target", "slot": 0},
+            "toughness": 3
+          },
+          "instead": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "power": 6,
+            "saysBaseSize": true,
+            "subject": {"$type": "Target", "slot": 0},
+            "toughness": 6
+          }
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "word": "Landfall"
+      }
+    ]
+  }]}
+}

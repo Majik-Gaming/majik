@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "RiverfallMimic", "name": "Riverfall Mimic",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U/R}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Both",
+          "left": {"$type": "Color", "value": "Blue"},
+          "right": {"$type": "Color", "value": "Red"}
+        },
+        "nth": null, "targetsAtCast": "None", "saysBothColors": true
+      },
+      "effect": {"$type": "BecomeForm", "printedReference": "this creature", "cannotBeBlocked": true,
+        "duration": "UntilEndOfTurnDuration", "power": 3, "saysBaseSize": true, "toughness": 3
+      }
+    }]
+  }]}
+}

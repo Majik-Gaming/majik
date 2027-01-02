@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bramblefort Fink	hash	6bd8a6c51a685c09	
+Bramblefort Fink	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Ouphe 2/2
+Bramblefort Fink	1	family:simple-activation(become-form;{8}: This creature has base power and toughness 10/10 until end of turn. Activate only if you control an Oko planeswalker.)	{8}: This creature has base power and toughness 10/10 until end of turn. Activate only if you control an Oko planeswalker.

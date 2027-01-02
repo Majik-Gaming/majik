@@ -2,8 +2,10 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Decisions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
@@ -65,6 +67,18 @@ public abstract partial record EffectDef
 
         public bool RepeatsDuration { get; init; }
 
+        public bool CannotBeBlocked { get; init; }
+
+        public bool KeywordsFirst { get; init; }
+
+        public bool KeywordsWithoutGains { get; init; }
+
+        public bool ChooseSizeValue { get; init; }
+
+        public SizeWording SizeSyntax { get; init; }
+
+        public enum SizeWording { Has, Possessive, HavePossessive, HaveTarget }
+
         public bool SaysBaseSize { get; init; }
 
         public bool ExcludesSourceAfterTarget { get; init; }
@@ -74,6 +88,7 @@ public abstract partial record EffectDef
         public bool LossAfterSize { get; init; }
 
         public bool AddsTypes { get; init; }
+        public bool GainsAllCreatureTypes { get; init; }
 
         public Seq<ManaColor> Colors { get; init; }
 
@@ -87,8 +102,20 @@ public abstract partial record EffectDef
 
         internal override int? ChangedTargetSlot => JoinedTargetSlot;
 
+        internal int? SizeTargetSlot => (Power as QuantityDef.TargetPower)?.Slot ?? (Toughness as QuantityDef.TargetPower)?.Slot;
+
+        internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
+            SizeSyntax is SizeWording.HavePossessive or SizeWording.HaveTarget ? "change base power and toughness" : null;
+
         internal override EffectDef? AtJoinedTarget(int slot) =>
             Subject?.AtTargetSlot(slot) is { } target ? this with { Subject = target } : null;
+
+        internal override EffectDef? OfEarlierTarget(int slot) =>
+            Subject is Affected.Target ? this with { Subject = new Affected.Target(slot) } : null;
+
+        internal override EffectDef ChangeAbout(Affected who) => this with { Subject = who, PrintedReference = who.SelfWords };
+
+        internal override Affected? PermanentForFollowingStep() => SaysBaseSize ? Who : null;
 
         internal override bool ReadsAnnouncedX => Power?.XMultiplier is not (null or 0)
             || Toughness?.XMultiplier is not (null or 0);
@@ -98,7 +125,8 @@ public abstract partial record EffectDef
 
         // The given ability has a firing of its own, so no amount of this event reaches it (CR 603.2).
         internal override TriggerOffer EventAmountNeeds =>
-            (Power?.EventAmountOffer ?? TriggerOffer.None) | (Toughness?.EventAmountOffer ?? TriggerOffer.None);
+            (Power?.EventAmountOffer ?? TriggerOffer.None) | (Toughness?.EventAmountOffer ?? TriggerOffer.None)
+            | (Power?.ObjectAmountOffer ?? TriggerOffer.None) | (Toughness?.ObjectAmountOffer ?? TriggerOffer.None);
 
         internal override bool ReadsCastSpellColors => ProtectionFromThatSpell;
 
@@ -114,6 +142,7 @@ public abstract partial record EffectDef
         private ValueTask Change(EffectContext context, IReadOnlyList<object> group)
         {
             if (group.Count == 0) return ValueTask.CompletedTask;
+            if (ChooseSizeValue) return ChooseAndChange(context, group);
 
             // CR 608.2h, 611.2c and 611.2d: fix the subjects and both values before any part of the form applies.
             var who = Subject ?? Affected.ThisObject.ThisCreature;
@@ -127,6 +156,26 @@ public abstract partial record EffectDef
             return ValueTask.CompletedTask;
         }
 
+        // CR 608.2d: the target is announced first. The controller chooses which value to set as this resolves.
+        private async ValueTask ChooseAndChange(EffectContext context, IReadOnlyList<object> group)
+        {
+            if (group.Count != 1 || Affecting.Permanent(group[0], Who) is not { } target) return;
+            var reference = target.Ref;
+            var p = Power?.Evaluate(context);
+            var t = Toughness?.Evaluate(context);
+            if (p is null || t is null) return;
+            var question = context.Resolution.ForObject(new InstructionWorth.SizeChoice(target, p.Value, t.Value)
+            {
+                View = context.Resolution.Game?.AsSeenBy(context.Controller),
+            });
+            var choices = await context.Resolution.Decisions.Ask(new ChooseOption(context.Controller, question,
+                [$"Base power {p}", $"Base toughness {t}"]),
+                context.Resolution.Ct).ConfigureAwait(false);
+            if (choices is not [var choice] || !target.IsPresentOnBattlefield || target.Ref != reference) return;
+            var setPower = choice == 0;
+            Apply(context, target, setPower ? p : null, setPower ? null : t, null);
+        }
+
         private void Apply(EffectContext context, Permanent source, int? power, int? toughness,
             IReadOnlySet<ManaColor>? colors)
         {
@@ -136,14 +185,16 @@ public abstract partial record EffectDef
             else if (Type is not null || Subtypes.Count > 0)
                 Register(TypeEffects.Becomes(source, Type, Subtypes, EndsThisTurn,
                     EndsThisTurn && !SaysBaseSize ? [.. Keywords] : null));
+            if (GainsAllCreatureTypes) Register(TypeEffects.GrantEveryCreatureTypeForTurn(source));
             if (Colors.Count > 0) Register(ColorEffects.BecomesColors(source, Colors, EndsThisTurn));
             if (LosesAbilities)
                 Register(EndsThisTurn ? AbilityEffects.LoseAllUntilEndOfTurn(source) : AbilityEffects.LoseAll(source));
             foreach (var keyword in Keywords)
                 if (SaysBaseSize || !EndsThisTurn)
                     Register(KeywordEffect(keyword));
-            if (power is { } p && toughness is { } t)
-                Register(PtEffects.AnimatedBasePt(source, p, t, EndsThisTurn));
+            if (power is not null || toughness is not null)
+                Register(PtEffects.AnimatedBasePt(source, power, toughness, EndsThisTurn));
+            if (CannotBeBlocked) Register(RuleEffects.Cant(CombatRestriction.CannotBeBlocked, source));
             if (Protection is { } printed) Register(Give(GrantedAbility.Protection(printed.Quality, printed.Text)));
             if (colors is not null)
                 foreach (var color in Enum.GetValues<ManaColor>())
@@ -170,9 +221,11 @@ public abstract partial record EffectDef
 
             DefinedEffect Give(GrantedAbility ability) => AbilityEffects.Gains(source, ability, EndsThisTurn);
 
-            void Register(ContinuousEffect effect)
+            void Register(DefinedEffect effect)
             {
                 if (Duration == DurationDef.UntilYourNextTurn) effect.UntilNextTurnOf(context.Controller);
+                if (Duration is DurationDef.Conditional condition)
+                    effect.BindDuration(condition, context.CurrentSource, context.Controller);
                 source.ActiveEffects!.Register(effect, context.Resolution);
             }
         }
@@ -208,6 +261,7 @@ public abstract partial record EffectDef
                 set.Add($"Quoted = {ability}");
             }
             if (UntilEndOfTurn) set.Add("UntilEndOfTurn = true");
+            if (ChooseSizeValue) set.Add("ChooseSizeValue = true");
             if (Duration is { } duration)
             {
                 var lasts = duration == DurationDef.UntilYourNextTurn
@@ -218,11 +272,16 @@ public abstract partial record EffectDef
             }
             if (DurationFirst) set.Add("DurationFirst = true");
             if (RepeatsDuration) set.Add("RepeatsDuration = true");
+            if (CannotBeBlocked) set.Add("CannotBeBlocked = true");
+            if (KeywordsFirst) set.Add("KeywordsFirst = true");
+            if (KeywordsWithoutGains) set.Add("KeywordsWithoutGains = true");
+            if (SizeSyntax != SizeWording.Has) set.Add($"SizeSyntax = EffectDef.BecomeForm.SizeWording.{SizeSyntax}");
             if (SaysBaseSize) set.Add("SaysBaseSize = true");
             if (ExcludesSourceAfterTarget) set.Add("ExcludesSourceAfterTarget = true");
             if (LosesAbilities) set.Add("LosesAbilities = true");
             if (LossAfterSize) set.Add("LossAfterSize = true");
             if (AddsTypes) set.Add("AddsTypes = true");
+            if (GainsAllCreatureTypes) set.Add("GainsAllCreatureTypes = true");
             if (Colors.Count > 0)
                 set.Add($"Colors = Seq.Of({string.Join(", ", Colors.Select(color => $"ManaColor.{color}"))})");
             if (ArtifactCreature) set.Add("ArtifactCreature = true");

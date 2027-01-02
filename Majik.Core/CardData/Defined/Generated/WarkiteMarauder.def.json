@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "WarkiteMarauder", "name": "Warkite Marauder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "losesAbilities": true,
+          "power": 0, "saysBaseSize": true,
+          "subject": {"$type": "Target", "slot": 0},
+          "toughness": 1
+        },
+        "targets": [{
+          "description": "target creature defending player controls",
+          "filter": {"$type": "DefendingPlayerPermanentSelector", "type": "Creature"}
+        }]
+      }
+    ]
+  }]}
+}

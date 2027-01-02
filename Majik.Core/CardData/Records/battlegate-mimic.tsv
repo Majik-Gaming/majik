@@ -1,0 +1,4 @@
+card	line	proved by	text
+Battlegate Mimic	hash	dd6835137f6332a7	
+Battlegate Mimic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R/W} Creature — Shapeshifter 2/1
+Battlegate Mimic	1	family:triggered(watched-event;Whenever you cast a spell that's both red and white^ ~ has base power and toughness 4/2 until end of turn and gains first strike until end of turn.)	Whenever you cast a spell that's both red and white, this creature has base power and toughness 4/2 until end of turn and gains first strike until end of turn.

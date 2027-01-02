@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TurtleDuck", "name": "Turtle-Duck",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Turtle", "Bird"], "power": 0, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}],
+      "effect": {"$type": "BecomeForm", "printedReference": "this creature",
+        "duration": "UntilEndOfTurnDuration", "durationFirst": true, "keywords": ["Trample"], "power": 4,
+        "saysBaseSize": true
+      }
+    }]
+  }]}
+}

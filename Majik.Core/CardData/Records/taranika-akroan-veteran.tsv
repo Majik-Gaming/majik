@@ -1,0 +1,5 @@
+card	line	proved by	text
+Taranika, Akroan Veteran	hash	6a2b05d4fffd0d0c	
+Taranika, Akroan Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Legendary Creature — Human Soldier 3/3
+Taranika, Akroan Veteran	1	family:combat-keyword(vigilance)	Vigilance
+Taranika, Akroan Veteran	2	family:triggered(watched-event;Whenever ~ attacks^ untap another target creature you control. Until end of turn^ that creature has base power and toughness 4/4 and gains indestructible.)	Whenever Taranika attacks, untap another target creature you control. Until end of turn, that creature has base power and toughness 4/4 and gains indestructible.
