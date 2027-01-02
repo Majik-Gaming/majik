@@ -248,9 +248,10 @@ public static class LayerEngine
                 if (sublayer == last) break;
             }
             if (last == Sublayer.PtSwitch) SettlePowerToughness();
-            var view = new CharacteristicsView(_board, (ObjectCharacteristics[])_rows.Clone());
-            if (baseSizes is not null) view.KeepBaseSizes(baseSizes);
-            return view;
+            var rows = (ObjectCharacteristics[])_rows.Clone();
+            return baseSizes is null
+                ? new CharacteristicsView(_board, rows)
+                : new CharacteristicsView.WithBaseSizes(_board, rows, baseSizes);
         }
 
         private void ApplySublayer(Sublayer sublayer)

@@ -1294,15 +1294,10 @@ public sealed partial class ContinuousEffectsService
         }
     }
 
-    // Tie the secondary cache to the existing layered cache so an isolated projection
-    // has its own answers even when it retains the live generation.
-    private static class BaseSizeReads
-    {
-        internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
-            Dictionary<Permanent, (long gen, PermanentCharacteristics chars)>, BaseSizeCache> For = new();
-    }
-
-    private sealed class BaseSizeCache
+    // The first base-size read extends the layer cache for this game or projection.
+    // ReadCaches swaps the whole cache, including these rows, even at the same generation.
+    private sealed class BaseSizeCache(Dictionary<Permanent, (long gen, PermanentCharacteristics chars)> layered)
+        : Dictionary<Permanent, (long gen, PermanentCharacteristics chars)>(layered, ReferenceEqualityComparer.Instance)
     {
         internal long Generation;
         internal readonly Dictionary<Permanent, (int Power, int Toughness)?> Sizes = new(ReferenceEqualityComparer.Instance);
@@ -1315,7 +1310,11 @@ public sealed partial class ContinuousEffectsService
     internal (int Power, int Toughness)? BaseSizeOf(Permanent permanent)
     {
         if (t_passes is { Count: > 0 }) return null; // no base-size selector runs inside a layer pass
-        var cache = BaseSizeReads.For.GetValue(_cache, static _ => new BaseSizeCache());
+        if (_cache is not BaseSizeCache cache)
+        {
+            cache = new BaseSizeCache(_cache);
+            _cache = cache;
+        }
         if (cache.Generation != _generation)
         {
             cache.Sizes.Clear();

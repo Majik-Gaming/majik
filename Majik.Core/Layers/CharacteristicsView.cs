@@ -10,7 +10,7 @@ namespace Majik.Core.Layers;
 /// construction: the characteristics as the layers applied so far leave them
 /// (CR 613.6, 613.8). That view is valid for the call only.</para>
 /// </summary>
-public sealed class CharacteristicsView
+public class CharacteristicsView
 {
     private readonly ObjectCharacteristics[] _rows;
     private readonly bool _countsReads;
@@ -53,17 +53,16 @@ public sealed class CharacteristicsView
     internal ObjectNames NamesOf(ObjectRef obj) =>
         TryGet(obj, out var now) ? now.Names : Board.DepartedNames?.GetValueOrDefault(obj) ?? default;
 
-    private static class BaseSizes
+    internal virtual bool HasBaseSize(ObjectRef obj, int power, int toughness) => false;
+
+    // Only a completed pass requested with base sizes retains the layer 7b rows.
+    internal sealed class WithBaseSizes(
+        BoardState board, ObjectCharacteristics[] rows, (int? Power, int? Toughness)[] sizes)
+        : CharacteristicsView(board, rows)
     {
-        internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
-            CharacteristicsView, (int? Power, int? Toughness)[]> ByView = new();
+        internal override bool HasBaseSize(ObjectRef obj, int power, int toughness) =>
+            Board.IndexOf(obj) is var index and >= 0 && sizes[index] == (power, toughness);
     }
-
-    internal void KeepBaseSizes((int? Power, int? Toughness)[] sizes) => BaseSizes.ByView.Add(this, sizes);
-
-    internal bool HasBaseSize(ObjectRef obj, int power, int toughness) =>
-        BaseSizes.ByView.TryGetValue(this, out var sizes)
-        && Board.IndexOf(obj) is var index and >= 0 && sizes[index] == (power, toughness);
 
     /// <summary>Every object with its characteristics, in board order.</summary>
     public IEnumerable<(BoardObject Object, ObjectCharacteristics Now)> Objects

@@ -491,8 +491,9 @@ public sealed class CharacteristicSetGuardTests
         {
             var rows = (ObjectCharacteristics[])printed.Clone();
             rows[at] = row;
-            var view = new CharacteristicsView(board, rows);
-            if (probeBaseSize) view.KeepBaseSizes(rows.Select(c => (c.Power, c.Toughness)).ToArray());
+            var view = probeBaseSize
+                ? new CharacteristicsView.WithBaseSizes(board, rows, rows.Select(c => (c.Power, c.Toughness)).ToArray())
+                : new CharacteristicsView(board, rows);
             return read(new EffectScope(view, source, b.Alice));
         }
     }

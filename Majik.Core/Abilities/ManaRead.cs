@@ -338,6 +338,8 @@ internal static class ManaRead
         ObjectFilter.PlayerCount or ObjectFilter.TurnCountAtLeast { CanProject: false }
             or ObjectFilter.TurnCountAtLeast { Count.Fact: QuantityDef.TurnFact.CardsDrawn }
             or ObjectFilter.LiveOnly => PaymentReadInputs.All,
+        // CR 208.4b, 613.4a-b: a base-size writer can depend on any fact a mana payment changes.
+        ObjectFilter.BaseSize => PaymentReadInputs.All,
         ObjectFilter.And(var first, var second) => InputsOf(first) | InputsOf(second),
         ObjectFilter.Or(var first, var second) => InputsOf(first) | InputsOf(second),
         ObjectFilter.Not(var inner) => InputsOf(inner),

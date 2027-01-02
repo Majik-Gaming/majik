@@ -86,7 +86,8 @@ public abstract partial record ObjectFilter
 
     internal bool CanProjectMana => this switch
     {
-        LiveOnly => false,
+        // Payment views do not retain the layer 7b snapshot or project all its writers.
+        LiveOnly or BaseSize => false,
         PlayerCount count => !count.Condition.AsksTheEventObject,
         TurnCountAtLeast count => count.CanProject,
         And(var first, var second) => first.CanProjectMana && second.CanProjectMana,
