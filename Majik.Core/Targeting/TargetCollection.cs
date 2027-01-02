@@ -366,15 +366,7 @@ public static class TargetCollection
             IReadOnlyDictionary<object, int>? manaOf = null;
             var chosen = prices is null ? null : collected.ToArray();
             if (chosen is not null && live.Count > 0)
-            {
-                manaOf = prices!.Offered(chosen, req, live);
-                if (manaOf.Count < live.Count) live = live.Where(manaOf.ContainsKey).ToList();
-                if (req.MaxTargets > 1 && prices.Most(chosen, req, live) is var most && most < Math.Min(req.MaxTargets, live.Count))
-                {
-                    req = req with { MaxTargets = most };
-                    if (most == 0) live = [];
-                }
-            }
+                manaOf = prices!.PricePrompt(chosen, ref req, ref live, promptIndex, requirementTotal ?? count);
 
             var poolUnknown = live.Count == 0 && ownPoolEmpty
                 && TargetCandidateService.Classify(req.Description) == TargetCategory.None;
@@ -408,7 +400,7 @@ public static class TargetCollection
                 RequirementCount = requirementTotal ?? count,
                 EstimatedDamage = TargetEffect.JoinedSourceDamage(req.Effect, who),
                 CandidateMana = manaOf,
-                WithinPrice = chosen is null ? null : picks => prices!.Within(chosen, req, live, picks),
+                WithinPrice = chosen is null ? null : req.WithinPrice ?? (picks => prices!.Within(chosen, req, live, picks)),
             };
             if (index == 1 && requests.Count == 2 && req.Effect is Definitions.EffectDef.RestrictCombat)
                 promptReq = promptReq with { EarlierPicks = collected[0] };
