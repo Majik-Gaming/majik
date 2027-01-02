@@ -35,6 +35,8 @@ internal sealed class JoinedRow : TriggerInstructionRow
             || joined.Steps.All(step => step is not EffectDef.ReturnFromGraveyard { Who: not Affected.DepartedSource }
                 && MayJoinIndependently(step, legacyOnly: joined.Steps.Count > 3)));
 
+    // The trigger games cover these subjects only beside a discard. Other joins need their own proof
+    // before admission, even though the same resolution order applies to them (CR 608.2c).
     private static bool NeedsDiscardWitness(EffectDef step) => step is
         EffectDef.PlayersDraw { Who: Drawers.Each }
         or EffectDef.Mill { Who: Drawers.Target or Drawers.Each { Group: not DamagedPlayers.Each } };

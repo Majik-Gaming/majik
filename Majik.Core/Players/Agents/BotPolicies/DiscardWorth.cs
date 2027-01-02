@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
@@ -111,6 +112,26 @@ internal sealed class DiscardWorth() : CastHold(86, 86)
         }
     }
 
-    internal override bool Holds(ref CastHoldQuestion cast) =>
-        cast.Definition is { } definition && HoldsSpell(definition, cast.Card, cast.Game, cast.Alternative);
+    // CR 603.2, 704.5b: a mandatory draw can lose the game before the player gets priority again.
+    // Count draws in either order with the discard, even when the player has no hand to discard.
+    internal static int GroupDraw(EffectDef? effect)
+    {
+        if (effect is not EffectDef.Instructions { HasNamedDiscard: true } joined) return 0;
+        var draws = 0;
+        for (var i = 0; i < joined.Steps.Count; i++)
+            if (joined.Steps[i] is EffectDef.PlayersDraw { Who: Drawers.Each { Group: DamagedPlayers.Each },
+                MayDraw: false, Count: QuantityDef.Fixed count }) draws += count.Value;
+        return draws;
+    }
+
+    internal override bool Holds(ref CastHoldQuestion cast)
+    {
+        if (cast.Definition is { } definition && HoldsSpell(definition, cast.Card, cast.Game, cast.Alternative)) return true;
+        var abilities = cast.Card.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is TriggeredAbility { MandatoryEntryEffect: { } entry, Definition.If: null }
+                && GroupDraw(entry) is > 0 and var draws
+                && CombatHitValue.DrawWorth(cast.Self, cast.Self, draws, optional: false) < 0) return true;
+        return false;
+    }
 }

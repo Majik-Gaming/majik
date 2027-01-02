@@ -14,6 +14,64 @@ namespace Majik.Core.Api.Tests.WholeCards;
 public sealed class PlayersDiscardReleaseGames
 {
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsCountTheOpponentsDrawBeforeTheDiscard(bool desktop)
+    {
+        using var game = new TestGame(seed: 17);
+        var you = game.Alice;
+        foreach (var seat in game.Players)
+        {
+            for (var i = 0; i < 8; i++) game.Place(seat, "Island", ZoneType.Library);
+            for (var i = 0; i < (seat == you ? 1 : 3); i++) game.Place(seat, "Craw Wurm", ZoneType.Hand);
+        }
+        game.Place(you, "Urza's Guilt", ZoneType.Hand);
+        game.SetTurn(you);
+        game.AddMana(you, "CCUB");
+        var agent = Bot(you, desktop, 17);
+        game.SetAgent(you, agent);
+
+        // Each loses one card from their old hand and four life. The caster also spends the spell.
+        Assert.IsType<PriorityAction.PassAction>(await agent.ChoosePriorityActionAsync(game.Context(you)));
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task BothBotsAvoidDrawingFromAnEmptyLibraryOnEntryOrOnAHit(bool desktop, int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(seed: 17);
+        var you = game.Alice;
+        foreach (var seat in game.Players)
+            for (var i = 0; i < (seat == you ? 1 : 12); i++) game.Place(seat, "Island", ZoneType.Library);
+        var mage = (Permanent)game.Place(you, "Dragon Mage");
+        mage.ClearSummoningSickness();
+        var agent = Bot(you, desktop, 17);
+        game.SetAgent(you, agent);
+        game.SetTurn(you, StepStateType.DeclareAttackers);
+        Assert.Empty((await agent.DeclareAttackersAsync(game.Context(you), [mage])).Attackers);
+
+        game.SetTurn(you);
+        var entrant = game.Place(you, "Noggle Ransacker", ZoneType.Hand);
+        game.AddMana(you, "CCU");
+        Assert.IsType<PriorityAction.PassAction>(await agent.ChoosePriorityActionAsync(game.Context(you)));
+
+        for (var i = 0; i < 11; i++) game.Place(you, "Island", ZoneType.Library);
+        game.SetTurn(you, StepStateType.DeclareAttackers);
+        Assert.Same(mage, Assert.Single((await agent.DeclareAttackersAsync(game.Context(you), [mage])).Attackers).Attacker);
+        game.SetTurn(you);
+        game.AddMana(you, "CCU");
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await agent.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Same(entrant, cast.Card);
+        Assert.True(await game.ActAsync(you, cast));
+        await game.ResolveAsync();
+        Assert.Equal(10, you.Zones.Library.Count);
+    }
+
+    [Theory]
     [InlineData("Stupor", 3, true)]
     [InlineData("Mind Sludge", 5, false)]
     public async Task AJoinedOrCountedDiscardResolvesInAFourBotGame(string name, int lands, bool desktop)

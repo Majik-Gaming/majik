@@ -98,4 +98,42 @@ public sealed class JoinedDiscardInAGameTests
         Assert.NotSame(discards[0].Together, discards[1].Together);
         Assert.Single(target.Zones.Hand.CardsView);
     }
+
+    // CR 400.7, 701.9a: a card that left and came back is a different object from the one offered.
+    [Fact]
+    public async Task ACardThatReturnsDuringTheChoiceIsNotDiscardedAsItsFormerObject()
+    {
+        using var game = new TestGame();
+        var card = game.Place(game.Bob, "Island", ZoneType.Hand);
+        for (var i = 0; i < 3; i++) game.Place(game.Bob, "Forest", ZoneType.Hand);
+        game.Script(game.Bob).QueueChoice(options =>
+        {
+            var offered = card.Ref;
+            game.Services.Zones.MoveCard(card, ZoneType.Hand, ZoneType.Exile, game.Bob);
+            game.Services.Zones.MoveCard(card, ZoneType.Exile, ZoneType.Hand, game.Bob);
+            Assert.NotEqual(offered, card.Ref);
+            return [card, options.First(option => option != card)];
+        });
+        var discards = game.Record<DiscardedEvent>();
+
+        await ScenarioKit.Cast(game, game.Alice, "Mind Drain", "2B", game.Bob);
+        await game.ResolveAsync();
+
+        Assert.Equal("Forest", Assert.Single(discards).Card.Name);
+        Assert.Equal(ZoneType.Hand, card.Zone);
+    }
+
+    // CR 707.10: copying the spell spends no mana, even though the original used all five colors.
+    [Fact]
+    public async Task ACopyDoesNotCountTheColorsSpentOnTheOriginal()
+    {
+        using var game = new TestGame();
+        for (var i = 0; i < 10; i++) game.Place(game.Bob, "Forest", ZoneType.Hand);
+        var discards = game.Record<DiscardedEvent>();
+
+        await ScenarioKit.CastAndCopy(game, game.Alice, game.Alice, "Arcane Omens", "WUBRG", game.Bob);
+
+        Assert.Equal(5, discards.Count);
+        Assert.Single(discards.Select(discard => discard.Together).Distinct());
+    }
 }
