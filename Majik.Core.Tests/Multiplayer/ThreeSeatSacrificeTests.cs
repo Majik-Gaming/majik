@@ -250,9 +250,10 @@ public sealed class ThreeSeatSacrificeTests : IDisposable
                 break;
             case "attack-alone":
                 var lone = (Permanent)_game.Place(Alice, card);
-                _game.SetTurn(Alice, StepStateType.DeclareAttackers);
-                LiveAttack.Announce(LiveAttack.Declare(Alice, Carol, lone));
-                break;
+                lone.ClearSummoningSickness();
+                script.QueueAttackers(new CombatPlan([new(lone, Carol)]));
+                await _game.RunTurnAsync(Alice);
+                return;
             default:
                 throw new ArgumentOutOfRangeException(nameof(way), way, card);
         }
