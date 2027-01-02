@@ -62,11 +62,11 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
     {
         if (spell.Effect is not EffectDef.Instructions steps || SpellParagraphs.IsComposed(spell) || IsDrawThenDiscard(spell, steps))
             return false;
-        // The joined discard games observe changes to players and their zones. Creature riders need their own proof.
+        // The joined discard games observe changes to players and their zones. Role spells have their own games.
         if (steps.HasNamedDiscard && steps.Steps.Any(step => step is not
             (EffectDef.PlayersDiscard or EffectDef.Discard or EffectDef.PlayersDraw or EffectDef.Draw or EffectDef.Mill
             or EffectDef.GainLife or EffectDef.LoseLife or EffectDef.DealDamage or EffectDef.LibraryLook
-            or EffectDef.CreatePredefinedTokens))) return false;
+            or EffectDef.CreatePredefinedTokens or EffectDef.CreateRole))) return false;
         // A targeted mill beside a cantrip already has its own spell paragraphs (CR 113.3a).
         if (!steps.HasNamedDiscard && steps.Steps.Any(step => step is EffectDef.Mill { Who: Drawers.Target }))
             return false;
