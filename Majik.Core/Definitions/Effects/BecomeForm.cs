@@ -164,21 +164,15 @@ public abstract partial record EffectDef
             var p = Power?.Evaluate(context);
             var t = Toughness?.Evaluate(context);
             if (p is null || t is null) return;
-            var basis = context.Controller.Game is { } game ? InstructionWorth.SizeBasis(game)[reference] : null;
-            var toughnessFirst = basis is not null && InstructionWorth.PrefersToughness(target, context.Controller,
-                p.Value - (basis.Power ?? 0), t.Value - (basis.Toughness ?? 0));
-            var powerWords = $"Base power {p}";
-            var toughnessWords = $"Base toughness {t}";
-            var question = context.Resolution.ForObject(new DecisionContext(DecisionReason.Modes,
-                $"Set the base power or base toughness of {target.Name}?")
+            var question = context.Resolution.ForObject(new InstructionWorth.SizeChoice(target, p.Value, t.Value)
             {
                 View = context.Resolution.Game?.AsSeenBy(context.Controller),
             });
             var choices = await context.Resolution.Decisions.Ask(new ChooseOption(context.Controller, question,
-                toughnessFirst ? [toughnessWords, powerWords] : [powerWords, toughnessWords]),
+                [$"Base power {p}", $"Base toughness {t}"]),
                 context.Resolution.Ct).ConfigureAwait(false);
             if (choices is not [var choice] || !target.IsPresentOnBattlefield || target.Ref != reference) return;
-            var setPower = (choice == 0) != toughnessFirst;
+            var setPower = choice == 0;
             Apply(context, target, setPower ? p : null, setPower ? null : t, null);
         }
 

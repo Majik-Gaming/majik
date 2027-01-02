@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Decisions;
 using Majik.Core.Game;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
@@ -99,10 +100,24 @@ public static class InstructionWorth
         return new(set.Who, p, t, [.. set.Keywords]);
 
         int? Amount(QuantityDef? amount) => amount is null ? null : context is not null ? amount.Evaluate(context)
-            : amount.Printed ?? (amount == QuantityDef.AnnouncedX ? x : null);
+            : amount.Printed ?? (amount == QuantityDef.AnnouncedX ? x
+                : chooser is not null && set.Who is Affected.ThisObject
+                    ? AmountForecast.For(amount, chooser, source: creature) : null);
     }
 
-    internal static bool PrefersToughness(Permanent creature, Player chooser, int powerDelta, int toughnessDelta)
+    // CR 608.2d: evaluate the two printed options only for the agent making the choice.
+    internal sealed record SizeChoice(Permanent Target, int Power, int Toughness)
+        : DecisionContext(DecisionReason.Modes, $"Set the base power or base toughness of {Target.Name}?")
+    {
+        internal IReadOnlyList<int> Choose(Player chooser)
+        {
+            var basis = chooser.Game is { } game ? SizeBasis(game)[Target.Ref] : null;
+            return [basis is not null && PrefersToughness(Target, chooser,
+                Power - (basis.Power ?? 0), Toughness - (basis.Toughness ?? 0)) ? 1 : 0];
+        }
+    }
+
+    private static bool PrefersToughness(Permanent creature, Player chooser, int powerDelta, int toughnessDelta)
     {
         var switched = creature.ActiveEffects?.Compute(creature) is CreatureCharacteristics { Switched: true };
         var powerChoice = SizeValue(creature, chooser, switched ? 0 : powerDelta, switched ? powerDelta : 0);
@@ -114,6 +129,8 @@ public static class InstructionWorth
     {
         var own = creature.Controller == chooser;
         if (TurnChangePolicy.Dies(creature, toughness)) return own ? int.MinValue : int.MaxValue;
+        if (own && toughness < 0 && TurnChangePolicy.LosesCombatAfterShrink(creature, chooser, toughness))
+            return int.MinValue;
         var change = (long)power + toughness;
         return (int)Math.Clamp(own ? change : -change, int.MinValue + 1L, int.MaxValue - 1L);
     }

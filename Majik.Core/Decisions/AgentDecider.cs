@@ -163,6 +163,11 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
         }
         if (Agent is ICastJudgingAgent)
         {
+            if (decision is ChooseOption { Context: InstructionWorth.SizeChoice size })
+            {
+                ct.ThrowIfCancellationRequested();
+                return As<TAnswer, IReadOnlyList<int>>(Task.FromResult(size.Choose(decision.For)));
+            }
             if (decision.Context is ColorChangeWorth.Offer color)
             {
                 ct.ThrowIfCancellationRequested();

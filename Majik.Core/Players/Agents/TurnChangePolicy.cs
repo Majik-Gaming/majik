@@ -42,6 +42,23 @@ namespace Majik.Core.Players.Agents;
 /// </summary>
 public static class TurnChangePolicy
 {
+    internal static bool HasCombatActivation(Player player)
+    {
+        var board = player.Zones.Battlefield.CardsView;
+        for (var i = 0; i < board.Count; i++)
+        {
+            var abilities = board[i].Abilities;
+            for (var j = 0; j < abilities.Count; j++)
+                if (abilities[j] is IActivatedAbility ability && IsCombatActivation(ability)) return true;
+        }
+        return false;
+    }
+
+    // CR 509.1h: an attacking creature can use its size change after blockers are known.
+    internal static bool IsCombatActivation(IActivatedAbility ability) =>
+        ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.BecomeForm { SaysBaseSize: true, EndsThisTurn: true } } }
+        || EndStepActivationWorth.IsCombatActivation(ability);
+
     /// <summary>Whether this policy judges <paramref name="ability"/>.</summary>
     public static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent }
@@ -106,6 +123,15 @@ public static class TurnChangePolicy
         ArgumentNullException.ThrowIfNull(game);
         if (ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.AnimatePermanent animation } } animator)
             return AnimatesAnAttacker(animation, animation.Who.Foreseen(animator, game), game);
+        // The target supplies a value, not the creature to change (CR 608.2h, 613.4b).
+        if (ability is ActivatedAbility { Definition: ActivatedAbilityDef
+            { Effect: EffectDef.BecomeForm { SizeTargetSlot: 0, Subject: null } }, Source: Permanent reader } copying
+            && game.Self.Game is { } current)
+        {
+            var basis = InstructionWorth.SizeBasis(current)[reader.Ref];
+            return ActivationTargetPreview.Single(copying, game, current.Services.Effects) is { } aim
+                && aim.LegalCandidates.OfType<Permanent>().Any(p => p.GetEffectivePower() > (basis.Power ?? 0));
+        }
         if (!Judges(ability)) return true;
         var activation = (ActivatedAbility)ability;
         var frame = (ActivatedAbilityDef)activation.Definition!;
@@ -127,7 +153,7 @@ public static class TurnChangePolicy
         {
             var x = size.ReadsAnnouncedX ? ActivationTargetPreview.LargestX(activation, game, realGame.Services.Effects) : null;
             return (!size.ReadsAnnouncedX || x > 0) && SizeServes(size, size.Who.Foreseen(activation, game), game,
-                frame.Timing.SorcerySpeed, InstructionWorth.SizeBasis(realGame), x);
+                frame.Timing.SorcerySpeed, InstructionWorth.SizeBasis(realGame), x, activation: true);
         }
         if (IsBriefForGroups(frame.Effect))
             return ((EffectDef.Instructions)frame.Effect).Steps.Any(step => step is EffectDef.Untap untap
@@ -253,6 +279,9 @@ public static class TurnChangePolicy
             ? definition.TargetRequests[aimed.Slot].MinTargets : 0;
         // CR 601.2c: without the targets it must have it can't be cast.
         if (reached.Count < needed) return true;
+        if (game.CurrentPhase == StepStateType.DeclareAttackers && change is { Power: > 0, Toughness: >= 0 }
+            && reached.Any(p => p.Controller == self && game.Combat?.IsAttacking(p) == true
+                && GainsEvasionOnCast(p, card))) return false;
         if (reached.Any(permanent => EntrantGrowthResponsePolicy.StopsOpposingGrowth(game, permanent, change))) return false;
         // Several targets it must have are weighed together by RequiredTargetsPolicy.
         if (Shrinks(change)) return needed <= 1 && KillGain(change, reached, self) <= 0;
@@ -268,6 +297,20 @@ public static class TurnChangePolicy
         if (change.Quoted is { } given && QuotedGrantWorth.OtherSideGainsMore(change.Who, given, reached, self)) return true;
         return !reached.Any(p => Serves(p, change, CurrentCharacteristics.HasType(card, CardType.Sorcery), self, game))
             && !(change is { Toughness: < 0 } && KillGain(change, reached, self) > 0);
+    }
+
+    // CR 508.2, 509.1b: a spell can grant evasion through an attacker's cast trigger.
+    private static bool GainsEvasionOnCast(Permanent attacker, ICard spell)
+    {
+        foreach (var ability in attacker.Abilities)
+            if (ability is TriggeredAbility { Definition:
+                {
+                    When: TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: { } filter, SaysBothColors: true },
+                    Effect: EffectDef.BecomeForm { Who: Affected.ThisObject } form,
+                } } trigger && trigger.IsActiveFace() && !trigger.SourceAlreadyFailsItsIf
+                && (form.CannotBeBlocked || form.Keywords.Any(k => ActsBeforeBlocks(k) && !CombatAbilities.HasKeyword(attacker, k)))
+                && Triggers.CastMatches(spell, filter)) return true;
+        return false;
     }
 
     private static bool SizeSpellServes(EffectDef.BecomeForm size, SpellDefinition definition, ICard card, Player self,
@@ -298,13 +341,15 @@ public static class TurnChangePolicy
     }
 
     private static bool SizeServes(EffectDef.BecomeForm form, IEnumerable<Permanent> reached, GameContext game,
-        bool sorcery, CharacteristicsView basis, int? x = null)
+        bool sorcery, CharacteristicsView basis, int? x, bool activation = false)
     {
         var total = 0;
         foreach (var permanent in reached)
         {
             if (InstructionWorth.Resized(form, permanent, basis, x, game.Self) is not { } change || Empty(change)) continue;
-            var use = !GivesUpItsFight(form, permanent, game.Self) && MattersNow(change, permanent, game, sorcery);
+            if (activation && x is not null && permanent.Controller == game.Self && (change.Power < 0 || change.Toughness < 0))
+                return false;
+            var use = !GivesUpItsFight(form, change, permanent, game.Self) && MattersNow(change, permanent, game, sorcery);
             if (form.Who is Affected.Target)
             {
                 if (use) return true;
@@ -323,10 +368,10 @@ public static class TurnChangePolicy
     }
 
     // CR 613.1f, 702.2b, 702.12b: a bigger creature of the bot's own that loses one of these may lose the fight it would win.
-    private static bool GivesUpItsFight(EffectDef.BecomeForm form, Permanent permanent, Player self) =>
-        form.LosesAbilities && permanent.Controller == self
-        && (CombatAbilities.HasIndestructible(permanent) || LostInAFight.Any(keyword =>
-            !form.Keywords.Contains(keyword) && CombatAbilities.HasKeyword(permanent, keyword)));
+    private static bool GivesUpItsFight(EffectDef.BecomeForm form, TurnChange change, Permanent permanent, Player self) =>
+        permanent.Controller == self && (change.Toughness < 0 && LosesCombatAfterShrink(permanent, self, change.Toughness)
+            || form.LosesAbilities && (CombatAbilities.HasIndestructible(permanent) || LostInAFight.Any(keyword =>
+                !form.Keywords.Contains(keyword) && CombatAbilities.HasKeyword(permanent, keyword))));
 
     private static readonly string[] LostInAFight = ["Deathtouch", "Double strike", "First strike", "Lifelink"];
 
@@ -446,7 +491,7 @@ public static class TurnChangePolicy
             return SizeGroupServes(groupForm, group, player, game, groupRead.Sorcery, basis, groupRead.X);
         if (candidate is not Permanent permanent) return false;
         if (observed is { Form: { } setter } set)
-            return set.Change is { } size && !Empty(size) && !GivesUpItsFight(setter, permanent, game.Self)
+            return set.Change is { } size && !Empty(size) && !GivesUpItsFight(setter, size, permanent, game.Self)
                 && MattersNow(size, permanent, game, set.Sorcery);
         if (observed is { } known) return ServesChange(known.Change, known.Sorcery);
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
@@ -656,6 +701,17 @@ public static class TurnChangePolicy
 
     private static bool ActsBeforeBlocks(string keyword) => KeywordGrants.Has(keyword, KeywordGrants.Use.BeforeBlocks);
 
+    // CR 510.1, 704.5g: do not opt into lethal combat damage just to gain power.
+    internal static bool LosesCombatAfterShrink(Permanent creature, Player self, int toughness)
+    {
+        if (CombatStatus.Of(self) is not { CombatDamageDealt: false } combat
+            || !combat.IsAttackingOrBlocking(creature) || CombatAbilities.HasIndestructible(creature)) return false;
+        var damage = combat.BlockersOf(creature).Concat(combat.AttackersBlockedBy(creature))
+            .Sum(other => Math.Max(0, other.CombatDamagePower()));
+        var remaining = creature.GetEffectiveToughness() - creature.MarkedDamage;
+        return damage < remaining && damage >= remaining + toughness;
+    }
+
     internal static bool Dies(Permanent creature, int toughness) =>
         toughness < 0 && (creature.GetEffectiveToughness() + toughness <= 0
             || !CombatAbilities.HasIndestructible(creature) && creature.GetEffectiveToughness() + toughness <= creature.MarkedDamage);
@@ -666,7 +722,7 @@ public static class TurnChangePolicy
         var gained = change.Keywords.Where(k => !CombatAbilities.HasKeyword(creature, k)).ToList();
         if (game.CurrentPhase == StepStateType.DeclareBlockers)
             return game.Combat?.IsAttackingOrBlocking(creature) == true
-                && (change.Power != 0 || change.Toughness != 0 || gained.Any(k => !ActsBeforeBlocks(k) && k is not ("Haste" or "Vigilance" or "Reach")));
+                && (change.Power > 0 || change.Toughness > 0 || gained.Any(k => !ActsBeforeBlocks(k) && k is not ("Haste" or "Vigilance" or "Reach")));
         // CR 509.1a: untapped before blocks, it can stop an attacker and live through it.
         if (game.Self != game.ActivePlayer)
             return change.LeavesTapped == false && creature.IsTapped && creature.Counters.Count(Counters.CounterType.Stun) == 0

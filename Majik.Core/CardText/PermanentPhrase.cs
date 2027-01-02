@@ -69,7 +69,7 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
             : (either && !plural ? ReadEither(noun) : null) ?? AffectedGroupFamily.ReadEventNoun([.. noun], plural, phrase, atAttack || departure);
         if (filter is null) return null;
         if (toughness is not null) filter &= toughness;
-        if (!atAttack && filter != ColorlessCreature && (departure ? !IsKnownAtDeparture(filter) : !IsFixedAtEntry(filter))) return null;
+        if (!atAttack && (departure ? !IsKnownAtDeparture(filter) : !IsFixedAtEntry(filter))) return null;
         var read = new PermanentPhrase(filter, whose, another);
         return Print(read, plural, departure: departure, either: either, atAttack: atAttack) == words ? read : null;
     }
@@ -124,7 +124,7 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
 
     /// <summary>The terms a permanent has as it enters, which a trigger judges once (CR 603.6a): its types, its color, whether it is
     /// a token, a keyword it has and its power. A term of a changing status is no part of an event's noun.</summary>
-    private static bool IsFixedAtEntry(ObjectFilter filter) => filter switch
+    private static bool IsFixedAtEntry(ObjectFilter filter) => filter == ColorlessCreature || filter switch
     {
         ObjectFilter.And f => IsFixedAtEntry(f.A) && IsFixedAtEntry(f.B),
         ObjectFilter.Or f => IsFixedAtEntry(f.A) && IsFixedAtEntry(f.B),
