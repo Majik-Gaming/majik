@@ -245,15 +245,14 @@ internal sealed class AnnounceActivationChoices : IActivationStage, IAnnouncesPr
         {
             var payable = ActivationTotal.PayableValues(proposal, game, mana, values);
             number = TargetXOptions.Bound(number, payable);
-            if (AssistPolicy.IsBot(context.Agent) && proposal.What.TargetRequests is [var request] && ComparisonCastX.CountsX(request))
+            if (AssistPolicy.IsBot(context.Agent) && proposal.What.TargetRequests is [var request])
             {
                 var chooser = new TargetChooser(proposal.Activator, source);
                 var effect = TargetEffect.OfSlot(request.Effect, 0) ?? TargetEffect.Unknown;
                 var worthwhile = TargetXOptions.ForSlot(request, game, chooser,
                     use: target => AimedByXPolicy.Worthwhile(target, request, effect, request.Effect, game));
-                var ceiling = worthwhile.Count > 0 ? worthwhile[^1].Max : 0;
-                number = number with { Suggested = payable.Where(range => range.Min <= ceiling)
-                    .Select(range => (int?)Math.Min(range.Max, ceiling)).LastOrDefault() ?? number.Min };
+                var useful = ActivationTotal.PayableValues(proposal, game, mana, worthwhile);
+                number = number with { Suggested = useful.IsEmpty ? number.Min : AimedByXPolicy.Best(request, useful[^1]) };
             }
         }
         var x = await AgentDecisions.Of(context.Agent).Ask(number, ct).ConfigureAwait(false);

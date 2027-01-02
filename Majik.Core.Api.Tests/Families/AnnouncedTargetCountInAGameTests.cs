@@ -73,6 +73,31 @@ public sealed class AnnouncedTargetCountInAGameTests
         Assert.False(lands[2].IsTapped);
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task XTargetLandsAreDifferentLands(int seats)
+    {
+        using var game = NewGame(seats);
+        var helix = game.Place(game.Alice, "Mishra's Helix");
+        var forest = (Permanent)game.Place(game.Players[^1], "Forest");
+        var island = (Permanent)game.Place(game.Players[^1], "Island");
+        game.AddMana(game.Alice, "2");
+        ChooseTargets? question = null;
+        game.Services.Decisions.Decided += entry => question = entry.Decision as ChooseTargets ?? question;
+        game.Script(game.Alice).QueueX(2);
+        game.Script(game.Alice).QueueTargets([forest, island]);
+
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(helix.Abilities.OfType<ActivatedAbility>())));
+        Assert.NotNull(question);
+        Assert.False(question.Check([forest, forest]).IsLegal); // CR 601.2c
+        Assert.True(question.Check([forest, island]).IsLegal);
+        await game.ResolveAsync();
+
+        Assert.True(forest.IsTapped);
+        Assert.True(island.IsTapped);
+    }
+
     [Fact]
     public async Task GridlockBoundsXByOneHundredTargetsEvenWithMuchMoreMana()
     {

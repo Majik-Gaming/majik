@@ -190,7 +190,7 @@ public sealed class AnnouncedComparisonInAGameTests
     [InlineData(4, true, 6082, true)]
     [InlineData(4, false, 6022, true)]
     [InlineData(4, true, 7021, false)]
-    public async Task BotsUseTheCheapestWorthwhileComparison(int seats, bool shipped, int seed, bool enemyTarget)
+    public async Task BotsUseTheStrongestWorthwhileComparison(int seats, bool shipped, int seed, bool enemyTarget)
     {
         var deck = new TestSeat(Deck: Enumerable.Repeat("Forest", 10).ToArray());
         using var game = new TestGame(deck, deck, seats > 2 ? deck : null, dave: seats > 3 ? deck : null,
@@ -202,16 +202,16 @@ public sealed class AnnouncedComparisonInAGameTests
         game.SetTurn(game.Bob, StepStateType.End);
         var card = game.Place(caster, "Disembowel", ZoneType.Hand);
         var own = game.Place(caster, "Llanowar Elves");
-        var closest = game.Place(enemyTarget ? game.Bob : caster, "Wall of Wood");
-        var expensive = game.Place(game.Bob, "Giant Spider");
+        var weaker = game.Place(enemyTarget ? game.Bob : caster, "Wall of Wood");
+        var strongest = game.Place(game.Bob, "Giant Spider");
         game.AddMana(caster, enemyTarget ? "4B" : "2B");
         var casts = game.Record<SpellCastEvent>();
         await game.ResolveAsync().WaitAsync(HangGuard.Bound);
         Assert.Equal(ZoneType.Battlefield, own.Zone);
-        Assert.Equal(ZoneType.Battlefield, expensive.Zone);
-        Assert.Equal(enemyTarget ? ZoneType.Graveyard : ZoneType.Battlefield, closest.Zone);
+        Assert.Equal(ZoneType.Battlefield, weaker.Zone);
+        Assert.Equal(enemyTarget ? ZoneType.Graveyard : ZoneType.Battlefield, strongest.Zone);
         if (enemyTarget)
-            Assert.Equal(2, Assert.IsAssignableFrom<Spells.Spell>(
+            Assert.Equal(5, Assert.IsAssignableFrom<Spells.Spell>(
                 Assert.Single(casts, cast => cast.Spell.Card == card).Spell).TotalManaSpentThisCast);
         else
             Assert.DoesNotContain(casts, cast => cast.Spell.Card == card);

@@ -53,14 +53,10 @@ public static class AimedByXPolicy
                     ? TargetEffect.InstructionOf(definition.Effect, comparisonSlot, 0).Effect : definition.Effect;
                 var values = ComparisonCastX.Payable(proposal, new CastDryContext(game, mana, null),
                     worthwhile: target => Worthwhile(target, comparisonSlot, effect, instruction, game), forBot: true);
-                if (values.IsEmpty)
-                    return ComparisonCastX.CountsX(comparisonSlot) && PaysOffAtZero(definition.Effect, game)
-                        && !ComparisonCastX.Payable(proposal, new CastDryContext(game, mana, null),
-                            fixedX: 0, forBot: true).IsEmpty ? 0 : null;
-                // Keep the largest payable group or lower bound. Control changes also use the largest
-                // payable X, consistent with the target policy's preference for stronger permanents.
-                return ComparisonCastX.CountsX(comparisonSlot) || comparisonSlot.XComparison is { AtLeast: true }
-                    || BorrowedCreaturePolicy.ControlOf(definition.Effect)?.TargetSlot == 0 ? values[^1].Max : values[0].Min;
+                // With no target worth the mana the card waits for one: what else it does at X = 0 is not worth a card.
+                if (values.IsEmpty) return null;
+                return Best(comparisonSlot, values[^1],
+                    takesControl: BorrowedCreaturePolicy.ControlOf(definition.Effect)?.TargetSlot == 0);
             }
             return FindX(game, card, definition, alternative, offered, fixedX,
                 x => Fits(game, card, requests, definition.Effect, x));
@@ -123,6 +119,11 @@ public static class AimedByXPolicy
         return (request.CountIsX || worthy.Count >= request.MinTargets ? request.WithCandidates(worthy) : request)
             with { CandidatesSynthesized = false };
     }
+
+    /// <summary>The X of the last range that can be paid and has a worthwhile target: as many targets as that, or the least
+    /// mana that reaches the strongest of them. A new control keeps the largest X, whose whole group the target rule ranks.</summary>
+    internal static int Best(TargetRequest request, TargetXOptions.Range last, bool takesControl = false) =>
+        ComparisonCastX.CountsX(request) || takesControl || request.XComparison is { AtLeast: true } ? last.Max : last.Min;
 
     private static CastInProgress? CurrentCast(GameContext game, ICard card) => game.Stack.BeingCast.LastOrDefault(
         c => ReferenceEquals(c.Card, card) && ReferenceEquals(c.Caster, game.Self));
@@ -278,7 +279,12 @@ public static class AimedByXPolicy
     {
         if (ComparisonCastX.CountsX(request) && target is Permanent permanentTarget)
         {
-            if (instruction is EffectDef.Tap) return SingleTapActivation.Changes(game, permanentTarget);
+            if (instruction is EffectDef.Tap)
+                return SingleTapActivation.Changes(game, permanentTarget) && CountedTapActivation.InTime(game, permanentTarget);
+            if (instruction is EffectDef.RestrictCombat { Requirement: null } restrict
+                && restrict.Restrictions.Contains(CombatRestriction.CannotBlock))
+                return !permanentTarget.IsTapped && !ReferenceEquals(permanentTarget.Controller, game.Self)
+                    && CountedTapActivation.InTime(game, permanentTarget);
             if (instruction is EffectDef.Untap)
                 return CountedTapActivation.UntapPaysOff(game, permanentTarget);
         }

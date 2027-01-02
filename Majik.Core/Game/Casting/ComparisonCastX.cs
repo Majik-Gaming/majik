@@ -37,11 +37,24 @@ internal static class ComparisonCastX
             var trial = proposal with { X = x };
             Func<Player, bool>? helper = forBot && Assist.Has(card)
                 ? seat => AssistPolicy.CanCountOn(seat, trial, game) : null;
+            if (!PaysForAWorthwhileTarget(trial, x, helper)) return false;
             if (!trial.Additional.Any(cost => cost is IChooseCostOption option && option.ChosenOption is null))
                 return ActivateManaAbilities.CanPayOption(trial, context, skipMana, helper);
             var choices = trial.Additional.OfType<IChooseCostOption>().ToArray();
             return SacrificeCostPrompt.PayableOptions(choices, 0, caster, card,
                 () => ActivateManaAbilities.CanPayOption(trial, context, skipMana, helper)).Any();
+        }
+
+        // CR 601.2c, 601.2f: a target can change the price, so the cheapest one may not be one the player wants.
+        bool PaysForAWorthwhileTarget(CastProposal trial, int x, Func<Player, bool>? helper)
+        {
+            if (single is null || worthwhile is null || x == 0 && CountsX(single) || card is not Cards.Card priced
+                || !TargetPricedCost.AnyReadsTargets(priced, caster, game)) return true;
+            var slot = single.CountIsX ? single.BindExact(x) : single;
+            var wanted = TargetEvaluator.Candidates(slot.Spec, game, chooser with { X = x }).Where(worthwhile).ToArray();
+            return TargetPricedCost.For(trial, game, [slot], () => DetermineTotalCost.TotalOf(trial, game, context.Face),
+                    total => ActivateManaAbilities.CanPay(trial, context, total, useHelper: helper))
+                is not { } prices || prices.Offered([], slot, wanted).Count > 0;
         }
 
         var price = CostReduction.TotalCost(card, caster, game.AllPlayers, alternative, proposal.Additional,
