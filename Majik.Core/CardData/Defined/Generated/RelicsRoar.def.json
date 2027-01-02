@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "RelicsRoar", "name": "Relic's Roar",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "BecomeForm", "addsTypes": true, "artifactCreature": true,
+        "duration": "UntilEndOfTurnDuration", "durationFirst": true, "power": 4, "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "subtypes": ["Dinosaur"], "toughness": 3
+      },
+      "targets": [{
+        "description": "target artifact or creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

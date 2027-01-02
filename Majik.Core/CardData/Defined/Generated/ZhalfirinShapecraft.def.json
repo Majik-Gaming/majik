@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ZhalfirinShapecraft", "name": "Zhalfirin Shapecraft",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "power": 4,
+          "saysBaseSize": true,
+          "subject": {"$type": "Target", "slot": 0},
+          "toughness": 3
+        }},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MassDiminish", "name": "Mass Diminish",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{3}{U}"}]}],
+    "spell": {
+      "effect": {"$type": "BecomeForm", "duration": "UntilYourNextTurnDuration", "durationFirst": true,
+        "power": 1, "saysBaseSize": true,
+        "subject": {"$type": "ControlledByTarget",
+          "group": {"filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}},
+          "slot": 0
+        },
+        "toughness": 1
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}
