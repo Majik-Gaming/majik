@@ -1,10 +1,12 @@
 using Majik.Bot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -73,6 +75,36 @@ public sealed class ReleasedPermanentBotGames
         Assert.Same(bearer, equipment.AttachedTo);
         Assert.Single(activations, item => item.Ability.Source == equipment);
         Assert.Contains(damage, hit => hit.SourceCard == bearer && hit.TargetPlayer != null && hit.Amount == 4);
+    }
+
+    // CR 508.3a, 509.1c. The Hook's block is for a blocker its bearer beats, never the bearer itself.
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Grappling Hook", 2, false)]
+    [InlineData("Grappling Hook", 2, true)]
+    // The heuristic bot attacks another player at four seats, where Bob's creature cannot block.
+    [InlineData("Grappling Hook", 4, true)]
+    public async Task TheBotPullsABlockerItsBearerBeats(string name, int seats, bool client)
+    {
+        // Lethal on Bob, and walls elsewhere, keep both bots' attack on the player whose creature the Hook can make block.
+        var extra = seats == 4 ? new TestSeat() : null;
+        using var game = new TestGame(new TestSeat(Deck: ["Mountain", "Mountain"]), new TestSeat(Life: 4), extra, dave: extra);
+        var bearer = (Permanent)game.Place(game.Alice, "Hill Giant");
+        bearer.ClearSummoningSickness();
+        ((Permanent)game.Place(game.Alice, name)).AttachTo(bearer);
+        var beaten = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        foreach (var opponent in game.Players.Where(player => player != game.Alice && player != game.Bob))
+            game.Place(opponent, "Wall of Stone");
+        game.SetAgent(game.Alice, Agent(game, client));
+        game.Script(game.Bob).QueueBlockers(new BlockPlan([new BlockerDeclaration(beaten, bearer)]));
+        var aims = game.Record<TargetsChosenEvent>();
+
+        await game.RunTurnAsync(game.Alice).WaitAsync(HangGuard.Bound);
+
+        var aim = Assert.IsType<Target>(Assert.Single(Assert.Single(aims).Targets));
+        Assert.Same(beaten, aim.TargetObject);
+        Assert.Equal(ZoneType.Graveyard, beaten.Zone);
+        Assert.Equal(ZoneType.Battlefield, bearer.Zone);
     }
 
     private static IPlayerAgent Agent(TestGame game, bool client) => client
