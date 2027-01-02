@@ -861,10 +861,32 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         run.Check();
     }
 
+    // CR 614.1, 705.2. A won flip's Treasure is doubled. The other coin instructions a card prints beside an ordinary
+    // activation create nothing this doubles; the partition's own replacement game covers their life gain.
+    private static async Task ReplacedCoin(string name, Variant variant, string line)
+    {
+        if (!line.EndsWith("create a Treasure token.", StringComparison.Ordinal)) return;
+        var results = new List<bool?>();
+        foreach (var call in new[] { CoinFace.Heads, CoinFace.Tails })
+        {
+            var (game, table, source) = Open(name, variant);
+            using var opened = game;
+            game.Place(table.You, "Doubling Season");
+            results.Add(await CoinActivationGame.Play(game, table.You, source, line, call, tokenMultiplier: 2));
+        }
+        Assert.Equal(1, results.Count(result => result == true));
+    }
+
     private static async Task Replaced(string name, Variant variant)
     {
         foreach (var line in LinesOf(name))
         {
+            if (CoinActivationGame.Reads(line))
+            {
+                await ReplacedCoin(name, variant, line);
+                continue;
+            }
+
             var (game, table, source) = Open(name, variant);
             using var opened = game;
             var printed = PrintedActivation.Of(line);

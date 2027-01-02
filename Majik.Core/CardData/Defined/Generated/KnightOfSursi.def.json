@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "KnightOfSursi", "name": "Knight of Sursi",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Flanking"},
+      {"$type": "SuspendDef", "timeCounters": 3, "mana": "{W}"}
+    ]
+  }]}
+}
