@@ -64,7 +64,7 @@ public abstract partial record EffectDef
             {
                 var pick = await LibrarySearch.PromptOnlyAsync(resolution, chooser, candidates,
                     AtMost is { } most ? $"{name} to exile ({moves.Count + 1} of up to {most})" : $"{name} to exile",
-                    revealReason: null, shown, searchesLibrary: limit > 0, mayDecline: true, qualified: true)
+                    revealReason: null, shown, searchesLibrary: limit > 0, mayDecline: true, search: Players.Agents.LibrarySearchPick.OtherLibrary)
                     .ConfigureAwait(false);
                 if (target.HasLost || chooser.HasLost) return;
                 if (pick is null || !candidates.Remove(pick)) break;

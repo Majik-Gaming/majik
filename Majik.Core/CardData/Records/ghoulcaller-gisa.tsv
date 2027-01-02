@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ghoulcaller Gisa	hash	1aff751b1867e825	
+Ghoulcaller Gisa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Legendary Creature — Human Wizard 3/4
+Ghoulcaller Gisa	1	family:simple-activation(creature-token;{B}%2C {T}%2C Sacrifice another creature: Create X 2/2 black Zombie creature tokens%2C where X is the sacrificed creature's power.)	{B}, {T}, Sacrifice another creature: Create X 2/2 black Zombie creature tokens, where X is the sacrificed creature's power.

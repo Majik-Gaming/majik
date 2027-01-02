@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -117,6 +118,21 @@ internal sealed partial class KickedSpellGame : SpellRowGame
 
     internal async Task Play(string name, Variant variant, int seats, bool restInPeace = false)
     {
+        if (IsBargainSpell(name))
+        {
+            await LinkedCastInAGameTests.PlayBargainSpell(name, variant, seats);
+            return;
+        }
+        if (UsesTeamwork(name))
+        {
+            await TeamworkInAGameTests.Play(name, seats, variant: variant, restInPeace: restInPeace);
+            return;
+        }
+        if (PrintsPrice(name, OptionalPriceKind.Additional))
+        {
+            await SingleOptionalPriceInAGameTests.Play(name, seats, variant: variant, restInPeace: restInPeace);
+            return;
+        }
         foreach (var kicked in new[] { false, true })
             await Cast(name, null, variant, seats, kicked, restInPeace);
         if (variant == Variant.Plain && !restInPeace)
@@ -502,8 +518,31 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         return definition.Build();
     }
 
-    internal override async Task PlaySpell(SpellDef? spell, Scene scene) =>
-        await Cast(Fixture, spell, Variant.Plain, 2, kicked: true, scene: scene);
+    internal static string? LinkedPriceWitness(SpellDef? spell) => spell switch
+    {
+        { PaidKind: OptionalPriceKind.Teamwork, Effect: EffectDef.Exile } => "Cruel Alliance",
+        { PaidKind: OptionalPriceKind.Teamwork, Effect: EffectDef.Sequence } => "Timeline Inquiry",
+        { PaidKind: OptionalPriceKind.Additional, Effect: EffectDef.DealDamage } => "Voltage Surge",
+        { PaidKind: OptionalPriceKind.Additional } => "Undergrowth",
+        _ => null,
+    };
+
+    internal override Task PlaySpell(SpellDef? spell, Scene scene)
+    {
+        if (scene.Facts.GetValueOrDefault("bargain spell") is string bargainer)
+            return LinkedCastInAGameTests.PlayBargainSpellReading(scene.Game, bargainer, spell);
+        if (scene.Facts.GetValueOrDefault("linked spell") is not string name)
+            return Cast(Fixture, spell, Variant.Plain, 2, kicked: true, scene: scene);
+
+        var face = NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0];
+        var price = OptionalCastPriceDef.Of(face)!;
+        // A control without the linked reward still casts and pays, with the plain effect in either case.
+        var builder = name == "Cruel Alliance" ? CardDefinition.Sorcery(name, face.Printed.ManaCost!)
+            : CardDefinition.Instant(name, face.Printed.ManaCost!);
+        var fixture = builder.WithSpell(spell ?? new SpellDef(face.Spell!.Targets, face.Spell.Effect)).WithAbility(price).Build();
+        return price.Kind == OptionalPriceKind.Teamwork ? TeamworkInAGameTests.Play(name, 2, fixture: fixture)
+            : SingleOptionalPriceInAGameTests.Play(name, 2, fixture: fixture);
+    }
 
     // A whole-card game checks at once. The proof runner calls Check after taking the scene's snapshot.
     private static void Verify(Scene? scene, System.Action check)
@@ -512,10 +551,26 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         else scene.Facts["check"] = check;
     }
 
-    internal void Check(Scene scene) => ((System.Action)scene.Facts["check"]!)();
+    internal void Check(Scene scene)
+    {
+        if (!scene.Facts.ContainsKey("bargain spell") && !scene.Facts.ContainsKey("linked spell"))
+            ((System.Action)scene.Facts["check"]!)();
+    }
 
     internal override void Check(Snapshot before, Snapshot after) =>
         throw new InvalidOperationException("A board game is checked against its scene.");
 
-    internal Task CounteredThenCastAgain(string name) => Cast(name, null, Variant.Plain, 2, kicked: false, countered: true);
+    private static bool IsBargainSpell(string name) => EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?.Contains(
+        LinkedCastInAGameTests.BargainSpellClause, StringComparison.Ordinal) == true;
+
+    private static bool UsesTeamwork(string name) => PrintsPrice(name, OptionalPriceKind.Teamwork);
+
+    private static bool PrintsPrice(string name, OptionalPriceKind kind) => EmbeddedCardRepository.Shared.GetByName(name) is { } card
+        && OptionalCastPriceFamily.Prints(card, kind);
+
+    internal Task CounteredThenCastAgain(string name) => IsBargainSpell(name)
+        ? LinkedCastInAGameTests.PlayBargainSpell(name, Variant.Plain, 2, countered: true)
+        : UsesTeamwork(name) ? TeamworkInAGameTests.Play(name, 2, countered: true)
+        : PrintsPrice(name, OptionalPriceKind.Additional) ? SingleOptionalPriceInAGameTests.Play(name, 2, countered: true)
+        : Cast(name, null, Variant.Plain, 2, kicked: false, countered: true);
 }

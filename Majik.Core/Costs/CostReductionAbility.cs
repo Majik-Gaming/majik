@@ -527,7 +527,7 @@ public static class CostReduction
             foreach (var reduces in additional.OfType<IReducesTotalCost>())
                 paidReduction += Math.Max(0, reduces.ReductionAmount);
         return GetEffectiveCost(card, caster, allPlayers, start, paidReduction, activePlayer, xValue ?? 0,
-            out needsSymbolChoice, arriving, (alternative as PrintedAlternativeCost)?.Spec.Keyword);
+            out needsSymbolChoice, arriving, (alternative as PrintedAlternativeCost)?.Spec.Keyword, additional);
     }
 
     public static ManaCost GetEffectiveCost(ICard card, Player caster) =>
@@ -567,7 +567,7 @@ public static class CostReduction
 
     private static ManaCost GetEffectiveCost(ICard card, Player caster, IEnumerable<Player>? allPlayers,
         ManaCost? baseCost, int paidReduction, Player? activePlayer, int x, out bool needsSymbolChoice, ICard? arriving = null,
-        AlternativePriceKeyword? price = null)
+        AlternativePriceKeyword? price = null, IReadOnlyList<IAdditionalCost>? additional = null)
     {
         if (card == null) throw new ArgumentNullException(nameof(card));
         if (caster == null) throw new ArgumentNullException(nameof(caster));
@@ -581,7 +581,7 @@ public static class CostReduction
         {
             using (splitCard.ReadAsFace(split.Left.Face))
                 return GetEffectiveCost(card, caster, allPlayers, baseCost ?? ManaCost.Parse(card.ManaCost ?? ""),
-                    paidReduction, activePlayer, x, out needsSymbolChoice, arriving, price);
+                    paidReduction, activePlayer, x, out needsSymbolChoice, arriving, price, additional);
         }
 
         allPlayers ??= caster.Game?.Players;
@@ -611,6 +611,7 @@ public static class CostReduction
                 { Definition: { Lifetime: ModifierLifetime.ThisSpell } definition }) continue;
             if (definition.Requirement is { } requirement
                 && (card is not Card proposed || !MeetsRequirement(requirement, proposed))) continue;
+            if (definition.LinkedAdditionalPrice is { } linked && !LinkedCastChoice.Has(additional, linked)) continue;
             Adjust(definition);
         }
 

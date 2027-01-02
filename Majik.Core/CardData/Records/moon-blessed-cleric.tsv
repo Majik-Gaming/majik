@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moon-Blessed Cleric	hash	cdbc41218434288d	
+Moon-Blessed Cleric	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Elf Cleric 3/2
+Moon-Blessed Cleric	1	family:triggered(watched-event;Divine Intervention — When ~ enters^ you may search your library for an enchantment card^ reveal it^ then shuffle and put that card on top.)	Divine Intervention — When this creature enters, you may search your library for an enchantment card, reveal it, then shuffle and put that card on top.

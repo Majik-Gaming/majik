@@ -140,7 +140,6 @@ public class DroppedRunCoverageTests(ITestOutputHelper output)
     [InlineData("ClauseComposition", "Tap up to two target creatures. Draw a card.")]
     [InlineData("ClauseComposition", "Destroy target green creature. It can't be regenerated. Draw a card.")]
     [InlineData("ClauseComposition", "Gain control of target creature until end of turn. Untap it. It gains trample and haste until end of turn.")]
-    [InlineData("ClauseComposition", "Search your library for a basic land card, reveal it, put it into your hand, then shuffle. You gain 2 life.")]
     [InlineData("ClauseComposition", "Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. Scry 1.")]
     public void ATemplateThatDropsARun_DoesNotAccountForTheText(string template, string text)
     {
@@ -149,6 +148,15 @@ public class DroppedRunCoverageTests(ITestOutputHelper output)
         t.TryExtractParams(text).Should().NotBeNull("the template still matches the text");
         SpellTemplateCoverage.AccountsForAll(t, text).Should().BeFalse(
             "the words it does not read are dropped text; when it reads them, move this row to a test of what it reads");
+    }
+
+    [Fact]
+    public void ClauseCompositionAccountsForBothSearchAndLifeGain()
+    {
+        const string text = "Search your library for a basic land card, reveal it, put it into your hand, then shuffle. You gain 2 life.";
+        var template = Template("ClauseComposition");
+        template.TryExtractParams(text).Should().NotBeNull();
+        SpellTemplateCoverage.AccountsForAll(template, text).Should().BeTrue();
     }
 
     /// <summary>#4887 — a keyword wrapper leaves what its inner template drops,

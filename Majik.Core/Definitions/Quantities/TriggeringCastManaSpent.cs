@@ -14,10 +14,20 @@ public abstract partial record QuantityDef
 
         internal static int Measure(ManaSpent receipt) => Total.Measure(receipt);
 
+        public bool SaysCastIt { get; init; }
+
         internal override TriggerOffer EventAmountOffer => TriggerOffer.CastManaSpent;
+
+        internal override string? PrintedObjectAmount => SaysCastIt ? ObjectAmountWords.OwnCastManaSpentWords : null;
+
+        internal override string TokenBatchObjectWords =>
+            PrintedObjectAmount ?? ObjectAmountWords.CastManaSpentWords;
+
+        internal override int? ForecastFromFiring(Abilities.TriggeredAbility firing) => firing.TriggeringCastManaSpent;
 
         internal override int Evaluate(EffectContext context) => context.Resolution.TriggeringCastManaSpent ?? 0;
 
-        internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.TriggeringCastManaSpent()";
+        internal override string SourceIn(DefinitionSourceWriter writer) =>
+            "new QuantityDef.TriggeringCastManaSpent()" + (SaysCastIt ? " { SaysCastIt = true }" : "");
     }
 }

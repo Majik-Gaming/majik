@@ -200,7 +200,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     /// <summary>The count this ability makes of what the player its event names controls (CR 608.2h, 800.4i).</summary>
     internal Definitions.QuantityDef.ControlledByNamedPlayer? NamedPlayerCount =>
-        (DefinedEffect as Definitions.EffectDef.PutCountedCounters)?.Count as Definitions.QuantityDef.ControlledByNamedPlayer;
+        (DefinedEffect as Definitions.EffectDef.PutCountedCounters)?.Count as Definitions.QuantityDef.ControlledByNamedPlayer
+        ?? (DefinedEffect is { } effect ? CardText.Families.PredefinedTokensRow.HitArtifactCount(effect) : null);
 
     /// <summary><see cref="DefinedEffect"/> of a trigger that fires as its own source enters and is not a "may"
     /// (CR 603.6a, 603.5): what casting the permanent commits its controller to.</summary>
@@ -1636,6 +1637,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             return BorrowedCreaturePolicy.ResolutionGain(frame.Effect, control,
                 new Definitions.EffectContext(context, Source as ICard)) > 0
                 ? offered : offered with { Intent = BotIntent.NoBenefit };
+        if (frame.Effect is Definitions.EffectDef.SearchForLands { Searchers: Definitions.LibrarySearchers.You } search)
+        {
+            if (Zones.LandSearchRider.AvailableZones(controller, search.Zones, out _) == 0) return null;
+            if (Players.Agents.SearchWorth.Gain(controller, search, context.Game) == 0)
+                return offered with { Intent = BotIntent.NoBenefit };
+        }
         // A "may" that would only remove or harm what the controller controls helps nobody: no bot accepts it.
         if (frame.Effect.DescribeRecipientChange() is { Helps: false, Temporary: false, Returns: false }
             && AimsOnlyAtOwnPermanents(context.ChosenTargets, controller))

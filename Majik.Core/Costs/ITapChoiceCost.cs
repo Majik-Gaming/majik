@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
@@ -62,6 +63,8 @@ public sealed record TapRequirement
 
     /// <summary>An optional tap during resolution uses the same combat judgment for consent and the picks.</summary>
     internal bool Resolving { get; init; }
+
+    internal bool PreserveBlockers { get; init; }
 
     /// <summary>Why <paramref name="chosen"/> does not pay, or null when it does.</summary>
     public string? Refusal(IReadOnlyList<Permanent> chosen)
@@ -127,6 +130,8 @@ public abstract class TapPermanentsCost : ICost, ITapChoiceCost
 
     public bool CanPay(Player player) => player != null && (Requirement.IsAnyNumber || Requirement.Fewest(EligibleToTap(player)) is not null);
 
+    private protected virtual OptionalPriceKind? PaidPrice => null;
+
     /// <summary>The permanents about to be tapped, for a cost that records them (CR 608.2h).</summary>
     private protected virtual void Paying(IReadOnlyList<Permanent> tapped)
     {
@@ -142,10 +147,15 @@ public abstract class TapPermanentsCost : ICost, ITapChoiceCost
             ? c
             : Requirement.Fewest(eligible)
               ?? throw new InvalidOperationException($"Cannot pay {Description}: not enough eligible permanents.");
+        PayByTapping(player, tapped);
+    }
+
+    private protected void PayByTapping(Player player, IReadOnlyList<Permanent> tapped)
+    {
         _chosen = null;
         Paying(tapped);
         using var change = Fx.ChangeTogether(player);
-        foreach (var p in tapped) Fx.Tap(p, player, asCost: true);
+        foreach (var p in tapped) Fx.Tap(p, player, asCost: true, PaidPrice);
     }
 
     /// <inheritdoc/>
@@ -158,20 +168,22 @@ public abstract class TapPermanentsCost : ICost, ITapChoiceCost
 /// permanent that can't crew Vehicles pays no crew cost
 /// (<paramref name="crews"/>); it still pays a saddle cost.
 /// </summary>
-public sealed class TapCreaturesWithTotalPowerCost : TapPermanentsCost, IRebindableCost
+public class TapCreaturesWithTotalPowerCost : TapPermanentsCost, IRebindableCost
 {
-    private readonly Permanent _source;
+    private readonly Permanent? _source;
     private readonly bool _crews;
 
     /// <param name="source">The Vehicle or Mount.</param>
     /// <param name="power">The total power needed.</param>
     /// <param name="crews">True for a crew cost.</param>
-    public TapCreaturesWithTotalPowerCost(Permanent source, int power, bool crews = false)
+    public TapCreaturesWithTotalPowerCost(Permanent source, int power, bool crews = false) : this(power)
     {
         _source = source ?? throw new ArgumentNullException(nameof(source));
-        Requirement = TapRequirement.PowerAtLeast(power);
         _crews = crews;
     }
+
+    private protected TapCreaturesWithTotalPowerCost(int power, bool preserveBlockers = false) =>
+        Requirement = TapRequirement.PowerAtLeast(power) with { PreserveBlockers = preserveBlockers };
 
     public override TapRequirement Requirement { get; }
 
@@ -180,7 +192,7 @@ public sealed class TapCreaturesWithTotalPowerCost : TapPermanentsCost, IRebinda
         Requirement.TotalPower == power && _crews == crews && ReferenceEquals(_source, source);
 
     public override string Description =>
-        $"tap any number of other untapped creatures you control with total power {Requirement.TotalPower} or more";
+        $"tap any number of {(_source is null ? "" : "other ")}untapped creatures you control with total power {Requirement.TotalPower} or more";
 
     protected override bool Matches(Permanent permanent) =>
         !ReferenceEquals(permanent, _source) && permanent.IsEffectivelyCreature()

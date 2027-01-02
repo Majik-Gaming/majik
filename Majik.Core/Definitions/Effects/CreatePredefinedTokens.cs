@@ -27,6 +27,9 @@ public abstract partial record EffectDef
     public sealed record CreatePredefinedTokens(
         QuantityDef Count, PredefinedToken Token, bool Tapped = false, bool Investigate = false) : EffectDef
     {
+        internal override bool IsTargetPlayerTokenInstruction => HasTargetPlayerCreator && Creator is { Slot: 0 }
+            && !Tapped && Count is QuantityDef.Fixed { Value: >= 1 and <= 10 };
+
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
         internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure) =>
@@ -79,6 +82,14 @@ public abstract partial record EffectDef
         internal override bool ReadsAnnouncedX => Count is QuantityDef.X;
 
         internal override bool IsVariableTokenBatch => Creator is null && !Investigate && TokenBatchCount.IsVariable(Count);
+
+        internal override QuantityDef? TargetTokenQuantity => Count.ReadsTargetSlot ? Count : null;
+
+        internal override EffectDef WithResolvedTokenCount(int value) => this with { Count = QuantityDef.Of(value) };
+
+        internal override double ProjectTokenBatch(Players.Player creator, int value, Cards.Permanent? leaving) =>
+            Players.Agents.PredefinedTokensWorth.AfterReplacements(this, creator, value,
+                leaving is null ? null : permanent => ReferenceEquals(permanent, leaving));
 
         internal override bool OnlyMakesAnnouncedTokens => Count is QuantityDef.X;
 

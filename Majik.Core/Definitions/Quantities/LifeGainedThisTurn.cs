@@ -8,7 +8,11 @@ public abstract partial record QuantityDef
     /// <summary>The controller's total life gained this turn (CR 119.3, 608.2h).</summary>
     internal sealed record LifeGainedThisTurn : QuantityDef
     {
-        internal override string SourceCountWords => "the amount of life you gained this turn";
+        internal const string Words = "the amount of life you gained this turn";
+
+        internal override string SourceCountWords => Words;
+
+        internal override string CountValueWords => Words;
 
         internal override int Evaluate(EffectContext context) => For(context.Controller);
 

@@ -39,8 +39,8 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// have a creature, an artifact and an enchantment, so an ability that
 /// discards, mills, reveals, returns or exiles has something to act on. What
 /// the ability does beyond the permanent itself must be the same both times.
-/// If an enters ability checks whether its source was kicked, pay the kicker
-/// in both casts (CR 400.7d, 603.4, 702.33e).
+/// Pay the linked price in both casts when the entry checks kicker or bargain
+/// (CR 400.7d, 603.4, 702.33e, 702.166b).
 /// <para>
 /// The verdicts that are not "kept" are checked in as <c>enters-trigger-inventory.tsv</c>
 /// (regenerate with <c>MAJIK_UPDATE_ENTERS_INVENTORY=1</c>). Verdicts: "kept"
@@ -177,7 +177,7 @@ public sealed class EntersTriggerLookBackInventoryTests
     /// permanent itself.</summary>
     private static string Snapshot(LiveTable t, ICard self, bool trackCreatureState, bool trackGoad, bool trackGroupTap,
         bool tapsOwnLands, bool trackHexproof, bool trackDetain, bool trackSuspect, Permanent? auraHost, int privateLooks,
-        Permanent? colorTarget, Permanent? mustBeBlocked)
+        int searches, Permanent? colorTarget, Permanent? mustBeBlocked)
     {
         static string CreatureState(Permanent permanent)
         {
@@ -226,7 +226,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             [(Permanent)t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears")], t.Facade.Game.Services.Effects,
             t.Facade.Game.Services.AttackRestrictions).RequirementsToObey;
         // CR 726.1, 726.3. Becoming the monarch changes no zone or life total. Compare seats across games.
-        return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name} | scries {t.Prompts.Count(p => p.ScryView is { Count: > 0 })} | private looks {privateLooks} | required blocks {blocks}";
+        return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name} | scries {t.Prompts.Count(p => p.ScryView is { Count: > 0 })} | private looks {privateLooks} | library searches {searches} | required blocks {blocks}";
     }
 
     private static bool AttachesOnEntry(TriggeredAbilityDef frame) =>
@@ -294,6 +294,8 @@ public sealed class EntersTriggerLookBackInventoryTests
         var returnsColoredCreature = Regex.IsMatch(oracle,
             EntersSelf + @", return a blue or black creature you control to its owner's hand\.", EntersSelf.Options);
         var printedKickedEntry = row.OracleText is { } text && KickedEntry.IsMatch(SelfAsTilde(name, text));
+        var bargainEntry = triggers.Any(frame => frame is
+            { When: TriggerDef.EntersSelf, If: ConditionDef.SourceWasKicked { LinkedPrice: OptionalPriceKind.Bargain } });
         var suspectEntry = EntrySuspects.Match(oracle);
         var clearSuspect = suspectEntry.Value.Contains("are no longer suspected", StringComparison.Ordinal);
         var suspectsHost = suspectEntry.Value.Contains("suspect enchanted creature", StringComparison.Ordinal);
@@ -331,6 +333,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             board = [.. board, "Elite Vanguard"];
         if (needsCounterRecipient) board = [.. board, "Llanowar Elves"];
         if (attachesOnEntry) board = [.. board, "Isamaru, Hound of Konda"];
+        if (bargainEntry) board = [.. board, "Ornithopter"];
         string[] oppositeBoard = printedKickedEntry || destroysFlier || needsFlier ? [.. Board, "Wind Drake", .. Lands] : [.. Lands, .. Board];
         // CR 702.73a, 113.7a. Both sides keep a creature of the named subtype after the source leaves.
         if (pumpsSubtypeGroup) oppositeBoard = [.. oppositeBoard, "Universal Automaton"];
@@ -441,14 +444,15 @@ public sealed class EntersTriggerLookBackInventoryTests
             [_, _] => KickerVariants.BothId,
             _ => null,
         } : null;
-        var kicked = kickedWay is not null;
+        var castWay = bargainEntry ? "normal-bargain" : kickedWay;
+        if (bargainEntry) t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Ornithopter").InstanceId);
         var mustBeBlocked = entryEffects.Any(effect => effect is EffectDef.RestrictCombat
             { Who: Affected.Target, Requirement.Action: DeclarationAction.BeBlocked })
             ? (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears") : null;
         if (mustBeBlocked is not null) t.TargetOrder.Enqueue(mustBeBlocked.InstanceId);
         var grantsCreatureKeyword = entryEffects.Any(effect => effect is EffectDef.GrantKeywords { Who: Affected.Target });
         var setsBaseSize = entryEffects.Any(effect => effect is EffectDef.BecomeForm { SaysBaseSize: true });
-        var trackCreatureState = kicked || pumpsAndGrants || grantsCreatureKeyword || damageByPower || damagesGroup
+        var trackCreatureState = castWay is not null || pumpsAndGrants || grantsCreatureKeyword || damageByPower || damagesGroup
             || bonusByPower || targetsOutsideHost || setsBaseSize;
         if (setsBaseSize)
         {
@@ -492,7 +496,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Graveyard, "Grizzly Bears").InstanceId);
         if (needsAnotherCreature)
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Universal Automaton").InstanceId);
-        if (kicked || tapsHost)
+        if (castWay is not null || tapsHost)
             t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears").InstanceId);
         if (needsFlier)
             t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, "Wind Drake").InstanceId);
@@ -504,6 +508,14 @@ public sealed class EntersTriggerLookBackInventoryTests
         var attached = false;
         var exileBefore = new HashSet<Guid>();
         var privateLooks = 0;
+        var searches = 0;
+        if (triggers.Any(frame => frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.SearchForLands }))
+            t.Facade.EventBus.Subscribe<ZonesSearchedEvent>(search =>
+            {
+                if (search.Player == t.Alice && t.Facade.LiveStack.CurrentlyResolving is TriggeredAbility { Source: var source }
+                    && ReferenceEquals(source, card))
+                    searches++;
+            });
         if (triggers.Any(frame => frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.ReorderLibraryTop }))
             t.Facade.EventBus.Subscribe<CardRevealedEvent>(look =>
             {
@@ -514,9 +526,17 @@ public sealed class EntersTriggerLookBackInventoryTests
             });
         IEnumerable<Guid> Exiled() => t.Facade.Seats.SelectMany(seat => seat.Zones.Exile.GetCards())
             .Where(exiled => !ReferenceEquals(exiled, card)).Select(exiled => exiled.InstanceId);
+        string Observe() => Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands,
+            trackHexproof, trackDetain, suspectEntry.Success, auraHost, privateLooks, searches, colorTarget, mustBeBlocked);
+        if (bargainEntry)
+            t.Facade.EventBus.Subscribe<SpellCastEvent>(e =>
+            {
+                // CR 601.2h, 601.2i: measure the trigger against the board after the sacrifice.
+                if (ReferenceEquals(e.Spell.Card, card)) before = Observe();
+            });
         void TakeAfter()
         {
-            after = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain, suspectEntry.Success, auraHost, privateLooks, colorTarget, mustBeBlocked);
+            after = Observe();
             newlyExiled = Exiled().Any(id => !exileBefore.Contains(id));
             attached = attachesOnEntry && card is Permanent { AttachedTo: not null };
         }
@@ -564,9 +584,9 @@ public sealed class EntersTriggerLookBackInventoryTests
                 if (affectsTapped)
                     foreach (var seat in t.Facade.Seats)
                         ((Permanent)t.In(seat, ZoneType.Battlefield, "Grizzly Bears")).Tap();
-                before = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain, suspectEntry.Success, auraHost, privateLooks, colorTarget, mustBeBlocked);
+                before = Observe();
                 exileBefore.UnionWith(Exiled());
-                return LiveTable.Cast(card) with { CastOptionId = kickedWay };
+                return LiveTable.Cast(card) with { CastOptionId = castWay };
             },
             () =>
             {

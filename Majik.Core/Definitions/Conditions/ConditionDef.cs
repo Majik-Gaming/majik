@@ -89,7 +89,10 @@ public abstract partial record ConditionDef : IDefinitionData
         public int? ExactCount { get; init; }
         public string? Pronoun { get; init; }
 
-        internal bool Matches(KickerChoices choices) => KickerIndex is { } index ? choices.At(index) > 0
+        public OptionalPriceKind? LinkedPrice { get; init; }
+
+        internal bool Matches(KickerChoices choices, bool bargained = false) => LinkedPrice == OptionalPriceKind.Bargain
+            ? bargained : KickerIndex is { } index ? choices.At(index) > 0
             : ExactCount is { } count ? choices.Total == count : choices.Total > 0;
 
         internal override bool AsksTheSource => true;
@@ -112,8 +115,9 @@ public abstract partial record ConditionDef : IDefinitionData
         {
             if (source.PrintedName != LinkedCardName || reference is not { } named || named.CardId != source.Ref.CardId)
                 return false;
-            return named == source.Ref ? Matches(source.Kicks)
-                : source.Memory?.Of(named) is { } departed && Matches(((IObjectView)departed).Cast.Kicks);
+            if (named == source.Ref) return Matches(source.Kicks, source.WasBargained);
+            if (source.Memory?.Of(named) is not IObjectView departed) return false;
+            return Matches(departed.Cast.Kicks, departed.Cast.WasBargained);
         }
     }
 

@@ -64,8 +64,8 @@ internal static class RegenerationWorth
     private static EffectDef? SpellEffect(Spell spell, GameContext game)
     {
         if (spell.Program?.Origin.Face?.Spell is { } printed)
-            return spell.WasKicked && printed.Kicked is { } kicked ? kicked.Effect : printed.Effect;
-        return game.SpellDefinitions?.Invoke(spell.Card, spell.Controller)?.AsAnnounced(spell.WasKicked).Effect;
+            return printed.EffectFor(spell);
+        return game.SpellDefinitions?.Invoke(spell.Card, spell.Controller)?.ForAnnouncedSpell(spell).Effect;
     }
 
     internal static int ForGroup(GameContext game, Affected.Each each, Func<Permanent, bool>? givesUp) =>

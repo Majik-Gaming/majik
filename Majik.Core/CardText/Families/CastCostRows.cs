@@ -117,8 +117,14 @@ internal static class CastCostRows
     private static string? WithoutArticle(string text) => text.StartsWith("a ", StringComparison.Ordinal) ? text[2..]
         : text.StartsWith("an ", StringComparison.Ordinal) ? text[3..] : null;
 
+    private const string BargainMaterial = "an artifact, enchantment, or token";
+    internal static readonly CostDef.Sacrifice BargainSacrifice = new(
+        ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Enchantment) | ObjectFilter.Token,
+        1, BargainMaterial);
+
     internal static CostDef.Sacrifice? ReadSacrifice(string noun)
     {
+        if (noun == BargainMaterial) return BargainSacrifice;
         if (noun.Length != noun.Trim().Length) return null;
         var (count, named) = Counted(noun);
         // The spell itself is on the stack. These are choices among permanents its caster controls.

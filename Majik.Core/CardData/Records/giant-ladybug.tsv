@@ -1,0 +1,5 @@
+card	line	proved by	text
+Giant Ladybug	hash	72ff53018ca604bd	
+Giant Ladybug	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Insect 4/1
+Giant Ladybug	1	family:combat-keyword(reach)	Reach
+Giant Ladybug	2	family:triggered(watched-event;When ~ enters^ you may search your library for a basic land card^ reveal it^ then shuffle and put that card on top.)	When this creature enters, you may search your library for a basic land card, reveal it, then shuffle and put that card on top.

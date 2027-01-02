@@ -157,5 +157,5 @@ public static class ReturnToHandActivationPolicy
     }
 
     private static EffectDef? EffectOf(GameContext ctx, Spells.Spell spell) =>
-        ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller)?.AsAnnounced(spell.WasKicked).Effect;
+        ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller)?.ForAnnouncedSpell(spell).Effect;
 }

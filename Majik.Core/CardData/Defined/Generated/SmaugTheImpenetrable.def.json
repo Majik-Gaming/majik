@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "SmaugTheImpenetrable", "name": "Smaug the Impenetrable",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "supertypes": ["Legendary"],
+      "power": 8, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Any"},
+          "to": {"kind": "Self", "self": "Smaug"},
+          "frequency": "Recipient", "kind": "Noncombat", "receiving": true
+        },
+        "effect": {"$type": "CreatePredefinedTokens",
+          "count": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"},
+          "token": "Treasure"
+        }
+      }
+    ]
+  }]}
+}

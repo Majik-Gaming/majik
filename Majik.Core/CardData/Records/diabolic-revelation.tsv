@@ -1,0 +1,4 @@
+card	line	proved by	text
+Diabolic Revelation	hash	88be5fe5d88dafd5	
+Diabolic Revelation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{3}{B}{B} Sorcery
+Diabolic Revelation	1	family:spell-instruction(search-library;search your library for up to X cards%2C put those cards into your hand%2C then shuffle)	Search your library for up to X cards, put those cards into your hand, then shuffle.

@@ -9,7 +9,8 @@ namespace Majik.Core.Costs;
 /// <summary>The announced number of payments of one printed optional price (CR 601.2b).</summary>
 internal sealed record OptionalCastPayment(ObjectRef Source, OptionalCastPriceDef Price, int Times) : IAddsManaToTotalCost
 {
-    public string Description => OptionalCastPriceFamily.Print(Price);
+    public string Description => Price.Kind == OptionalPriceKind.Bargain
+        ? "Bargain (sacrifice an artifact, enchantment, or token)" : OptionalCastPriceFamily.Print(Price);
 
     public ManaCost? ManaAddedToTotal(Player caster, ICard? spell)
     {

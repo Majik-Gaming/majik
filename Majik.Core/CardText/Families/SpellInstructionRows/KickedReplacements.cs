@@ -22,6 +22,7 @@ internal static class KickedReplacements
     internal static SpellDef? Read(string first, string rest, CardEntity face, KickedWording wording) =>
         ReadManaValue(first, rest, face, wording)
         ?? ReadGroup(first, rest, face, wording)
+        ?? ReadDoubledDamage(first, rest, face, wording)
         ?? ReadDestinations(first, rest, wording)
         ?? ReadChosen(first, rest, face, wording)
         ?? ReadMill(first, rest, face, wording);
@@ -79,6 +80,19 @@ internal static class KickedReplacements
 
         static Affected.ControlledByTarget CreaturesOfPlayer(bool distributive) => new(
             new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl), distributive), 0);
+    }
+
+    // CR 107.3a, 608.2c: keep the announced X and the single target; the paid instruction doubles only the damage.
+    private static SpellDef? ReadDoubledDamage(string first, string rest, CardEntity face, KickedWording wording)
+    {
+        if (rest != "it deals twice X damage to that permanent"
+            || !SpellLineFamily.AnnouncesX(face)
+            || OneLineSpell.Read(first, face) is not { Spell: { Targets: [var target],
+                Effect: EffectDef.DealDamage { Recipient: Affected.Target { Slot: 0 }, Amount: QuantityDef.X } } plain }
+            || target.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield }) return null;
+
+        return Both(plain, new SpellDef(plain.Targets,
+            new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Scaled(QuantityDef.AnnouncedX, 2))), wording);
     }
 
     private static SpellDef? ReadDestinations(string first, string rest, KickedWording wording)

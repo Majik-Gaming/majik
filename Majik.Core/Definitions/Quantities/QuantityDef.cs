@@ -50,6 +50,9 @@ public abstract partial record QuantityDef : IDefinitionData
 
     internal virtual string? PrintedObjectAmount => null;
 
+    /// <summary>A bound object's amount printed as the size of a token batch (CR 608.2h).</summary>
+    internal virtual string? TokenBatchObjectWords => null;
+
     internal virtual string? ObjectAmountSelf => null;
 
     internal virtual TriggerOffer ObjectAmountOffer => EventAmountOffer;

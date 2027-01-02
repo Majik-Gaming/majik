@@ -1,0 +1,5 @@
+card	line	proved by	text
+Timeline Inquiry	hash	269733c50ad9f01b	
+Timeline Inquiry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Timeline Inquiry	1	TeamworkInAGameTests.TeamworkChangesTheAnnouncedSpell, family:optional-cast-price(Teamwork 2)	Teamwork 2
+Timeline Inquiry	2	TeamworkInAGameTests.TeamworkChangesTheAnnouncedSpell, family:spell-instruction(kicked;draw three cards. Then discard a card unless this spell was cast using teamwork)	Draw three cards. Then discard a card unless this spell was cast using teamwork.

@@ -1,6 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Spell = Majik.Core.Spells.Spell;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 
@@ -50,39 +52,41 @@ public sealed record SpellDefinition(
         && (left.TargetRequests.Count > 0 && idle(left) || right.TargetRequests.Count > 0 && idle(right)
             || idle(left) && idle(right));
 
-    /// <summary>CR 702.33g: the spell as it reads when it was kicked, or null. See <see cref="AsAnnounced(IReadOnlyList{IAdditionalCost})"/>.</summary>
+    /// <summary>The spell's paid form, if a linked price changes it (CR 702.33g, 702.166b).</summary>
     public SpellDefinition? Kicked { get; internal init; }
+    internal OptionalPriceKind PaidKind { get; init; } = OptionalPriceKind.Kicker;
 
-    /// <summary>CR 601.2b: the spell that is announced with these additional costs: the kicked one when a kicker is among
-    /// them, with its own modes, targets and effect (CR 601.2c, 702.33g). It keeps the printed costs and the way it is
-    /// rebuilt, so choosing again from it changes nothing. This is the one place that chooses.</summary>
-    public SpellDefinition AsAnnounced(IReadOnlyList<IAdditionalCost>? additional)
+    /// <summary>The spell with the announced additional costs (CR 601.2b–c).</summary>
+    public SpellDefinition AsAnnounced(IReadOnlyList<IAdditionalCost>? additional) => AsAnnounced(additional, null);
+
+    /// <summary>The announced spell's layout and effect for the chosen prices (CR 601.2b–c, 702.33g, 702.166b).</summary>
+    internal SpellDefinition AsAnnounced(IReadOnlyList<IAdditionalCost>? additional, IAlternativeCost? alternative)
     {
-        var definition = this;
-        OptionalCastPayment? payment = null;
-        if (additional is not null)
-            for (var i = 0; i < additional.Count; i++)
-            {
-                if (additional[i] is KickerAdditionalCost or KickerPayment or MultikickerAdditionalCost { Times: > 0 })
-                    definition = AsAnnounced(wasKicked: true);
-                if (additional[i] is OptionalCastPayment paid) payment = paid;
-            }
-        var count = payment?.Price.ModesToChoose(definition.Modes.Count, payment.Times)
-            ?? (OptionalPrice?.Kind == Definitions.OptionalPriceKind.Escalate ? 1 : 0);
+        if (alternative is FaceDownCastCost) return this;
+        var paid = Kicked is not null && LinkedCastChoice.Has(additional, PaidKind);
+        var times = OptionalPrice is { } price ? LinkedCastChoice.Count(additional, price.Kind) : 0;
+        return Announced(paid, times);
+    }
+
+    // CR 707.10: a cast copy keeps the layout that the original announced.
+    internal SpellDefinition ForAnnouncedSpell(Spell spell) => Announced(
+        LinkedCastChoice.WasPaid(spell, PaidKind),
+        OptionalPrice is { } price ? spell.Program?.TimesPaid(price.Kind) ?? 0 : 0);
+
+    private SpellDefinition Announced(bool paid, int times)
+    {
+        var definition = paid && Kicked is { } alternate
+            ? alternate with { AdditionalCosts = AdditionalCosts, ProgramOrigin = ProgramOrigin,
+                XInManaCost = XInManaCost, OptionalPrice = OptionalPrice }
+            : this;
+        var count = OptionalPrice?.ModesToChoose(definition.Modes.Count, times) ?? 0;
         return count == 0 ? definition : definition with
         {
             MinModes = count,
             MaxModes = count,
-            ModeLimit = payment?.Price.Kind == Definitions.OptionalPriceKind.Entwine ? null : definition.ModeLimit,
+            ModeLimit = OptionalPrice?.Kind == OptionalPriceKind.Entwine ? null : definition.ModeLimit,
         };
     }
-
-    // A spell already on the stack (including a copy) carries the announced choice itself (CR 707.10).
-    internal SpellDefinition AsAnnounced(bool wasKicked) =>
-        wasKicked && Kicked is { } kicked
-            ? kicked with { AdditionalCosts = AdditionalCosts, ProgramOrigin = ProgramOrigin,
-                XInManaCost = XInManaCost, OptionalPrice = OptionalPrice }
-            : this;
 
     /// <summary>One mode of a modal spell as a spell of its own (CR 700.2, 700.2c): its effect, and only its targets with
     /// their printed counts. For a judge of what choosing it would do; the cast itself never reads it.</summary>

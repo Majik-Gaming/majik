@@ -338,6 +338,7 @@ Devoted Duelist	2	each opponent	OrdinalCastThreeSeatTests.TheControllersSecondSp
 Dictate of Erebos	2	each opponent	ThreeSeatSacrificeTests.EveryPlayerNamed_SacrificesOfTheirChoice	Whenever a creature you control dies, each opponent sacrifices a creature of their choice.
 Dictate of Kruphix	2	each player	StepPlayerDrawThreeSeatTests.TheThirdSeatsDrawStepDrawsForThatSeat	At the beginning of each player's draw step, that player draws an additional card.
 Diffusion Sliver	1	an opponent	BecomesTheTargetThreeSeatTests.EitherOpponentsSpellSetsItOffAndYourOwnDoesNot	Whenever a Sliver creature you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {2}.
+Diminisher Witch	2	an opponent	ThreeSeatKickedEntryTests.TheBargainedEntryCanTargetTheThirdSeatsPermanent	When this creature enters, if it was bargained, create a Cursed Role token attached to target creature an opponent controls.
 Dina, Soul Steeper	1	each opponent	ObjectAmountThreeSeatTests.DinasLifeGainReachesBothOpponents	Whenever you gain life, each opponent loses 1 life.
 Diregraf Captain	3	target opponent	ThreeSeatEachOpponentTests.LosingAnotherZombieDrainsTheChosenOpponent	Whenever another Zombie you control dies, target opponent loses 1 life.
 Dirtcowl Wurm	1	an opponent	SleepingEnchantmentThreeSeatTests.EitherOpponentsLandGrowsTheWurm	Whenever an opponent plays a land, put a +1/+1 counter on this creature.
@@ -536,6 +537,7 @@ Glory to the Empire!	1	an opponent	ThreeSeatAnOpponentTests.GloryToTheEmpire_Cou
 Glorybringer	2	an opponent	ThreeSeatAnOpponentControlsTests.Glorybringer_Exerted_HitsACreatureOfEitherOpponent	You may exert this creature as it attacks. When you do, it deals 4 damage to target non-Dragon creature an opponent controls.
 Go Ninja Go	1	an opponent	ThreeSeatCountedDamageTests.TheDamageModeCanTargetTheThirdSeatsCreature	Choose one or both — • Exile target creature you control, then return it to the battlefield under its owner's control. • Go Ninja Go deals damage equal to the greatest power among creatures you control to target creature an opponent controls.
 Goblin Cadets	1	target opponent	GiveControlThreeSeatTests.TheCadetsCanGoToAnOpponentOutsideTheirCombat	Whenever this creature blocks or becomes blocked, target opponent gains control of it.
+Go Nuts!	2	an opponent	GoNutsThreeSeatTests.ATeammateCanFightEitherOpponentsCreature	Choose one. If this spell was cast using teamwork, choose both instead. • Put a +1/+1 counter on target creature. • Target creature you control fights target creature an opponent controls.
 Goblin Chainwhirler	2	each opponent	GroupDamageSentencesThreeSeatTests.TheSweepReachesTheSeatsItsWordsName	When this creature enters, it deals 1 damage to each opponent and each creature and planeswalker they control.
 Goblin Fireleaper	2	an opponent	ObjectAmountThreeSeatTests.TheTriggerCanChooseAThirdSeatsCreature	When this creature dies, it deals damage equal to its power to target creature an opponent controls.
 Goblin Goon	1	defending player	ConditionalDeclarationAtThreeSeatsTests.TheConditionIsAboutThePlayerInTheProposedDeclaration	This creature can't attack unless you control more creatures than defending player.
@@ -618,6 +620,7 @@ Hidden Spider	1	an opponent	SleepingEnchantmentThreeSeatTests.EitherOpponentsSpe
 Hidden Stag	1	an opponent	SleepingEnchantmentThreeSeatTests.EitherOpponentsLandWakesIt	Whenever an opponent plays a land, if this permanent is an enchantment, it becomes a 3/2 Elk Beast creature.
 Hieromancer's Cage	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Hierophant's Chalice	1	target opponent	ThreeSeatJoinedInstructionGames.EntryChangesOnlyTheChosenOpponent	When this artifact enters, target opponent loses 1 life and you gain 1 life.
+High Fae Negotiator	3	each opponent	ThreeSeatKickedEntryTests.TheBargainedEntryDrainsEachOpponentAndGainsLifeOnce	When this creature enters, if it was bargained, each opponent loses 3 life and you gain 3 life.
 High Perfect Morcant	1	each opponent	CounterActionThreeSeatTests.TheOpponentsOfTheElfTriggerBlightTheirOwnCreatures	Whenever High Perfect Morcant or another Elf you control enters, each opponent blights 1.
 Highway Robber	1	target opponent	PrintedOpponentLinesInAGameTests.ADrainReachesTheOpponentsThatItsWordsName, ThreeSeatJoinedInstructionGames.EntryChangesOnlyTheChosenOpponent	When this creature enters, target opponent loses 2 life and you gain 2 life.
 Hinata, Dawn-Crowned	3	an opponent	TargetPriceThreeSeatTests.EachOpponentPaysForTheTargetItChooses	Spells your opponents cast cost {1} more to cast for each target.
@@ -1384,6 +1387,7 @@ Trial of Ambition	1	target opponent	ThreeSeatSacrificeTests.EveryPlayerNamed_Sac
 Triangle of War	1	an opponent	TargetedFightThreeSeatTests.TheSacrificedArtifactStillMakesTheChosenCreaturesFight	{2}, Sacrifice this artifact: Target creature you control fights target creature an opponent controls.
 Tribute to Hunger	1	target opponent	ThreeSeatTargetOpponentTests.TributeToHunger_TheTargetedOpponentSacrifices_AndYouGainItsToughness	Target opponent sacrifices a creature of their choice. You gain life equal to that creature's toughness.
 Tribute to the Wild	1	each opponent	ThreeSeatEachOpponentTests.ASacrificeSpell_EachOpponentSacrifices	Each opponent sacrifices an artifact or enchantment of their choice.
+Troublemaker Ouphe	2	an opponent	ThreeSeatKickedEntryTests.TheBargainedEntryCanTargetTheThirdSeatsPermanent	When this creature enters, if it was bargained, exile target artifact or enchantment an opponent controls.
 Tunneling Geopede	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Landfall — Whenever a land you control enters, this creature deals 1 damage to each opponent.
 Turbulent Crater	1	an opponent	ThreeSeatEntryConditionTests.BothOpponentsLandsAreAddedUp	This land enters tapped unless your opponents control eight or more lands.
 Turbulent Fen	1	an opponent	ThreeSeatEntryConditionTests.BothOpponentsLandsAreAddedUp	This land enters tapped unless your opponents control eight or more lands.

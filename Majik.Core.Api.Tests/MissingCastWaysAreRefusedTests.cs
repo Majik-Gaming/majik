@@ -56,7 +56,6 @@ public class MissingCastWaysAreRefusedTests
     [InlineData("Mind Rake", "Overload", 4859, true)]
     [InlineData("Combat Thresher", "Prototype", 4859)]
     [InlineData("Spider-UK", "Web-slinging", 4859)]
-    [InlineData("Hamlet Glutton", "Bargain", 4859)]
     [InlineData("A Little Chat", "Casualty", 4859)]
     // #4868 — splice, refused until it is built (#4860).
     [InlineData("Goryo's Vengeance", "Splice", 4868)]

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MoonBlessedCleric", "name": "Moon-Blessed Cleric",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Elf", "Cleric"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardType", "type": "Enchantment"},
+        "to": "TopAfterShuffle"
+      },
+      "optional": true, "word": "Divine Intervention"
+    }]
+  }]}
+}

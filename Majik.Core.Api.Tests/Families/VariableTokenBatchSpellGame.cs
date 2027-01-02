@@ -61,7 +61,7 @@ internal sealed class VariableTokenBatchSpellGame : BoardSpellGame
         {
             var caster = casters[i];
             // Converge counts only the colors actually spent. Copies never pay (CR 601.2h, 707.10).
-            var amount = counted?.Count(game, caster) ?? X;
+            var amount = counted is { ReadsPaidCreature: false } ? counted.Count(game, caster) : X;
             // CR 608.2n, 707.10: the instant that makes the copy is in the copier's graveyard before the copy resolves.
             if (counted?.CountsAnyCardInAGraveyard == true && caster != casters[0]) amount++;
             var count = batch.ColorsPaid ? (i == 0 ? colors : 0) : amount * batch.Each;
@@ -70,9 +70,11 @@ internal sealed class VariableTokenBatchSpellGame : BoardSpellGame
                 count += expected.Sum(earlier => earlier.Count) * batch.Each;
             expected.Add((caster, count));
         }
+        int BatchSize(Player caster, int count) => counted is { ReadsPaidCreature: true } ? counted.Count(game, caster) * batch.Each : count;
         var seen = 0;
         return new(() => seen.ToString(CultureInfo.InvariantCulture), expected.Sum(batch => batch.Count).ToString(CultureInfo.InvariantCulture))
         {
+            ExpectedAfterPayment = () => expected.Sum(batch => BatchSize(batch.Caster, batch.Count)).ToString(CultureInfo.InvariantCulture),
             Then = async () =>
             {
                 var tokens = Tokens(game).Where(card => !before.Contains(card)).ToArray();
@@ -80,7 +82,7 @@ internal sealed class VariableTokenBatchSpellGame : BoardSpellGame
                 foreach (var group in expected.GroupBy(batch => batch.Caster))
                 {
                     var owned = tokens.Where(card => ReferenceEquals(card.Owner, group.Key)).ToArray();
-                    var count = group.Sum(batch => batch.Count);
+                    var count = group.Sum(batch => BatchSize(batch.Caster, batch.Count));
                     if (quoted is not null) quoted.Check(group.Key, owned, count);
                     else if (printed is not null) printed.Compare(group.Key, owned, count);
                     else

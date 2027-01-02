@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DiabolicRevelation", "name": "Diabolic Revelation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{3}{B}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands", "finds": "AnyObject", "to": "IntoYourHand", "amount": "X",
+      "reveal": false, "saysCard": true, "upTo": true
+    }}
+  }]}
+}

@@ -33,7 +33,7 @@ public static partial class LifeLossRule
             case PriorityAction.CastSpell cast when cast.MdfcBackFace != true:
                 if (BotLifePolicy.LifePaidBy(cast) is var paid && paid == 0) return false;
                 return RefusesCast(ctx, self, cast.Card,
-                    ctx.SpellDefinitions?.Invoke(cast.Card, self)?.AsAnnounced(cast.AdditionalCosts),
+                    ctx.SpellDefinitions?.Invoke(cast.Card, self)?.AsAnnounced(cast.AdditionalCosts, cast.AlternativeCost),
                     free: cast.AlternativeCost is not null, chooseX: chooseX,
                     paid: paid + BotLifePolicy.PhyrexianLifeNeeded(cast, self, ctx.AllPlayers, ctx.ActivePlayer),
                     alternative: cast.AlternativeCost, additional: cast.AdditionalCosts);

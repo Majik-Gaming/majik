@@ -1,4 +1,5 @@
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 
 namespace Majik.Core.Cards;
 
@@ -16,13 +17,9 @@ internal readonly record struct KickerChoices(int First, int Second = 0)
         var second = 0;
         foreach (var cost in costs)
         {
-            switch (cost)
-            {
-                case KickerAdditionalCost: first = 1; break;
-                case MultikickerAdditionalCost multi: first = multi.Times; break;
-                case KickerPayment { Index: 0 } kicker: first = kicker.Times; break;
-                case KickerPayment { Index: 1 } kicker: second = kicker.Times; break;
-            }
+            if (LinkedCastChoice.Of(cost) is not { Kind: OptionalPriceKind.Kicker } kicker) continue;
+            if (kicker.Index == 0) first = kicker.Times;
+            else if (kicker.Index == 1) second = kicker.Times;
         }
         return new(first, second);
     }

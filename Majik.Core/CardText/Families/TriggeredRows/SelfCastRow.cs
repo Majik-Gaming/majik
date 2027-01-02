@@ -9,10 +9,11 @@ internal sealed class SelfCastRow : WatchedTriggerEventRow<TriggerDef.SelfCast>
 {
     internal override string Id => "self-cast";
     internal override ZoneType FunctionsIn => ZoneType.Stack;
-    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.NewToken;
+    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.NewToken | TriggerOffer.CastManaSpent;
     internal override bool AcceptsInstruction(EffectDef effect) =>
         effect is EffectDef.CopySpell { Subject: SpellCopySubject.TriggeringCast, Policy: SpellCopyTargetPolicy.Keep }
             or EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] }
+            or EffectDef.CreateCreatureTokens { Count: QuantityDef.TriggeringCastManaSpent { SaysCastIt: true } }
             or EffectDef.ReturnFromGraveyard { Who: Affected.YourGraveyardCards { Filter: Targeting.ObjectFilter.HasName } }
             or EffectDef.MayPay { Price: CostDef.Mana, Then: EffectDef.Instructions { Steps: [EffectDef.GainControl, ..] } };
 

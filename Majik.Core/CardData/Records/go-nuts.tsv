@@ -1,0 +1,5 @@
+card	line	proved by	text
+Go Nuts!	hash	0232c780315924d1	
+Go Nuts!	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Go Nuts!	1	TeamworkInAGameTests.TeamworkChangesTheAnnouncedSpell, family:optional-cast-price(Teamwork 3)	Teamwork 3
+Go Nuts!	2	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, TeamworkInAGameTests.TeamworkChangesTheAnnouncedSpell, family:modal-spell(one-teamwork-both;put-counters-spell~Put a +1/+1 counter on target creature|fight~Target creature you control fights target creature an opponent controls)	Choose one. If this spell was cast using teamwork, choose both instead. • Put a +1/+1 counter on target creature. • Target creature you control fights target creature an opponent controls.

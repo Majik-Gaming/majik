@@ -1,0 +1,4 @@
+card	line	proved by	text
+Worf, Still Not Merry	hash	f402a80fd8fbfa4d	
+Worf, Still Not Merry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Legendary Creature — Klingon Warrior Officer 5/5
+Worf, Still Not Merry	1	family:triggered(watched-event;Whenever ~ attacks^ for each attacking non-Faerie creature^ create a tapped and attacking 1/1 blue Faerie creature token with flying.)	Whenever Worf attacks, for each attacking non-Faerie creature, create a tapped and attacking 1/1 blue Faerie creature token with flying.

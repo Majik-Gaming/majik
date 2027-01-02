@@ -15,12 +15,13 @@ internal static partial class CountedSentence
         amount.AsCounted is { } counted && !LiveDefinition.NeedsNoSource(counted.Expression);
 
     internal static (string Head, QuantityDef Amount)? ReadWhereX(Phrase phrase, IGrammar grammar,
-        bool readsObjectAmount = false)
+        bool readsObjectAmount = false, bool bindsObjectAmount = false)
     {
         var at = IndexOutsideQuotes(phrase.Text, WhereX);
         if (at < 0) return null;
         var noun = phrase.Text[(at + WhereX.Length)..];
-        var objectAmount = readsObjectAmount ? ObjectAmountWords.Read(noun, phrase.Card) : null;
+        var objectAmount = bindsObjectAmount ? ObjectAmountWords.ReadBound(phrase with { Text = noun })
+            : readsObjectAmount ? ObjectAmountWords.Read(noun, phrase.Card) : null;
         return (objectAmount ?? Amount(phrase, grammar, noun)) is { } amount
             ? (phrase.Text[..at], amount) : null;
     }
@@ -43,7 +44,7 @@ internal static partial class CountedSentence
 
     // When the amount follows the unit itself, the recipient follows the count. The noun cannot also say " to ".
     internal static (string Body, QuantityDef Amount, Placement Position)? ReadEqualTo(Phrase phrase, IGrammar grammar,
-        string? unit, bool readsObjectAmount = false)
+        string? unit, bool readsObjectAmount = false, bool bindsObjectAmount = false)
     {
         var text = phrase.Text;
         var at = IndexOutsideQuotes(text, EqualTo);
@@ -53,10 +54,11 @@ internal static partial class CountedSentence
         var end = beforeRecipient ? text.IndexOf(Recipient, start, StringComparison.Ordinal) : text.Length;
         if (end <= start) return null;
         var noun = text[start..end];
-        var value = readsObjectAmount ? ObjectAmountWords.Read(noun, phrase.Card) : null;
-        // "Your devotion to green" says " to " itself, so it is read only where nothing follows it.
+        var value = bindsObjectAmount ? ObjectAmountWords.ReadBound(phrase with { Text = noun })
+            : readsObjectAmount ? ObjectAmountWords.Read(noun, phrase.Card) : null;
+        // An object amount binds its whole wording. Of the other amounts, only devotion includes " to ".
         return (value ?? Amount(phrase, grammar, noun)) is not { } amount
-            || noun.Contains(Recipient, StringComparison.Ordinal) && amount is not QuantityDef.DevotionCount ? null
+            || value is null && noun.Contains(Recipient, StringComparison.Ordinal) && amount is not QuantityDef.DevotionCount ? null
             : (text.Remove(at, end - at), amount, beforeRecipient ? Placement.EqualToBeforeRecipient : Placement.EqualToAfterInstruction);
     }
 

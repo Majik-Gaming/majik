@@ -1,0 +1,5 @@
+card	line	proved by	text
+Candy Grapple	hash	4fb32a9c18961893	
+Candy Grapple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Candy Grapple	1	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:optional-cast-price(Bargain)	Bargain
+Candy Grapple	2	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:spell-instruction(kicked;target creature gets -3/-3 until end of turn. If this spell was bargained%2C that creature gets -5/-5 until end of turn instead)	Target creature gets -3/-3 until end of turn. If this spell was bargained, that creature gets -5/-5 until end of turn instead.

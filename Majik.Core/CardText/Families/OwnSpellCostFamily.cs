@@ -98,8 +98,10 @@ public sealed partial class OwnSpellCostFamily : WholeLineFamily, IAbilitySource
         }
         else if (match.Groups["label"].Value == "Strive — ") return null;
 
+        var bargain = conditionWords == "it's bargained";
+        if (bargain && card is not null && !OptionalCastPriceFamily.PrintsBargain(card)) return null;
         ConditionDef? condition = before == OwnTurn ? new ConditionDef.YourTurn() : null;
-        if (conditionWords is not null)
+        if (conditionWords is not null && !bargain)
         {
             condition = ConditionPhrases.Condition(conditionWords, card);
             if (condition is not { AsksOnlyPlayers: true }) return null;
@@ -132,6 +134,7 @@ public sealed partial class OwnSpellCostFamily : WholeLineFamily, IAbilitySource
             Pips = new(symbols.White, symbols.Blue, symbols.Black, symbols.Red, symbols.Green),
             Quantity = quantity,
             Requirement = condition,
+            LinkedAdditionalPrice = bargain ? OptionalPriceKind.Bargain : null,
         };
     }
 
@@ -168,6 +171,7 @@ public sealed partial class OwnSpellCostFamily : WholeLineFamily, IAbilitySource
             var condition = Grammar.Engine.Start().Render(NodeKind.Condition, need);
             line += $" if {char.ToLowerInvariant(condition[0])}{condition[1..]}";
         }
+        if (cost.LinkedAdditionalPrice == OptionalPriceKind.Bargain) line += " if it's bargained";
         if (cost.Targets is { } targets)
         {
             if (targets.Beyond is 1)
@@ -202,6 +206,7 @@ public sealed partial class OwnSpellCostFamily : WholeLineFamily, IAbilitySource
             members.Add(FormattableString.Invariant($"Pips = new CostPips({pips.White}, {pips.Blue}, {pips.Black}, {pips.Red}, {pips.Green})"));
         if (quantity is not null) members.Add($"Quantity = {quantity}");
         if (condition is not null) members.Add($"Requirement = {condition}");
+        if (cost.LinkedAdditionalPrice is { } kind) members.Add($"LinkedAdditionalPrice = OptionalPriceKind.{kind}");
         var values = members.Count == 0 ? "" : $" {{ {string.Join(", ", members)} }}";
         return AbilitySourceCall.Needing(
             $"WithAbility(new CostModifierDef(ModifierLifetime.ThisSpell, AffectedCaster.Controller, CostCondition.Always,\n"

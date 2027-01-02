@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "InameDeathAspect", "name": "Iname, Death Aspect",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "supertypes": ["Legendary"],
+      "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "Iname"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardSubtype", "subtype": "Spirit"},
+        "to": "IntoYourGraveyard", "count": 2147483647, "upTo": true
+      },
+      "optional": true
+    }]
+  }]}
+}

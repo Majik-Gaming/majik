@@ -74,7 +74,7 @@ internal struct CastHoldQuestion(GameContext game, Player self, ICard card, IAlt
             if (!_readDefinition)
             {
                 _definition = game.SpellDefinitions?.Invoke(card, self);
-                if (_definition is { Kicked: not null }) _definition = _definition.AsAnnounced(additional);
+                if (_definition is { Kicked: not null }) _definition = _definition.AsAnnounced(additional, alternative);
                 _readDefinition = true;
             }
             return _definition;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Micromancer	hash	f6e28a2e176b4a47	
+Micromancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Wizard 3/3
+Micromancer	1	family:triggered(watched-event;When ~ enters^ you may search your library for an instant or sorcery card with mana value 1^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for an instant or sorcery card with mana value 1, reveal it, put it into your hand, then shuffle.

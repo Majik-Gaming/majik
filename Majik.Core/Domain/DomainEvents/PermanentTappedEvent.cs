@@ -1,11 +1,12 @@
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
 
 namespace Majik.Core.Domain.DomainEvents;
 
 /// <summary>
-/// CR 701.21 — fires the moment a permanent becomes tapped, at <em>every</em>
+/// CR 701.26a — fires the moment a permanent becomes tapped, at <em>every</em>
 /// tap site (a tap cost, a "tap target …" effect, the attack tap CR 508.1f,
 /// or a manual <see cref="Permanent.Tap()"/>). The permanent announces each
 /// committed tap once via the ambient <see cref="EventBusRegistry"/>.
@@ -36,6 +37,9 @@ public class PermanentTappedEvent : GameEvent
     /// or <see langword="null"/> when the tap site did not attribute an actor.
     /// </summary>
     public Player? CausedBy { get; }
+
+    /// <summary>The announced spell price this tap helps pay, if any (CR 601.2h, 702.194c).</summary>
+    internal OptionalPriceKind? PaidPrice { get; init; }
 
     public PermanentTappedEvent(Permanent permanent, Player? causedBy = null)
         : base()

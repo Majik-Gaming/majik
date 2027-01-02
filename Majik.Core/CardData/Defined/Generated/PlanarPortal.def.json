@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "PlanarPortal", "name": "Planar Portal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{6}"}, "TapSelf"],
+      "effect": {"$type": "SearchForLands", "finds": "AnyObject", "to": "IntoYourHand", "reveal": false,
+        "saysCard": true
+      }
+    }]
+  }]}
+}

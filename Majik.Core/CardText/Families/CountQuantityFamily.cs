@@ -75,6 +75,8 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
         if (text == GreatestControlledCommanderWords) return ControlledCommanderMaximum;
         if (QuantityDef.CreaturesBlockingIt.Read(text, phrase.Referent) is { } blocking) return blocking;
         if (phrase.ReadsTokenBatchAmount && text == CountNoun.LifeTotalWords) return new QuantityDef.InView(Quantity.YourLife);
+        if (phrase.ReadsTokenBatchAmount && text == QuantityDef.LifeGainedThisTurn.Words)
+            return new QuantityDef.LifeGainedThisTurn();
         if (SharedQuantityWords.Read(text) is { } shared) return shared;
         if (text.StartsWith(Number, StringComparison.Ordinal))
         {
@@ -102,6 +104,10 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
     private static QuantityDef? CountedEach(string noun, Phrase phrase) =>
         phrase.ReadsTokenSpellPayment && noun == CastColors.CountedNoun(plural: false)
             ? CastColors
+            : phrase.ReadsTokenBatchAmount && noun == QuantityDef.CommanderCastCount.Words
+                ? new QuantityDef.CommanderCastCount()
+            : phrase is { ReadsTokenBatchAmount: true, HasNamedPlayer: true } && noun == NamedPlayerCountWords.ArtifactTheyControl
+                ? NamedPlayerCountWords.ReadArtifactTheyControl()
             : phrase.ReadsTokenBatchAmount && (QuantityDef.DevotionCount.ReadSymbols(noun) ?? TokenCount(noun, plural: false)) is { } tokenCount
                 ? tokenCount
             : Counted(noun, plural: false, card: phrase.Card);

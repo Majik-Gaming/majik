@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cruel Alliance	hash	9652fd10b831f54a	
+Cruel Alliance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Cruel Alliance	1	TeamworkInAGameTests.TeamworkChangesTheAnnouncedSpell, family:optional-cast-price(Teamwork 2)	Teamwork 2
+Cruel Alliance	2	TeamworkInAGameTests.TeamworkChangesTheAnnouncedSpell, family:spell-instruction(kicked;exile target creature with mana value 3 or less. If this spell was cast using teamwork%2C instead exile target creature and you gain 3 life)	Exile target creature with mana value 3 or less. If this spell was cast using teamwork, instead exile target creature and you gain 3 life.

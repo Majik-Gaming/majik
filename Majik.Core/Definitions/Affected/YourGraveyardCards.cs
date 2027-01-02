@@ -11,6 +11,8 @@ public abstract partial record Affected
     /// resulting object of its sacrifice payment (CR 109.5, 111.6, 400.7j, 118.12).</summary>
     public sealed record YourGraveyardCards(ObjectFilter Filter, bool ExceptSacrificed = false) : Affected
     {
+        internal override ObjectFilter GraveyardGroupFilter => Filter;
+
         /// <summary>Whether the wording places "your graveyard" in the arrival clause.</summary>
         public bool NamesDestinationInArrival { get; init; }
 
@@ -35,6 +37,8 @@ public abstract partial record Affected
     /// <summary>Matching cards in each remaining player's graveyard (CR 404.1, 800.4a).</summary>
     public sealed record AllGraveyardCards(ObjectFilter Filter) : Affected
     {
+        internal override ObjectFilter GraveyardGroupFilter => Filter;
+
         internal override IReadOnlyList<object> Resolve(EffectContext context)
         {
             List<object>? cards = null;

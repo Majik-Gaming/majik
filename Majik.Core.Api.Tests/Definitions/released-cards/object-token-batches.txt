@@ -1,0 +1,26 @@
+# Token batches sized by the characteristics of an object.
+Access Denied
+Aether Mutation
+Artifact Mutation
+Aura Mutation
+Carrion
+Death Mutation
+Deliver from Chaos
+Elemental Mastery
+Germinate Recruits
+Ghoulcaller Gisa
+Grandmother Goby
+Homarid Spawning Bed
+Kessig Cagebreakers
+Krenko, Tin Street Kingpin
+Monkey Cage
+Nadier, Agent of the Duskenel
+Prossh, Skyraider of Kher
+RMS Titanic
+Smaug the Impenetrable
+Spell Swindle
+Falcon and Redwing
+Goblin Traprunner
+Hoard Hauler
+Jirina Kudro
+Worf, Still Not Merry

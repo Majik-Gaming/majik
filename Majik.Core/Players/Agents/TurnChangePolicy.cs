@@ -507,7 +507,7 @@ public static class TurnChangePolicy
     private static EffectDef? AimedEffect(TargetRequest request, GameContext game, CastInProgress? cast)
     {
         if (request.Effect is { } effect) return effect;
-        if (cast is null || game.SpellDefinitions?.Invoke(cast.Card, game.Self)?.AsAnnounced(cast.Additional) is not { } spell)
+        if (cast is null || game.SpellDefinitions?.Invoke(cast.Card, game.Self)?.AsAnnounced(cast.Additional, cast.Alternative) is not { } spell)
             return null;
         return spell.Effect is EffectDef.Modal modal
             ? request.ModeIndex is { } mode && (uint)mode < (uint)modal.Modes.Count ? modal.Modes[mode].Effect : null

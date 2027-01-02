@@ -1,0 +1,45 @@
+# Cards that search their own library and put the cards where the instruction says.
+Behold the Beyond
+Campus Guide
+Circuitous Route
+Citanul Flute
+Compass Gnome
+Congregation at Dawn
+Deadeye Quartermaster
+Demonic Tutor
+Diabolic Intent
+Diabolic Revelation
+Diabolic Tutor
+Disciples of Gix
+Dwarven Recruiter
+Elvish Harbinger
+Faerie Harbinger
+Flamekin Harbinger
+Fountainport Bell
+Giant Harbinger
+Giant Ladybug
+Iname, Death Aspect
+Kithkin Harbinger
+Loam Larva
+Mana Severance
+Manipulate Fate
+Map the Frontier
+Merrow Harbinger
+Micromancer
+Moon-Blessed Cleric
+Navigation Orb
+Planar Portal
+Razaketh's Rite
+Reshape the Earth
+Scouting Trek
+Selective Memory
+Shrine Steward
+Spider-Bot
+Sun-Spider, Nimble Webber
+Tamiyo's Journal
+Transit Mage
+Treasure Mage
+Treefolk Harbinger
+Trophy Mage
+Unmarked Grave
+Woodland Bellower

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "VirtualAssistant", "name": "Virtual Assistant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Illusion", "Advisor"],
+      "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None",
+          "paidPrice": "Teamwork"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Robot", "Hero"], "keywords": ["Flying"], "extraTypes": ["Artifact"]
+        }
+      }
+    ]
+  }]}
+}

@@ -139,7 +139,6 @@ internal static class TemplateTargetFilterAllowList
         "Flying|Tears of Valakut|spell|target creature|target creature",
         "Flying|Thunderbolt|mode 1|target creature|target creature",
         "Flying|Wing Puncture|spell|target creature|target creature",
-        "ManaValue|Cruel Alliance|spell|target creature|target creature",
         "ManaValue|Death in the Family|spell|target creature|target creature",
         "ManaValue|Despark|spell|target permanent|target permanent",
         "ManaValue|Epic Downfall|spell|target creature|target creature",

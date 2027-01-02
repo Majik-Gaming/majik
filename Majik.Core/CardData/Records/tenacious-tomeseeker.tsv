@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tenacious Tomeseeker	hash	fba6c13cb4f9edaf	
+Tenacious Tomeseeker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Knight 3/2
+Tenacious Tomeseeker	1	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:optional-cast-price(Bargain)	Bargain
+Tenacious Tomeseeker	2	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:triggered(watched-event;When ~ enters^ if it was bargained^ return target instant or sorcery card from your graveyard to your hand.)	When this creature enters, if it was bargained, return target instant or sorcery card from your graveyard to your hand.

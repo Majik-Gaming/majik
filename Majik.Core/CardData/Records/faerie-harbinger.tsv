@@ -1,0 +1,6 @@
+card	line	proved by	text
+Faerie Harbinger	hash	01f1902fa2d0510b	
+Faerie Harbinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Faerie Wizard 2/2
+Faerie Harbinger	1	family:flash(this)	Flash
+Faerie Harbinger	2	family:combat-keyword(flying)	Flying
+Faerie Harbinger	3	family:triggered(watched-event;When ~ enters^ you may search your library for a Faerie card^ reveal it^ then shuffle and put that card on top.)	When this creature enters, you may search your library for a Faerie card, reveal it, then shuffle and put that card on top.

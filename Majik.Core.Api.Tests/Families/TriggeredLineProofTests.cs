@@ -32,8 +32,10 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     private const string LandAndTurnFacts = "land-and-turn-facts";
     private const string DepartureCondition = "departure-condition";
     private const string KickedEntryReward = "kicked-entry-reward";
+    private const string BoundTokenCount = "bound-token-count";
     private const string KickedSweep = "kicked-sweep";
     private const string KickedCastReward = "kicked-cast-reward";
+    private const string TeamworkWatcher = "teamwork-watcher";
     private const string Incubator = "incubator";
 
     /// <summary>The line of a reading with the source as "~", which is how the games read it.</summary>
@@ -63,11 +65,13 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return new CardEntity { Name = "Source", TypeLine = "Enchantment", OracleText = Family.TryRender(node) };
         if (node.Rest is { } linked && EmbeddedCardRepository.Shared.GetByName(linked) is { } source)
         {
-            var kicker = PrintedLines.Of(source).Single(line => line.RecordText.StartsWith("Kicker ", StringComparison.Ordinal));
+            var bargain = LinkedCastInAGameTests.ReadsBargainEntry(TriggeredLineFamily.Frame(node));
+            var price = PrintedLines.Of(source).Single(line => bargain ? LineText.Bare(line.RecordText) == "Bargain"
+                : line.RecordText.StartsWith("Kicker ", StringComparison.Ordinal));
             return new CardEntity
             {
                 Name = source.Name, TypeLine = source.TypeLine,
-                OracleText = kicker.RecordText + "\n" + Family.TryRender(node),
+                OracleText = price.RecordText + "\n" + Family.TryRender(node),
             };
         }
         var frame = TriggeredLineFamily.Frame(node);
@@ -97,9 +101,19 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
             return;
         }
+        if (TeamworkInAGameTests.RecognizesWatcher(frame))
+        {
+            scene.Facts[TeamworkWatcher] = frame!.When is TriggerDef.BecomesTapped;
+            return;
+        }
         if (KickedCastRewardInAGameTests.Witness(frame) is { } watcher)
         {
             scene.Facts[KickedCastReward] = watcher;
+            return;
+        }
+        if (LinkedCastInAGameTests.ReadsBargainEntry(frame))
+        {
+            scene.Facts["bargain entry"] = node.Rest;
             return;
         }
         if (KickedEntryRewardInAGameTests.Reads(frame))
@@ -120,6 +134,11 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         if (frame is not null && LandAndTurnFactTriggerCardGame.PlanFixture(scene.Game, frame, frame) is not null)
         {
             scene.Facts[LandAndTurnFacts] = frame;
+            return;
+        }
+        if (frame is not null && BoundTokenTriggerCardGame.PlanFixture(scene.Game, frame, frame) is not null)
+        {
+            scene.Facts[BoundTokenCount] = frame;
             return;
         }
         if (PermanentBanGame.IsDetain(Line(node)))
@@ -172,8 +191,12 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return PermanentBanGame.PlayTriggerFixture(scene.Game, Line(node), omitLine ? null : frame);
         // What the generator writes for the line is that ability and nothing beside it.
         if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
+        if (scene.Facts.GetValueOrDefault(TeamworkWatcher) is bool watchesTap)
+            return TeamworkInAGameTests.PlayWatcherReading(scene.Game, watchesTap, omitLine ? null : frame);
         if (scene.Facts.GetValueOrDefault(KickedCastReward) is string watcher)
             return KickedCastRewardInAGameTests.PlayReading(scene.Game, watcher, omitLine ? null : frame);
+        if (scene.Facts.GetValueOrDefault("bargain entry") is string bargainer)
+            return LinkedCastInAGameTests.PlayEntryReading(scene.Game, bargainer, omitLine ? null : frame);
         if (scene.Facts.GetValueOrDefault(KickedEntryReward) is string entrant)
             return KickedEntryRewardInAGameTests.PlayReading(scene.Game, entrant, omitLine ? null : frame);
         if (scene.Facts.TryGetValue(KickedSweep, out var sweep) && sweep is bool sweepsLand)
@@ -182,6 +205,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return DepartureConditionCardGame.PlayFixture(scene.Game, departure, omitLine ? null : frame);
         if (scene.Facts.TryGetValue(LandAndTurnFacts, out var wording) && wording is TriggeredAbilityDef expected)
             return LandAndTurnFactTriggerCardGame.PlanFixture(scene.Game, expected, omitLine ? null : frame)!();
+        if (scene.Facts.GetValueOrDefault(BoundTokenCount) is TriggeredAbilityDef bound)
+            return BoundTokenTriggerCardGame.PlanFixture(scene.Game, bound, omitLine ? null : frame)!();
         if (scene.Facts.TryGetValue(DiscoveredReading, out var original) && original is LineReading printed)
         {
             if (WatchedDeathInAGameTests.IsCountedSelfDeath(printed))
@@ -845,6 +870,14 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
                 await KickedEntryReplacementInAGameTests.Play(name, Table.MinimumSeats, variant);
                 continue;
             }
+            if (TeamworkInAGameTests.RecognizesWatcher(triggered))
+            {
+                using var teamworkGame = Table.New(variant);
+                var teamworkTable = Table.Of(teamworkGame);
+                await TeamworkInAGameTests.PlayWatcher(teamworkGame, teamworkTable.You, teamworkTable.Put(name),
+                    triggered!.When is TriggerDef.BecomesTapped);
+                continue;
+            }
             if (KickedCastRewardInAGameTests.Reads(triggered))
             {
                 using var kickedGame = Table.New(variant, ScenarioKit.Library);
@@ -853,6 +886,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
                 if (kickedTable.Owner != kickedTable.You)
                     kickedGame.Services.Effects.Register(ControlEffects.Gain(watcher, kickedTable.You));
                 await KickedCastRewardInAGameTests.Play(kickedGame, watcher, 2, kickedTable.You, accept: true, present: true);
+                continue;
+            }
+            if (LinkedCastInAGameTests.ReadsBargainEntry(triggered))
+            {
+                await LinkedCastInAGameTests.PlayEntry(name, variant, Table.MinimumSeats);
                 continue;
             }
             if (row is not null && KickedEntryRewardInAGameTests.Reads(TriggeredLineFamily.FrameOn(row, line.Reading)))
@@ -880,7 +918,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
                 continue;
             }
             if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is { } frame
-                && LandAndTurnFactTriggerCardGame.Plan(game, table, row, frame) is { } play)
+                && (BoundTokenTriggerCardGame.Plan(game, table, row, frame)
+                    ?? LandAndTurnFactTriggerCardGame.Plan(game, table, row, frame)) is { } play)
             {
                 IsolatePrintedTrigger(game, line, lines);
                 await play();

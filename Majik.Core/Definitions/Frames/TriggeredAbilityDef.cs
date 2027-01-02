@@ -332,8 +332,11 @@ public abstract partial record TriggerDef : IDefinitionData
         public TriggerPlayer To { get; init; } = To != TriggerPlayer.You ? To
             : throw new ArgumentOutOfRangeException(nameof(To), To, "Combat damage to you is not this event.");
 
-        internal override string Words => To == TriggerPlayer.AnOpponent
-            ? "deals combat damage to an opponent" : "deals combat damage to a player";
+        public bool SaysWhen { get; init; }
+        public bool PluralSubject { get; init; }
+
+        internal override string Words => (PluralSubject ? "deal" : "deals") + " combat damage to "
+            + (To == TriggerPlayer.AnOpponent ? "an opponent" : "a player");
 
         internal override Referent Referent => Referent.Source;
 
@@ -570,6 +573,7 @@ public abstract partial record TriggerDef : IDefinitionData
         internal override bool NamesExactCast => true;
 
         internal bool KickedOnly { get; init; }
+        internal OptionalPriceKind? PaidPrice { get; init; }
 
         internal override string Words => CardText.Families.SpellCastTriggerFamily.WordsOf(this);
 
@@ -583,7 +587,7 @@ public abstract partial record TriggerDef : IDefinitionData
                 : caster => caster.Game?.Services.TurnState.SpellsCastByPlayer(caster) == nth;
             return Who switch
             {
-                TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell, atOrdinal, TargetsAtCast, ManaValue, KickedOnly),
+                TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell, atOrdinal, TargetsAtCast, ManaValue, KickedOnly ? OptionalPriceKind.Kicker : PaidPrice),
                 TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor, Spell, atOrdinal, TargetsAtCast, ManaValue),
                 _ => Triggers.OnSpellCast(Spell, atOrdinal, TargetsAtCast, ManaValue),
             };
@@ -705,7 +709,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             if (ReadsTriggeringCastTypes && When is not TriggerDef.SpellCast)
                 throw new ArgumentException("The triggering spell's card types require a cast trigger.", nameof(value));
             if ((needs & TriggerOffer.CastManaSpent) != 0 && When is not
-                (TriggerDef.SpellCast or TriggerDef.SpellCastFromHand or TriggerDef.SpellCastOfChosenCreatureType))
+                (TriggerDef.SelfCast or TriggerDef.SpellCast or TriggerDef.SpellCastFromHand or TriggerDef.SpellCastOfChosenCreatureType))
                 throw new ArgumentException("The mana spent on the triggering spell requires a cast trigger.", nameof(value));
             ReadsTriggeringCastManaSpent = (needs & TriggerOffer.CastManaSpent) != 0
                 || _if is ConditionDef.NoManaSpentOnTriggeringSpell;
@@ -729,7 +733,10 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     /// <summary>The combat preview of this ability: its event's, or what its own instruction adds to an attack.</summary>
     internal Players.Agents.CombatForecastRule? CombatForecast =>
-        When.CombatForecast ?? Players.Agents.DefendingSweepValue.For(this);
+        When.CombatForecast ?? (this is { When: TriggerDef.AttacksSelf { While: null }, Optional: false }
+            && Players.Agents.SelfAttackTokenValue.Matches(Effect)
+                ? Players.Agents.SelfAttackTokenValue.Instance
+                : Players.Agents.DefendingSweepValue.For(this));
 
     internal bool HasLiveAttackReturn => this is
     {
@@ -771,7 +778,7 @@ public sealed record TriggeredAbilityDef : FrameDef
                 && When is not (TriggerDef.SpellCast or TriggerDef.SpellCastFromHand))
                 throw new ArgumentException("The mana spent on the triggering spell requires a cast trigger.", nameof(value));
             if (value is ConditionDef.TriggeringSpellWasKicked && When is not TriggerDef.SpellCast
-                { Who: TriggerPlayer.You, Spell: null, Nth: null, SaysWhen: false, KickedOnly: false, ManaValue: null,
+                { Who: TriggerPlayer.You, Spell: null, Nth: null, SaysWhen: false, KickedOnly: false, PaidPrice: null, ManaValue: null,
                     TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.None })
                 throw new ArgumentException("The intervening kicker condition requires an unqualified cast by you.", nameof(value));
             _if = value;

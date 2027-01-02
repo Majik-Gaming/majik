@@ -26,7 +26,9 @@ internal sealed class JoinedRow : TriggerInstructionRow
     // A fourth step needs a row with games in a longer join (CR 608.2c).
     internal override bool Matches(EffectDef effect) => effect is EffectDef.Instructions joined
         && (joined.HasNamedDiscard || !joined.Steps.Any(NeedsDiscardWitness))
-        && (IsCounterThenTokens(joined) || IsLifeThenOptionalReturn(joined)
+        && (IsCounterThenTokens(joined) || IsCounterThenPowerTokens(joined)
+            || IsCounterCastThenTokens(joined) || IsSacrificeAndEntryTokens(joined) || IsLifeThenOptionalReturn(joined)
+            || IsCombatDamageTokenJoin(joined)
             || OrderedSteps.HasPermanentRider(joined)
                 && joined.Steps.Count is 2 or 3
                 && joined.Steps.All(step => OrderedSteps.ChangedPermanent(step) is Affected.ThisObject or Affected.Target or Affected.Each
@@ -62,6 +64,16 @@ internal sealed class JoinedRow : TriggerInstructionRow
                 Steps: [EffectDef.PutCounters { Who: Affected.ThisObject, Count: 1 } put,
                     EffectDef.DealDamage { Players: DamagedPlayers.Opponents, Amount: QuantityDef.SourceCounters count }],
             } && put.Counter == count.Counter;
+        if (IsCounterThenPowerTokens(effect))
+            return trigger is TriggerDef.AttacksSelf { While: null } && condition is null;
+        if (IsCounterCastThenTokens(effect))
+            return trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, IsNoncreature: true, Nth: null }
+                && condition is null;
+        if (IsSacrificeAndEntryTokens(effect))
+            return trigger is TriggerDef.ObjectEnters { OneOrMore: false, OrSelf: false } entry
+                && WatchedEntryRow.NamesCreature(entry.What) && condition is null;
+        if (IsCombatDamageTokenJoin(effect))
+            return trigger is TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer } && condition is null;
         if (IsLifeThenOptionalReturn(effect))
             return trigger is TriggerDef.AttachedCreatureHitsAPlayer
                 { Attachment: Attachment.Equipped, Damage: DealtDamage.Combat, Damaged: TriggerPlayer.APlayer } && condition is null;
@@ -98,6 +110,44 @@ internal sealed class JoinedRow : TriggerInstructionRow
     } && SourceCountersRow.IsMarkerPlacement(put) && CreatureTokensRow.CountsSourceCounters(tokens)
         && put.Counter == count.Counter;
 
+    // CR 601.2h, 608.2c: the captured cast receipt survives the attempt to counter its spell.
+    internal static bool IsCounterCastThenTokens(EffectDef effect) => effect is EffectDef.Instructions
+    {
+        Joins: [EffectDef.StepJoin.Sentence],
+        Steps: [EffectDef.CounterTriggeringCast
+            { TargetingSpell: false, UnlessControllerDiscards: false, OrAbility: false, UnlessControllerPays: 0 },
+            EffectDef.CreateCreatureTokens
+            { Count: QuantityDef.TriggeringCastManaSpent { SaysCastIt: false }, CountWording: CountedTokenWording.EqualTo } tokens],
+    } && CreatureTokenEffectFamily.CanWrite(tokens);
+
+    // CR 608.2c, 608.2h: read the power after the counter, or from the departing incarnation when it left.
+    internal static bool IsCounterThenPowerTokens(EffectDef effect) => effect is EffectDef.Instructions
+    {
+        Joins: [EffectDef.StepJoin.CommaThen],
+        Steps: [EffectDef.PutCounters { Who: Affected.ThisObject, Count: 1 } put,
+            EffectDef.CreateCreatureTokens { Count: QuantityDef.SourcePower, CountWording: CountedTokenWording.EqualTo } tokens],
+    } && put.Counter == Counters.CounterType.PlusOnePlusOne && CreatureTokenEffectFamily.CanWrite(tokens);
+
+    // CR 608.2c, 608.2h: even an unsuccessful sacrifice leaves the entrant's own mana value available.
+    internal static bool IsSacrificeAndEntryTokens(EffectDef effect) => effect is EffectDef.Instructions
+    {
+        Joins: [EffectDef.StepJoin.And],
+        Steps: [EffectDef.SacrificeSource { AtEndOfCombat: false }, var tokens],
+    } && CreatureTokensRow.CountsEnteringCreature(tokens);
+
+    // CR 120.8, 603.3a, 608.2c: later instructions share the combat hit's receipt even if the source leaves.
+    internal static bool IsCombatDamageTokenJoin(EffectDef effect) => effect is EffectDef.Instructions
+    {
+        Joins: [EffectDef.StepJoin.And],
+        Steps: [EffectDef.SacrificeSource { AtEndOfCombat: false },
+            EffectDef.CreatePredefinedTokens { Count: QuantityDef.TriggeringCombatDamage, Creator: null }],
+    } || effect is EffectDef.Instructions
+    {
+        Joins: [EffectDef.StepJoin.CommaThen],
+        Steps: [EffectDef.CreateCreatureTokens { Count: QuantityDef.TriggeringCombatDamage, Creator: TokenCreator.Implicit },
+            EffectDef.PutCounters { Who: Affected.ThisObject, Count: 1 } put],
+    } && put.Counter == Counters.CounterType.PlusOnePlusOne;
+
     // CR 608.2c, 611.2c: take the group after the draw, even when that draw is replaced or prevented.
     internal static bool IsDrawThenGroupPump(EffectDef effect) => effect is EffectDef.Instructions
     {
@@ -109,7 +159,14 @@ internal sealed class JoinedRow : TriggerInstructionRow
         effect is EffectDef.ModifyPt && TurnChangeRows.Of(effect) is { Who: Affected.Each, Power: >= 0, Toughness: >= 0 };
 
     internal static bool HasLegacySpecialStep(EffectDef step) =>
-        IsGroupPump(step) || CreatureTokensRow.CountsSourceCounters(step);
+        IsGroupPump(step) || CreatureTokensRow.CountsSourceCounters(step) || CreatureTokensRow.CountsEnteringCreature(step)
+        || step is EffectDef.SacrificeSource { AtEndOfCombat: false }
+            or EffectDef.CreatePredefinedTokens { Count: QuantityDef.TriggeringCombatDamage, Creator: null }
+            or EffectDef.CreateCreatureTokens { Count: QuantityDef.TriggeringCombatDamage, Creator: TokenCreator.Implicit }
+        || step is EffectDef.CounterTriggeringCast
+            { TargetingSpell: false, UnlessControllerDiscards: false, OrAbility: false, UnlessControllerPays: 0 }
+        || step is EffectDef.CreateCreatureTokens { CountWording: CountedTokenWording.EqualTo,
+            Count: QuantityDef.SourcePower or QuantityDef.TriggeringCastManaSpent { SaysCastIt: false } };
 
     // A joined effect is no step of another.
     internal static bool MayJoinIndependently(EffectDef step, bool legacyOnly = false) => step is not EffectDef.Instructions
@@ -156,7 +213,12 @@ internal sealed class JoinedRow : TriggerInstructionRow
     internal override TriggerOffer Needs(EffectDef effect)
     {
         var joined = (EffectDef.Instructions)effect;
-        if (IsCounterThenTokens(joined)) return TriggerOffer.SourcePermanent | TriggerOffer.NewToken;
+        if (IsCounterThenTokens(joined) || IsCounterThenPowerTokens(joined))
+            return TriggerOffer.SourcePermanent | TriggerOffer.NewToken;
+        // The source is sacrificed first. Even if it stays, these entrants have mana value zero (CR 202.3a).
+        if (IsSacrificeAndEntryTokens(joined)) return TriggerOffer.SourcePermanent | TriggerOffer.BattlefieldCreature;
+        if (IsCounterCastThenTokens(joined)) return TriggerOffer.ExactCast | TriggerOffer.CastManaSpent | TriggerOffer.NewToken;
+        if (IsCombatDamageTokenJoin(joined)) return TriggerOffer.CombatDamageAmount | TriggerOffer.SourcePermanent | TriggerOffer.NewToken;
         var needs = TriggerOffer.None;
         var it = Referent.None;
         foreach (var step in joined.Steps)

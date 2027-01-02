@@ -81,6 +81,8 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
             || (LeansOnAnother(paragraph) && !ReadsLeaning(paragraph))) return null;
         var words = Words(paragraph, face);
         if (ReadSpell(words, face) is not { } read || IsAnEarlierFamilys(card, printed)) return null;
+        if (read.Spell.PaidKind != OptionalPriceKind.Kicker
+            && !OptionalCastPriceFamily.Prints(face, read.Spell.PaidKind)) return null;
         // CR 107.3c: a value first read at resolution cannot determine what this cast pays.
         if (read.Spell.Effect is EffectDef.WhereX { AmountPlacement: CountedSentence.Placement.DefinedX }
             && face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true) return null;
@@ -272,7 +274,8 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
             var list = kickedTargets.Count == 0 ? "Seq<TargetSpec>.Empty" : $"Seq.Of({string.Join(", ", kickedTargets)})";
             writer.Namespaces.Add("Majik.Core.Targeting");
             kickedSource = $"kicked: new SpellDef({list},\n                {kickedEffect})"
-                + (spell.Wording == KickedWording.Extra ? "" : $",\n            wording: KickedWording.{spell.Wording}");
+                + (spell.Wording == KickedWording.Extra ? "" : $",\n            wording: KickedWording.{spell.Wording}")
+                + (spell.PaidKind == OptionalPriceKind.Kicker ? "" : $",\n            paidKind: OptionalPriceKind.{spell.PaidKind}");
         }
 
         var declare = targets switch

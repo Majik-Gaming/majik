@@ -11,6 +11,7 @@ public abstract partial record EffectDef
     public sealed record ShufflePermanentAndReveal(Affected.Target Who) : EffectDef
     {
         internal override BotIntent Intent => BotIntent.Removal;
+        internal override bool MovesTargetOffBattlefield(int slot) => Who.Slot == slot;
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: false, Temporary: false);
 
         internal override async ValueTask Resolve(EffectContext context)

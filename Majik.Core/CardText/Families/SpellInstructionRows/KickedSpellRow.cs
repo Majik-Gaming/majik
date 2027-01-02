@@ -13,13 +13,25 @@ internal sealed class KickedSpellRow : SpellInstructionRow
     private const string IfKicked = "if this spell was kicked, ";
     private const string Clause = ". If this spell was kicked, ";
     private const string ItClause = ". If it was kicked, ";
+    private const string IfBargained = "if this spell was bargained, ";
+    private const string BargainClause = ". If this spell was bargained, ";
+    private const string TeamworkClause = ". If this spell was cast using teamwork, ";
+    private const string TeamworkReplacement = TeamworkClause + "instead ";
+    private const string UnlessTeamwork = " unless this spell was cast using teamwork";
+    private const string PaidClause = ". If this spell's additional cost was paid, ";
+    private const string Then = ". Then ";
 
     internal override string Id => RowId;
     internal const string RowId = "kicked";
     internal override bool ReadsKicked => true;
     internal override bool Candidate(string paragraph) =>
         paragraph.StartsWith(IfKicked, StringComparison.OrdinalIgnoreCase)
-        || paragraph.Contains(Clause, StringComparison.Ordinal) || paragraph.Contains(ItClause, StringComparison.Ordinal);
+        || paragraph.Contains(Clause, StringComparison.Ordinal) || paragraph.Contains(ItClause, StringComparison.Ordinal)
+        || paragraph.Contains(BargainClause, StringComparison.Ordinal)
+        || paragraph.StartsWith(IfBargained, StringComparison.OrdinalIgnoreCase)
+        || paragraph.Contains(TeamworkReplacement, StringComparison.Ordinal)
+        || paragraph.EndsWith(UnlessTeamwork + ".", StringComparison.Ordinal)
+        || paragraph.Contains(PaidClause, StringComparison.Ordinal);
 
     internal override bool ReadsLeaning(string paragraph) => Candidate(paragraph);
 
@@ -27,15 +39,42 @@ internal sealed class KickedSpellRow : SpellInstructionRow
 
     internal override (SpellDef Spell, string? Self)? ReadSpell(string words, CardEntity face)
     {
-        var clause = words.Contains(Clause, StringComparison.Ordinal) ? Clause : ItClause;
+        if (words.EndsWith(UnlessTeamwork, StringComparison.Ordinal)) return ReadUnlessTeamwork(words, face);
+        var (kind, clause, start) = words.Contains(BargainClause, StringComparison.Ordinal)
+                || words.StartsWith(IfBargained, StringComparison.Ordinal)
+            ? (OptionalPriceKind.Bargain, BargainClause, IfBargained)
+            : words.Contains(TeamworkReplacement, StringComparison.Ordinal)
+                ? (OptionalPriceKind.Teamwork, TeamworkClause, TeamworkClause[2..])
+                : words.Contains(PaidClause, StringComparison.Ordinal)
+                    ? (OptionalPriceKind.Additional, PaidClause, PaidClause[2..])
+                    : (OptionalPriceKind.Kicker, words.Contains(Clause, StringComparison.Ordinal) ? Clause : ItClause, IfKicked);
+        var read = ReadLinked(words, face, clause, start);
+        if (kind == OptionalPriceKind.Kicker || read is not { } result) return read;
+        var spell = result.Spell;
+        return (new SpellDef(spell.Targets, spell.Effect, spell.Kicked, spell.Wording, kind), result.Self);
+    }
+
+    private static (SpellDef Spell, string? Self)? ReadUnlessTeamwork(string words, CardEntity face)
+    {
+        var at = words.LastIndexOf(Then, StringComparison.Ordinal);
+        if (at < 0 || at + Then.Length >= words.Length - UnlessTeamwork.Length
+            || OneLineSpell.Read(words[..at], face) is not { } common
+            || OneLineSpell.Read(words[..at] + ", then " + words[(at + Then.Length)..^UnlessTeamwork.Length], face) is not { } full)
+            return null;
+        return (new SpellDef(full.Spell.Targets, full.Spell.Effect, common.Spell, KickedWording.Extra, OptionalPriceKind.Teamwork),
+            common.Reading.Self ?? full.Reading.Self);
+    }
+
+    private static (SpellDef Spell, string? Self)? ReadLinked(string words, CardEntity face, string clause, string start)
+    {
         var at = words.IndexOf(clause, StringComparison.Ordinal);
-        var leading = words.StartsWith(IfKicked, StringComparison.Ordinal);
+        var leading = words.StartsWith(start, StringComparison.Ordinal);
         if (leading)
         {
-            var end = words.IndexOf(". ", IfKicked.Length, StringComparison.Ordinal);
+            var end = words.IndexOf(". ", start.Length, StringComparison.Ordinal);
             if (at >= 0 || end < 0)
                 return null;
-            return Build(words[(end + 2)..], words[IfKicked.Length..end], face, leading: true, shortCondition: false);
+            return Build(words[(end + 2)..], words[start.Length..end], face, leading: true, shortCondition: false);
         }
 
         return at < 0 || words.IndexOf(clause, at + 1, StringComparison.Ordinal) >= 0 ? null
@@ -53,9 +92,16 @@ internal sealed class KickedSpellRow : SpellInstructionRow
 
         if (wording != KickedWording.Extra && !shortCondition
             && KickedReplacements.Read(first, rest, face, wording) is { } replacement)
-            return (replacement, null);
+            return (replacement, first.StartsWith(face.Name + " deals ", StringComparison.Ordinal) ? face.Name : null);
         if (OneLineSpell.Read(first, face) is not { } printed) return null;
         var basis = printed.Spell;
+        const string exception = "this effect doesn't affect combat damage that would be dealt by ";
+        if (basis.Effect is EffectDef.PreventAllDamageThisTurn { Damage: { Kind: DamageKind.Combat,
+                From.Kind: DamageEndpointKind.Any, To.Kind: DamageEndpointKind.Any } }
+            && rest.StartsWith(exception, StringComparison.Ordinal)
+            && OneLineSpell.Read(first + " except combat damage that would be dealt by " + rest[exception.Length..], face)
+                is { Spell.Effect: EffectDef.PreventAllDamageThisTurn } spared)
+            return (new SpellDef(basis.Targets, basis.Effect, spared.Spell, KickedWording.InsteadAfter), printed.Reading.Self);
         if (shortCondition && (wording == KickedWording.Extra
                 || basis.Effect is not EffectDef.DealDamage { Recipient: Affected.Each })) return null;
         if (wording != KickedWording.Extra && KickedReferences.ThoseTokens(basis, rest) is { } tokens)
@@ -174,5 +220,5 @@ internal sealed class KickedSpellRow : SpellInstructionRow
             Joins = Seq.Of(shareGroup ? EffectDef.StepJoin.And : EffectDef.StepJoin.Sentence),
         });
 
-    internal override bool Accepts(SpellDef spell) => spell.Kicked is not null;
+    internal override bool Accepts(SpellDef spell) => spell is { Kicked: not null, Effect: not EffectDef.Modal };
 }

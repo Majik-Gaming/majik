@@ -192,7 +192,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ConditionDef.EntryOrControl either when Condition(either.Entry) is { } entry && Condition(either.Control) is { } control =>
                 $"new ConditionDef.EntryOrControl({entry}, {control})",
             ConditionDef.SourceWasKicked kicked => $"new ConditionDef.SourceWasKicked({Self(kicked.LinkedCardName)})"
-                + (kicked.KickerIndex is { } index
+                + (kicked.LinkedPrice is { } kind ? $" {{ LinkedPrice = OptionalPriceKind.{kind} }}"
+                    : kicked.KickerIndex is { } index
                     ? $" {{ KickerIndex = {index}, KickerPrice = {DefinitionLiterals.Literal(kicked.KickerPrice!)} }}"
                     : kicked.ExactCount is { } count ? $" {{ ExactCount = {count} }}"
                     : kicked.Pronoun is { } pronoun ? $" {{ Pronoun = {DefinitionLiterals.Literal(pronoun)} }}" : ""),

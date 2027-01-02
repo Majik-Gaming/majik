@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trophy Mage	hash	a4139d2eb7f5943a	
+Trophy Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 2/2
+Trophy Mage	1	family:triggered(watched-event;When ~ enters^ you may search your library for an artifact card with mana value 3^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for an artifact card with mana value 3, reveal it, put it into your hand, then shuffle.

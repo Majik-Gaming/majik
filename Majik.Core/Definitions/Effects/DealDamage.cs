@@ -226,7 +226,7 @@ public abstract partial record EffectDef
         internal override bool IncludesDamage(Func<DealDamage, bool> includes) =>
             Amount is not QuantityDef.Fixed { Value: <= 0 } && includes(this);
 
-        internal override bool ReadsAnnouncedX => Amount == QuantityDef.AnnouncedX;
+        internal override bool ReadsAnnouncedX => Amount.XMultiplier is > 0;
 
         internal override IEnumerable<LinkDef> Links => Recipient?.Links ?? [];
 

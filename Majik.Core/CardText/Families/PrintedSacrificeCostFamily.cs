@@ -98,6 +98,8 @@ public sealed class PrintedSacrificeCostFamily : WholeLineFamily, IAbilitySource
             var or = exile.OrType is { } other ? $", CardType.{other}" : "";
             return $"new CostDef.ExileGraveyardCards({count}, CardType.{type}{or}{otherWord})";
         }
+        if (cost is CostDef.TapTotalPower { Crews: false } tap)
+            return $"new CostDef.TapTotalPower({DefinitionLiterals.Number(tap.Power)})";
         if (cost is CostDef.PutCounters { Blights: true } blight)
             return $"CostDef.PutCounters.Blight({DefinitionLiterals.Number(blight.Count)})";
         if (cost is CostDef.PutCounters put)

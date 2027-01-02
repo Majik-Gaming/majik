@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kithkin Harbinger	hash	491c7fb97b4de97a	
+Kithkin Harbinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Kithkin Wizard 1/3
+Kithkin Harbinger	1	family:triggered(watched-event;When ~ enters^ you may search your library for a Kithkin card^ reveal it^ then shuffle and put that card on top.)	When this creature enters, you may search your library for a Kithkin card, reveal it, then shuffle and put that card on top.

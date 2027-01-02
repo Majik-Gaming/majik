@@ -61,7 +61,9 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
     public static string PartitionOf(LineReading reading) => Head(reading);
 
     private protected override bool Candidate(string paragraph) =>
-        (paragraph.StartsWith("Destroy target ", StringComparison.Ordinal)
+        paragraph.Contains(". Create X ", StringComparison.Ordinal)
+            && paragraph.Contains(" mana value", StringComparison.Ordinal)
+        || (paragraph.StartsWith("Destroy target ", StringComparison.Ordinal)
             || paragraph.StartsWith("Exile target ", StringComparison.Ordinal))
         && (paragraph.Contains(". Its controller ", StringComparison.Ordinal)
             || paragraph.Contains("'s controller", StringComparison.Ordinal)
@@ -95,6 +97,7 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
         var cut = text.LastIndexOf(". ", StringComparison.Ordinal);
         if (cut < 0) return null;
         var last = text[(cut + 2)..];
+        if (TokenBatchCount.Starts(last)) return ReadTargetBatch(words, grammar, text[..cut], last);
         var forCaster = last.StartsWith(YouGain, StringComparison.Ordinal) || last.StartsWith(YouLose, StringComparison.Ordinal);
         if ((forCaster ? ReadLifeRider(last, words) : Second(last, words)) is not { } second) return null;
         var opening = words with { Text = text[..cut] };
@@ -104,6 +107,25 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
         return grammar.Read<EffectDef>(NodeKind.Effect, opening) is { } first && Removes(first)
             ? new EffectDef.ThenForTargetController(0, first, second.Rider) { Noun = second.Noun, ForCaster = forCaster }
             : null;
+    }
+
+    // The two instructions share one target, and use its view before removal when it leaves (CR 608.2c, 608.2h).
+    private static EffectDef.ThenForTargetController? ReadTargetBatch(Phrase words, IGrammar grammar, string head, string tail)
+    {
+        var first = head.StartsWith(CounterInstructionRow.TargetPrefix, StringComparison.Ordinal)
+            && StackTargetPhrase.ReadSpell(head[CounterInstructionRow.Verb.Length..]) is { } stack
+                ? new EffectDef.CounterSpell(grammar.DeclareTarget(stack))
+                : grammar.Read<EffectDef>(NodeKind.Effect, words with { Text = head });
+        if (first is null || !(Removes(first) || first is EffectDef.CounterSpell or EffectDef.ReturnToOwnersHand)) return null;
+
+        var apart = Grammar.Engine.Start(words.Card);
+        if (apart.Read<EffectDef>(NodeKind.Effect, words with
+            {
+                Text = tail, AsStep = true, ReadsTokenBatchAmount = true, ReferencedTarget = 0,
+                ReferencesSpellTarget = first is EffectDef.CounterSpell,
+            }) is not { } rider || apart.Targets.Count != 0) return null;
+        var then = new EffectDef.ThenForTargetController(0, first, rider) { ForCaster = true };
+        return then.TargetTokenCount() is QuantityDef.TargetSpellManaValue or QuantityDef.TargetPermanentManaValue ? then : null;
     }
 
     private static bool CounterMatches(EffectDef effect, TargetNoun noun) => noun == TargetNoun.Its
@@ -173,27 +195,54 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
         : null;
 
     private protected override bool Accepts(SpellDef spell) =>
-        spell is { Targets: [{ Min: 1, Max: 1 }], Effect: EffectDef.ThenForTargetController { Slot: 0 } then }
-        && (Removes(then.First) || then.Rider is EffectDef.PlayersDiscard
-            && (CounterMatches(then.First, then.Noun)
-                || then.First is EffectDef.ReturnToOwnersHand && then.Noun == TargetNoun.ThatPlayer))
-        && PartitionOfRider(then.Rider) is not null
-        && AcceptsAmount(CountedAmountRow.AmountOf(then.Rider), spell.Targets[0]);
+        spell is { Targets: [{ Min: 1, Max: 1 } and var target], Effect: EffectDef.ThenForTargetController { Slot: 0 } then }
+        && (then.TargetTokenCount() is { } count
+            ? AcceptsBatch(then, target, count)
+            : (Removes(then.First) || then.Rider is EffectDef.PlayersDiscard
+                    && (CounterMatches(then.First, then.Noun)
+                        || then.First is EffectDef.ReturnToOwnersHand && then.Noun == TargetNoun.ThatPlayer))
+                && PartitionOfRider(then.Rider) is not null
+                && AcceptsAmount(CountedAmountRow.AmountOf(then.Rider), target));
+
+    private static bool AcceptsBatch(EffectDef.ThenForTargetController then, TargetSpec target, QuantityDef count)
+    {
+        if (!then.ForCaster || then.Noun != TargetNoun.Its
+            || then.Rider is not (EffectDef.CreateCreatureTokens
+                or EffectDef.CreatePredefinedTokens { Creator: null, Investigate: false, ExplicitYou: false }))
+            return false;
+        if (count is QuantityDef.TargetSpellManaValue { Slot: 0 })
+            return target.Filter is SpellSelector && then.First is EffectDef.CounterSpell { Slot: 0, Destination: ZoneType.Graveyard };
+        return count is QuantityDef.TargetPermanentManaValue { Slot: 0 } permanent
+            && target.Filter is ZoneSelector { Zone: ZoneType.Battlefield, Filter: var filter }
+            && (Removes(then.First) || then.First is EffectDef.ReturnToOwnersHand { Who: Affected.Target { Slot: 0 } })
+            && permanent.Noun switch
+            {
+                TargetNoun.Its => true,
+                TargetNoun.Artifact => RequiresType(filter, CardType.Artifact),
+                TargetNoun.Creature => RequiresType(filter, CardType.Creature),
+                TargetNoun.Enchantment => RequiresType(filter, CardType.Enchantment),
+                _ => false,
+            };
+    }
 
     private static bool AcceptsAmount(QuantityDef? amount, TargetSpec target) =>
         amount?.RequiresCreatureTarget != true
-        || target.Filter is ZoneSelector { Zone: ZoneType.Battlefield } zone && CreatureBody(zone.Filter);
+        || target.Filter is ZoneSelector { Zone: ZoneType.Battlefield } zone && RequiresType(zone.Filter, CardType.Creature);
 
-    private static bool CreatureBody(ObjectFilter filter) => filter switch
+    private static bool RequiresType(ObjectFilter filter, CardType type) => filter switch
     {
-        ObjectFilter.HasCardType { Type: CardType.Creature } => true,
-        ObjectFilter.And(var left, var right) => CreatureBody(left) || CreatureBody(right),
-        ObjectFilter.Or(var left, var right) => CreatureBody(left) && CreatureBody(right),
+        ObjectFilter.HasCardType found => found.Type == type,
+        ObjectFilter.And(var left, var right) => RequiresType(left, type) || RequiresType(right, type),
+        ObjectFilter.Or(var left, var right) => RequiresType(left, type) && RequiresType(right, type),
         _ => false,
     };
 
-    private protected override string PartitionOfFrame(SpellDef spell) =>
-        PartitionOfRider(((EffectDef.ThenForTargetController)spell.Effect).Rider)!;
+    private protected override string PartitionOfFrame(SpellDef spell)
+    {
+        var then = (EffectDef.ThenForTargetController)spell.Effect;
+        return then.TargetTokenCount() is null ? PartitionOfRider(then.Rider)!
+            : then.Rider is EffectDef.CreateCreatureTokens ? CreatureTokens : PredefinedTokens;
+    }
 
     private protected override IEnumerable<string> Imports(string target) =>
         base.Imports(target).Append("Majik.Core.CardText.Families");
@@ -218,7 +267,10 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
     }
 
     internal static string? RenderJoined(EffectDef.ThenForTargetController then, string self, IRenderer renderer) =>
-        Second(then, self) is { } second ? $"{renderer.Render(NodeKind.Effect, then.First)}. {second}" : null;
+        Second(then, self) is { } second && (then.First is EffectDef.CounterSpell counter
+            ? CounterInstructionRow.PrintTarget(renderer.Target(counter.Slot))
+            : renderer.Render(NodeKind.Effect, then.First)) is { } first
+            ? $"{first}. {second}" : null;
 
     private static string? Second(EffectDef.ThenForTargetController then, string self)
     {

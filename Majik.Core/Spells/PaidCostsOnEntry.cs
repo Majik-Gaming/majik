@@ -43,7 +43,7 @@ internal static class PaidCostsOnEntry
             ? null : card => card.RecordSquadPayments(spell.SquadPaid)),
         (nameof(CastStamps.OffspringPaid), static spell => Offspring(spell) is { Length: > 0 } paid
             ? card => { foreach (var payment in paid) card.RecordOffspringPayment(payment); } : null),
-        (nameof(CastStamps.WasBargained), static spell => Paid(spell, typeof(BargainAdditionalCost))
+        (nameof(CastStamps.WasBargained), static spell => spell.Program?.Paid(Definitions.OptionalPriceKind.Bargain) == true
             ? static card => card.SetWasBargained(true) : null),
         (nameof(CastStamps.WasCastForSurge), static spell => spell.PaidAlternative?.TurnKeyword == AlternativePriceKeyword.Surge
             ? static card => card.SetWasCastForSurge(true) : null),
@@ -71,14 +71,6 @@ internal static class PaidCostsOnEntry
         foreach (var (_, copied) in RecordedOnTheCard)
             if (copied(spell) is { } one) all += one;
         return all;
-    }
-
-    private static bool Paid(Spell spell, Type cost)
-    {
-        if (spell.Program is not { } program) return false;
-        foreach (var choice in program.Additional)
-            if (choice.Kind == cost) return true;
-        return false;
     }
 
     private static OffspringPayment[] Offspring(Spell spell) => spell.Program is { Additional.IsEmpty: false } program

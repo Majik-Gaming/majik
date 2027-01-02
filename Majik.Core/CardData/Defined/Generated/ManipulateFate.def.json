@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ManipulateFate", "name": "Manipulate Fate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "SearchForLands", "finds": "AnyObject", "to": "IntoExile", "count": 3}},
+      {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+    ]}}
+  }]}
+}

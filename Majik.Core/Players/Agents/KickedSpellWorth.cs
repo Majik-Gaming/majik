@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
@@ -44,6 +45,10 @@ internal static class KickedSpellWorth
         IReadOnlyList<IAdditionalCost> additional)
     {
         var kicked = printed.AsAnnounced(additional);
+        if (printed.HasVariableX && printed.Effect is EffectDef.DealDamage { Amount: QuantityDef.X }
+            && kicked.Effect is EffectDef.DealDamage { Amount: QuantityDef.Scaled { Inner: QuantityDef.X, Multiplier: > 1 } scale }
+            && printed.TargetRequests is [var request])
+            return DoubledDamageGain(game, card, printed, kicked, request.Spec, scale.Multiplier, additional);
         if (printed.HasVariableX || kicked.Modes.Count > 0 || printed.Effect is not { } plainEffect
             || kicked.Effect is not { } paidEffect) return null;
         if (!TargetFeasibility.HasLegalTargets(kicked, game, card)) return 0;
@@ -54,10 +59,35 @@ internal static class KickedSpellWorth
         return plain is null || paid is null ? null : paid > 0 ? paid - Math.Max(0, plain.Value) : 0;
     }
 
-    private static double? Value(GameContext game, ICard card, SpellDefinition form, EffectDef effect)
+    private static double DoubledDamageGain(GameContext game, ICard card, SpellDefinition plain,
+        SpellDefinition paid, TargetSpec target, int multiplier, IReadOnlyList<IAdditionalCost> additional)
     {
-        var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
-        var specs = new Seq<TargetSpec>(form.TargetRequests.Select(request => request.Spec));
+        var foes = TargetEvaluator.Candidates(target, game, new TargetChooser(game.Self, card, SourceIsSpell: true))
+            .OfType<Permanent>().Where(permanent => permanent.Controller is { } owner
+                && ContextOpponents.AreOpposed(game.Self, owner)).ToArray();
+        if (foes.Length == 0) return 0;
+        return Cards(Math.Max(0, Best(paid, multiplier, additional) - Best(plain, 1, null)));
+
+        int Best(SpellDefinition form, int scale, IReadOnlyList<IAdditionalCost>? costs)
+        {
+            var x = AimedByXPolicy.FindX(game, card, form, null, costs, null, static x => x > 0, highest: 10);
+            if (x is null) return 0;
+            return foes.Where(foe => TargetedDamageActivationPolicy.Fells(foe,
+                    StandingDamageForecast.Arriving(game.Self.Replacements, foe, x.Value * scale, card), deathtouch: false))
+                .Select(SacrificeTradePolicy.Value).DefaultIfEmpty().Max();
+        }
+    }
+
+    internal static double? EntryGain(GameContext game, Permanent entrant, TriggeredAbilityDef frame) =>
+        CastJudge.WorthEntryTrigger(game, entrant, frame, spentForIt: true)
+            ? Value(game, entrant, frame.Targets, frame.Effect, sourceIsSpell: false) : 0;
+
+    private static double? Value(GameContext game, ICard card, SpellDefinition form, EffectDef effect) =>
+        Value(game, card, new Seq<TargetSpec>(form.TargetRequests.Select(request => request.Spec)), effect, sourceIsSpell: true);
+
+    private static double? Value(GameContext game, ICard card, Seq<TargetSpec> specs, EffectDef effect, bool sourceIsSpell)
+    {
+        var chooser = new TargetChooser(game.Self, card, SourceIsSpell: sourceIsSpell);
         var pools = specs.Select(spec => TargetEvaluator.Candidates(spec, game, chooser)).ToList();
         if (effect is EffectDef.Conditional { Condition: ConditionDef.TargetIs test } conditional
             && (uint)test.Slot < pools.Count)

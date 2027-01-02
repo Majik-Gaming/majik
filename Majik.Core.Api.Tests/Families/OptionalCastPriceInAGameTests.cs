@@ -38,16 +38,34 @@ public sealed partial class OptionalCastPriceInAGameTests
     public async Task PlaysTheOptionalPrice(string name)
     {
         var face = NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0];
-        if (face.Spell?.Effect is EffectDef.Modal)
+        if (face.Spell?.Effect is EffectDef.Modal && OptionalCastPriceDef.Of(face)?.Kind != OptionalPriceKind.Teamwork)
         {
             await ModalSpellInAGameTests.PlayPaid(name);
             return;
         }
 
-        foreach (var seats in new[] { 2, 4 }) await PlayBuyback(name, seats);
+        foreach (var seats in new[] { 2, 4 }) await PlayPrice(name, seats);
     }
 
-    internal static async Task PlayBuyback(string name, int seats, bool playersGame = false)
+    internal static Task PlayPrice(string name, int seats, bool playersGame = false) =>
+        OptionalCastPriceDef.Of(NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0])?.Kind switch
+        {
+            OptionalPriceKind.Bargain => LinkedCastInAGameTests.PlayBargain(name, seats, playersGame),
+            OptionalPriceKind.Teamwork => TeamworkInAGameTests.Play(name, seats, playersGame),
+            OptionalPriceKind.Additional => SingleOptionalPriceInAGameTests.Play(name, seats, playersGame),
+            _ => PlayBuyback(name, seats, playersGame),
+        };
+
+    internal static bool IsBargain(string name) =>
+        NamedCardFactory.DeclaredDefinitionOf(name) is { } definition
+        && OptionalCastPriceDef.Of(definition.Faces[0])?.Kind == OptionalPriceKind.Bargain;
+
+    internal static bool IsBargainReduction(CardEntity card, PrintedLine line) =>
+        IsBargain(card.Name) && FamilyRegistry.Reader<OwnSpellCostFamily>().Read(card, line) is { } reading
+        && FamilyRegistry.Reader<OwnSpellCostFamily>().DefineOn(card, reading) is
+            [CostModifierDef { LinkedAdditionalPrice: OptionalPriceKind.Bargain }];
+
+    private static async Task PlayBuyback(string name, int seats, bool playersGame = false)
     {
         var face = NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0];
         var price = OptionalCastPriceDef.Of(face)!;

@@ -39,7 +39,6 @@ public sealed class DragonstormEntryReaderTests
 
     [Theory]
     [InlineData(Search, "up to two basic land cards", "a basic land card")]
-    [InlineData(Search, "up to two", "two")]
     [InlineData(Search, ", then shuffle", "")]
     [InlineData(Search, "enters, search", "enters, you may search")]
     [InlineData(Return, "its owner's", "your")]
@@ -50,9 +49,10 @@ public sealed class DragonstormEntryReaderTests
     }
 
     [Theory]
+    [InlineData("up to two", "two")]
     [InlineData("basic land cards", "land cards")]
     [InlineData("battlefield tapped", "battlefield")]
-    public void TheGeneralSearchRowOwnsTheOtherUpToTwoShapes(string original, string alternative)
+    public void TheGeneralSearchRowOwnsTheOtherSearchShapes(string original, string alternative)
     {
         var text = Search.Replace(original, alternative, StringComparison.Ordinal);
         var family = new TriggeredLineFamily();

@@ -527,6 +527,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (TriggeredLineFamily.Frame(printed) is { } coin
             && CoinFlipEffectGame.SpecialFixture(game, coin, frame, sourceLeaves, replaced: doubled) is { } flip)
             return flip;
+        if (TriggeredLineFamily.Frame(printed) is { } bound
+            && BoundTokenTriggerCardGame.PlanFixture(game, bound, frame, doubled, sourceLeaves) is { } boundTokens)
+            return boundTokens();
         if (TriggeredLineFamily.Frame(printed) is { } watched && WatchedConditionLineGame.Plays(watched))
             return WatchedConditionLineGame.PlayReading(game, watched, frame, sourceLeaves);
         if (TriggeredLineFamily.Frame(printed) is { When: TriggerDef.WatchedDamage } damage)
@@ -569,6 +572,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice));
             return WatchedAttackPrintedGame.Play(game, source, watchedLine, sourceLeaves, doubled);
         }
+        if (LinkedCastInAGameTests.ReadsBargainEntry(TriggeredLineFamily.Frame(printed)))
+            return LinkedCastInAGameTests.PlayEntryReading(game, printed.Rest!, frame, sourceLeaves);
         if (KickedEntryRewardInAGameTests.Reads(TriggeredLineFamily.Frame(printed)))
             return KickedEntryRewardInAGameTests.PlayReading(game, printed.Rest!, frame, sourceLeaves, doubled);
         if (KickedEntryReplacementInAGameTests.IsSweep(TriggeredLineFamily.Frame(printed)))
@@ -1285,6 +1290,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     await WatchedAttackPrintedGame.Play(game, at.Put(card), line);
                     continue;
                 }
+                if (EmbeddedCardRepository.Shared.GetByName(card) is { } tokenCard
+                    && TriggeredLineFamily.FrameOn(tokenCard, lines[i].Reading) is { } tokenFrame
+                    && BoundTokenTriggerCardGame.Plan(game, at, tokenCard, tokenFrame) is { } tokenGame)
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await tokenGame();
+                    continue;
+                }
                 if (ProductLine(lines[i].Reading) is { } product)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
@@ -1387,6 +1401,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 {
                     game.Script(at.You).QueueChoice(_ => [at.You]);
                     await AttackedPlayerRewardsInAGameTests.PlayReading(game, at.You, at.Foe, at.Put(card), reward);
+                    continue;
+                }
+                if (LinkedCastInAGameTests.ReadsBargainEntry(TriggeredLineFamily.Frame(lines[i].Reading)))
+                {
+                    await LinkedCastInAGameTests.PlayEntry(card, at.Variant, game.Players.Count);
                     continue;
                 }
                 var words = TriggeredWords.Of(line);

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scouting Trek	hash	ce9a12275469689f	
+Scouting Trek	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Scouting Trek	1	family:spell-instruction(search-library;search your library for any number of basic land cards%2C reveal those cards%2C then shuffle and put them on top)	Search your library for any number of basic land cards, reveal those cards, then shuffle and put them on top.

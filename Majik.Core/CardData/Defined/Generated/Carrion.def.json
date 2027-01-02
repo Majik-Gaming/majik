@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Carrion", "name": "Carrion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Creature"},
+      "count": 1, "noun": "a creature"
+    }]}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": "SacrificedPower", "power": 0,
+      "toughness": 1, "colors": ["Black"], "subtypes": ["Insect"], "keywords": []
+    }}
+  }]}
+}

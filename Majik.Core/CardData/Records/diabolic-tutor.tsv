@@ -1,0 +1,4 @@
+card	line	proved by	text
+Diabolic Tutor	hash	4750b26ab76c1562	
+Diabolic Tutor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Sorcery
+Diabolic Tutor	1	family:spell-instruction(search-library;search your library for a card%2C put that card into your hand%2C then shuffle)	Search your library for a card, put that card into your hand, then shuffle.

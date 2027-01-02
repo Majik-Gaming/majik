@@ -7,7 +7,9 @@ namespace Majik.Core.CardText.Families;
 public sealed class CombatDamageSelfTriggerFamily : INodeFamily<TriggerDef.CombatDamageSelf>
 {
     private const string Prefix = "Whenever ";
+    private const string When = "When ";
     private const string Verb = " deals combat damage to ";
+    private const string PluralVerb = " deal combat damage to ";
     private const string Player = "a player";
     private const string Opponent = "an opponent";
 
@@ -22,20 +24,27 @@ public sealed class CombatDamageSelfTriggerFamily : INodeFamily<TriggerDef.Comba
     public TriggerDef.CombatDamageSelf? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
-        if (!text.StartsWith(Prefix, StringComparison.Ordinal)) return null;
+        var prefix = text.StartsWith(Prefix, StringComparison.Ordinal) ? Prefix
+            : text.StartsWith(When, StringComparison.Ordinal) ? When : null;
+        if (prefix is null) return null;
         var at = text.IndexOf(Verb, StringComparison.Ordinal);
-        if (at <= Prefix.Length) return null;
-        var self = text[Prefix.Length..at];
-        if (self == WholeLineFamily.OwnName || !SelfReference.IsWholeReference(self, phrase.Card)) return null;
-        return text[(at + Verb.Length)..] switch
+        var verb = Verb;
+        if (at < 0)
         {
-            Player => new(TriggerPlayer.APlayer, self),
-            Opponent => new(TriggerPlayer.AnOpponent, self),
+            verb = PluralVerb;
+            at = text.IndexOf(verb, StringComparison.Ordinal);
+        }
+        if (at <= prefix.Length) return null;
+        var self = text[prefix.Length..at];
+        if (self == WholeLineFamily.OwnName || !SelfReference.IsWholeReference(self, phrase.Card)) return null;
+        return text[(at + verb.Length)..] switch
+        {
+            Player => new(TriggerPlayer.APlayer, self) { SaysWhen = prefix == When, PluralSubject = verb == PluralVerb },
+            Opponent when prefix == Prefix && verb == Verb => new(TriggerPlayer.AnOpponent, self),
             _ => null,
         };
     }
 
     public string Render(TriggerDef.CombatDamageSelf node, IRenderer renderer) =>
-        $"{Prefix}{node.PrintedReference ?? SelfReference.Mark}{Verb}" +
-        (node.To == TriggerPlayer.AnOpponent ? Opponent : Player);
+        $"{(node.SaysWhen ? When : Prefix)}{node.PrintedReference ?? SelfReference.Mark} {node.Words}";
 }

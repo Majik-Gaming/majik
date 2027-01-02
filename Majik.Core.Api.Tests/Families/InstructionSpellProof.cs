@@ -2,6 +2,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -31,6 +32,13 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
             printed = "As an additional cost to cast this spell, sacrifice a creature.\n" + printed;
         if (printed.Contains(CountedBoostWords.ExiledPower, StringComparison.Ordinal))
             printed = "As an additional cost to cast this spell, exile a creature card from your graveyard.\n" + printed;
+        if (printed.Contains(LinkedCastInAGameTests.BargainSpellClause, StringComparison.Ordinal))
+            printed = "Bargain\n" + printed;
+        if (PartitionOf(node) == "kicked" && KickedSpellGame.LinkedPriceWitness(Family.DefineSpell(node)) is { } witness)
+        {
+            var face = NamedCardFactory.DeclaredDefinitionOf(witness)!.Faces[0];
+            printed = OptionalCastPriceFamily.Print(OptionalCastPriceDef.Of(face)!) + "\n" + printed;
+        }
         if (node.Rest is not { } label)
             return new() { Name = node.Self ?? "Instruction Fixture", TypeLine = "Instant", Layout = "normal",
                 ManaCost = cost, OracleText = printed };
@@ -41,7 +49,14 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
     public override void Arrange(LineReading node, Scene scene)
     {
         scene.Facts["printed face"] = (node.Rest, node.FuseFace);
-        if (PartitionOf(node) == "kicked") scene.Facts["printed words"] = Words(node);
+        if (PartitionOf(node) == "kicked")
+        {
+            scene.Facts["printed words"] = Words(node);
+            if (Words(node).Contains(LinkedCastInAGameTests.BargainSpellClause, StringComparison.Ordinal))
+                scene.Facts["bargain spell"] = LinkedCastInAGameTests.BargainSpellCard(Words(node));
+            else if (KickedSpellGame.LinkedPriceWitness(Family.DefineSpell(node)) is { } witness)
+                scene.Facts["linked spell"] = witness;
+        }
         var game = Game(node);
         if (game is CastFromHandSpellGame handCast)
             scene.Facts[BoardSpellGame.FixtureBoard] = handCast.ArrangeOriginal(scene, Family.DefineSpell(node)!);

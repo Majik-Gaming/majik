@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aura Mutation	hash	1930f3ce118824fc	
+Aura Mutation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Instant
+Aura Mutation	1	family:target-controller-spell(creature-tokens;destroy target enchantment. Create X 1/1 green Saproling creature tokens%2C where X is that enchantment's mana value)	Destroy target enchantment. Create X 1/1 green Saproling creature tokens, where X is that enchantment's mana value.

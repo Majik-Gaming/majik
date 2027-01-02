@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TrophyMage", "name": "Trophy Mage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardType", "type": "Artifact"},
+        "to": "IntoYourHand",
+        "manaValue": {"value": 3, "atLeast": false, "exactly": true}
+      },
+      "optional": true
+    }]
+  }]}
+}

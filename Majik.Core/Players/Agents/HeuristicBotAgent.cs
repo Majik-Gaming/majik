@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
@@ -725,7 +726,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (card is Card { Definition.HasSplitSpellFaces: true }) return true;
         return ctx.SpellDefinitions?.Invoke(card, ctx.Self) is not { } definition
             || (Targeting.TargetFeasibility.HasLegalTargets(definition, ctx, card)
-                && TargetPoolDefaults.HasOpposingStackTarget(definition, ctx));
+                && TargetPoolDefaults.HasOpposingStackTarget(definition, ctx))
+            || (definition.PaidKind == OptionalPriceKind.Teamwork
+                && CastHold.PreferredOffer(CoreBotPolicies.CastHoldList.Engine, card, null, ctx) is not null);
     }
 
     private static bool IsCombatCast(ICard card, GameContext game) =>
@@ -1794,8 +1797,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     public Task<ICard?> ChooseLibraryPickAsync(
         GameContext? ctx, IReadOnlyList<ICard> candidates, string kindLabel, bool optional, CancellationToken ct = default)
-        => Task.FromResult(ctx?.IsQualifiedSearchPick == true
-            ? ModeJudge.PickQualifiedSearch(ctx.Self, candidates)
+        => Task.FromResult(SearchWorth.TryPick(ctx, candidates, out var found) ? found
             : TopSelection.TryTakeAway(ctx, candidates, optional, out var taken) ? taken
             : BattlefieldTopSelection.TryPickOne(ctx, candidates, optional, out var entrant) ? entrant
             : ctx?.LibraryDistribution?.ToHandFromTop == true
@@ -1869,7 +1871,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return Task.FromResult(recipient);
         if (ManaColorChoicePolicy.Choose(ctx, req) is { } mana) return Task.FromResult(mana);
         if (OutsideCardPolicy.Choose(req) is { } outside) return Task.FromResult(outside);
-        if (TopSelection.OrderTop(ctx?.Self, req) is { } order) return Task.FromResult(order);
+        if (TopSelection.OrderTop(ctx, ctx?.Self, req) is { } order) return Task.FromResult(order);
         // CR 603.12 / 701.21 — the policy shared with the client's bot.
         if (SacrificeTradePolicy.TryChoose(ctx, req, out var policyAnswer))
             return Task.FromResult(policyAnswer);

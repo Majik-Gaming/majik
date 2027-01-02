@@ -33,6 +33,15 @@ internal sealed record SpellProgram(
 {
     private TargetCeilings? AnnouncedTargetCeilings { get; init; }
 
+    internal int TimesPaid(OptionalPriceKind kind)
+    {
+        foreach (var choice in Additional)
+            if (choice.Linked is { Times: > 0 } linked && linked.Kind == kind) return linked.Times;
+        return 0;
+    }
+
+    internal bool Paid(OptionalPriceKind kind) => TimesPaid(kind) > 0;
+
     internal SpellProgram InFork(IReadOnlyDictionary<Player, Player> players) =>
         Alternative.SneakTarget is null ? this : this with { Alternative = Alternative.InFork(players) };
 
@@ -70,11 +79,12 @@ internal sealed record SpellProgram(
                 }
                 var choice = PaidChoice.Capture(cost, index < printed.Count && ReferenceEquals(cost, printed[index]) ? index : null);
                 if (choice is null) return null;
-                paid.Add(choice.Value);
+                paid.Add(choice.Value with { Linked = LinkedCastChoice.Of(cost) });
                 if (cost is OptionalCastPayment marker && marker.Price.Costs is not [CostDef.Mana])
                 {
-                    optionalWidth = marker.Price.Costs.Count;
+                    optionalWidth = marker.Price.Costs.Count(part => part is not CostDef.Mana);
                     optionalParts = optionalWidth * marker.Times;
+                    nextOptionalPart = 0;
                     kickerParts = null;
                 }
                 if (cost is KickerPayment kicker)
@@ -141,13 +151,13 @@ internal sealed record SpellProgram(
             additional = bound;
         }
         // The printed index of a paid cost belongs to the printed definition; the announced spell comes after (CR 702.33g).
-        definition = definition.AsAnnounced(additional);
+        var alternative = Alternative.Bind(services, spell.Card);
+        definition = definition.AsAnnounced(additional, alternative);
 
         if (definition.TargetRequests.Count > 0)
             spell.RetargetRequests = RequestsByPosition(definition, Modes, AnnouncedTargetCeilings, spell.TargetSeats);
 
         var players = services.Players();
-        var alternative = Alternative.Bind(services, spell.Card);
         // Keep the paid mana within the immutable program's ownership. Capturing it separately
         // would make the restored closure another path to the same payment in both games.
         spell.RestoreCastEffects((owner, slots) => EffectsFor(owner, slots, definition, Modes, Mana, players,
@@ -190,7 +200,7 @@ internal sealed record SpellProgram(
 
     internal readonly record struct PaidChoice(Type Kind, int? PrintedIndex, int? Option, ManaCost? Mana, int Times,
         OffspringPayment? Offspring = null, SquadPayment? Squad = null, int? OptionalPart = null, int? NestedOption = null,
-        KickerDef? Kicker = null, int KickerIndex = 0)
+        KickerDef? Kicker = null, int KickerIndex = 0, LinkedCastChoice? Linked = null)
     {
         internal static PaidChoice? Capture(IAdditionalCost cost, int? printedIndex)
         {
@@ -232,7 +242,8 @@ internal sealed record SpellProgram(
                 cost = new OffspringAdditionalCost(spell.Card, offspring);
             else if (Kind == typeof(BuybackAdditionalCost))
                 cost = new BuybackAdditionalCost(spell.Card, Mana!);
-            else if (Kind == typeof(OptionalCastPayment) && definition.OptionalPrice is { } price && spell.Card is Card source)
+            else if (Kind == typeof(OptionalCastPayment) && definition.OptionalPrice is { } price
+                && Linked?.Kind == price.Kind && spell.Card is Card source)
                 cost = new OptionalCastPayment(source.Ref, price, Times);
             else if (Kind == typeof(EscalateManaAdditionalCost))
                 cost = new EscalateManaAdditionalCost(Mana!);
@@ -243,8 +254,7 @@ internal sealed record SpellProgram(
             else if (OptionalPart is { } part)
                 cost = Kicker is { } priceOfKicker
                     ? priceOfKicker.Costs.Where(c => c is not CostDef.Mana).ElementAt(part).AsAdditionalCost()
-                    : definition.OptionalPrice is { } optional && part < optional.Costs.Count
-                        ? optional.Costs[part].AsAdditionalCost() : null;
+                    : definition.OptionalPrice?.Costs.Where(c => c is not CostDef.Mana).ElementAtOrDefault(part)?.AsAdditionalCost();
             else if (Kind == typeof(PayLifeAdditionalCost) && PrintedIndex is null)
                 cost = new PayLifeAdditionalCost(Times);
             else if (PrintedIndex is { } index && index < definition.AdditionalCostsOrEmpty.Count)

@@ -702,7 +702,9 @@ public class Permanent : Card
     /// the ambient <see cref="Majik.Core.Events.EventBusRegistry"/> — once per
     /// real tap, at every tap site. CR 701.21.
     /// </summary>
-    public void Tap(Player? causedBy)
+    public void Tap(Player? causedBy) => Tap(causedBy, paidPrice: null);
+
+    internal void Tap(Player? causedBy, OptionalPriceKind? paidPrice)
     {
         if (State.IsTapped)
         {
@@ -710,7 +712,7 @@ public class Permanent : Card
         }
 
         CommitTap();
-        AnnounceTapped(causedBy);
+        AnnounceTapped(causedBy, paidPrice);
     }
 
     internal void CommitTap()
@@ -721,7 +723,7 @@ public class Permanent : Card
     }
 
     /// <summary>Announce a committed tap once its full event has changed the board (CR 701.21, 508.1f).</summary>
-    internal void AnnounceTapped(Player? causedBy)
+    internal void AnnounceTapped(Player? causedBy, OptionalPriceKind? paidPrice = null)
     {
         // CR 701.21 — announce the tap so "whenever you tap a creature …"
         // triggers (Solitary Sanctuary) can observe it. Best-effort: the bus
@@ -729,7 +731,7 @@ public class Permanent : Card
         // carries no bus reference); null outside a game scope, where
         // publishing is a no-op (direct-construction unit tests).
         Majik.Core.Events.EventBusRegistry.Get(Controller ?? causedBy)
-            ?.Publish(new Majik.Core.Domain.DomainEvents.PermanentTappedEvent(this, causedBy));
+            ?.Publish(new Majik.Core.Domain.DomainEvents.PermanentTappedEvent(this, causedBy) { PaidPrice = paidPrice });
     }
 
     /// <summary>

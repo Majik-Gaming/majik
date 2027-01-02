@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "WorfStillNotMerry", "name": "Worf, Still Not Merry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{W}", "types": ["Creature"], "subtypes": ["Klingon", "Warrior", "Officer"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "Worf"},
+      "effect": {"$type": "CreateCreatureTokens",
+        "count": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "IsAttackingNow",
+              {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Faerie"}}
+            ]}
+          }}},
+          "multiplier": 1
+        },
+        "power": 1, "toughness": 1, "colors": ["Blue"], "subtypes": ["Faerie"], "keywords": ["Flying"],
+        "countWording": "ForEachBefore", "tappedAndAttacking": true
+      }
+    }]
+  }]}
+}

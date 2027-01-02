@@ -1,14 +1,11 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Game;
 using Majik.Core.Players;
-using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
-using Moq;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -37,7 +34,7 @@ public class GoblinMatronTests
     [Fact]
     public void GoblinMatron_Is_GoblinCreature_1_1_At_2R()
     {
-        var matron = GoblinMatronFactory.Create(_alice);
+        var matron = (Creature)NamedCardFactory.Create("Goblin Matron", _alice);
 
         matron.Name.Should().Be("Goblin Matron");
         matron.ManaCost.Should().Be("{2}{R}");
@@ -71,7 +68,7 @@ public class GoblinMatronTests
     [Fact]
     public void GoblinMatron_HasEtbTrigger_ActiveOnBattlefieldOnly()
     {
-        var matron = GoblinMatronFactory.Create(_alice);
+        var matron = (Creature)NamedCardFactory.Create("Goblin Matron", _alice);
 
         var triggers = matron.Abilities.OfType<TriggeredAbility>().ToList();
         triggers.Should().HaveCount(1);
@@ -88,16 +85,15 @@ public class GoblinMatronTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void GoblinMatron_Etb_TutorsGoblinFromLibraryToHand()
+    public async Task GoblinMatron_Etb_TutorsGoblinFromLibraryToHand()
     {
-        var alice = new Player("Alice", 20);
+        using var game = new TestGame();
+        var alice = game.Alice;
 
         // Seed library: a non-Goblin first, then a Goblin, so we can verify
         // the subtype predicate filters out the non-Goblin.
         var bait = new Card("Random Card", "");
-        bait.SetOwner(alice);
-        alice.Zones.Library.AddCard(bait);
-        bait.SetZone(ZoneType.Library);
+        game.Place(alice, bait, ZoneType.Library);
 
         var goblinGuide = new Creature(
             name: "Goblin Guide",
@@ -105,13 +101,12 @@ public class GoblinMatronTests
             power: 2,
             toughness: 2,
             subtypes: new[] { CardSubtype.Goblin });
-        goblinGuide.SetOwner(alice);
-        alice.Zones.Library.AddCard(goblinGuide);
-        goblinGuide.SetZone(ZoneType.Library);
+        game.Place(alice, goblinGuide, ZoneType.Library);
 
-        var matron = GoblinMatronFactory.Create(alice);
-        var etb = matron.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var effect in etb.Effects) effect.Execute();
+        game.Script(alice).QueueLibraryPick(cards => Assert.Single(cards, card => card == goblinGuide));
+        game.Script(alice).QueueYesNo(true);
+        await game.EnterAsync(alice, "Goblin Matron");
+        await game.ResolveAsync();
 
         goblinGuide.Zone.Should().Be(ZoneType.Hand,
             "ETB tutor pulled the Goblin to hand (CR 701.19a)");
@@ -126,24 +121,20 @@ public class GoblinMatronTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void GoblinMatron_Etb_NoGoblinsInLibrary_IsNoOp()
+    public async Task GoblinMatron_Etb_NoGoblinsInLibrary_IsNoOp()
     {
-        var alice = new Player("Alice", 20);
+        using var game = new TestGame();
+        var alice = game.Alice;
 
         // Seed library with a non-Goblin creature so we know it isn't
         // accidentally picked up by a too-loose predicate.
         var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2,
             subtypes: new[] { CardSubtype.Bear });
-        bear.SetOwner(alice);
-        alice.Zones.Library.AddCard(bear);
-        bear.SetZone(ZoneType.Library);
+        game.Place(alice, bear, ZoneType.Library);
 
-        var matron = GoblinMatronFactory.Create(alice);
-        var etb = matron.Abilities.OfType<TriggeredAbility>().Single();
-
-        var act = () => { foreach (var effect in etb.Effects) effect.Execute(); };
-
-        act.Should().NotThrow("no Goblins in library = no-op (CR 701.19a decline path)");
+        game.Script(alice).QueueYesNo(true);
+        await game.EnterAsync(alice, "Goblin Matron");
+        await game.ResolveAsync();
         bear.Zone.Should().Be(ZoneType.Library,
             "a non-Goblin creature must not be tutored");
         alice.Zones.Hand.GetCards().Should().BeEmpty();
@@ -152,16 +143,14 @@ public class GoblinMatronTests
     // -----------------------------------------------------------------------
     // ETB tutor — agent decline path (CR 701.19a — "you may")
     //
-    // When an agent is registered and returns null from
-    // ChooseLibraryPickAsync, the ETB resolves as a no-op even when the
-    // library contains an eligible Goblin. This exercises the agent-
-    // driven decline branch that the deterministic fallback can't reach.
+    // A qualified search can find nothing in a hidden zone (CR 701.23b).
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void GoblinMatron_Etb_AgentDeclines_GoblinStaysInLibrary()
+    public async Task GoblinMatron_Etb_AgentDeclines_GoblinStaysInLibrary()
     {
-        var alice = new Player("Alice", 20);
+        using var game = new TestGame();
+        var alice = game.Alice;
 
         var goblinGuide = new Creature(
             name: "Goblin Guide",
@@ -169,37 +158,19 @@ public class GoblinMatronTests
             power: 2,
             toughness: 2,
             subtypes: new[] { CardSubtype.Goblin });
-        goblinGuide.SetOwner(alice);
-        alice.Zones.Library.AddCard(goblinGuide);
-        goblinGuide.SetZone(ZoneType.Library);
+        game.Place(alice, goblinGuide, ZoneType.Library);
 
-        var agent = new Mock<IPlayerAgent>(MockBehavior.Loose);
-        agent.Setup(a => a.ChooseLibraryPickAsync(
-                It.IsAny<GameContext?>(),
-                It.IsAny<IReadOnlyList<ICard>>(),
-                It.IsAny<string>(), It.IsAny<bool>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync((ICard?)null);
-
-        AgentRegistry.Set(alice, agent.Object);
-        try
+        game.Script(alice).QueueLibraryPick(cards =>
         {
-            var matron = GoblinMatronFactory.Create(alice);
-            var etb = matron.Abilities.OfType<TriggeredAbility>().Single();
-            foreach (var effect in etb.Effects) effect.Execute();
+            cards.Should().ContainSingle().Which.Should().BeSameAs(goblinGuide);
+            return null;
+        });
 
-            goblinGuide.Zone.Should().Be(ZoneType.Library,
-                "agent declined to find (CR 701.19a) so the Goblin stays in library");
-            alice.Zones.Hand.GetCards().Should().BeEmpty();
-            agent.Verify(a => a.ChooseLibraryPickAsync(
-                It.IsAny<GameContext?>(),
-                It.Is<IReadOnlyList<ICard>>(list => list.Count == 1 && list[0] == goblinGuide),
-                It.IsAny<string>(), It.IsAny<bool>(),
-                It.IsAny<CancellationToken>()), Times.Once);
-        }
-        finally
-        {
-            AgentRegistry.Clear();
-        }
+        game.Script(alice).QueueYesNo(true);
+        await game.EnterAsync(alice, "Goblin Matron");
+        await game.ResolveAsync();
+
+        goblinGuide.Zone.Should().Be(ZoneType.Library);
+        alice.Zones.Hand.CardsView.Should().BeEmpty();
     }
 }

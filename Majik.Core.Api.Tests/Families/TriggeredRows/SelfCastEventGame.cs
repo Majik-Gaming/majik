@@ -50,9 +50,13 @@ internal sealed class SelfCastEventGame : TriggerEventGame
         happened(1);
     }
 
-    internal static async Task<Spell> Cast(TestGame game, Player caster, Card card, params object[] targets)
+    internal static Task<Spell> Cast(TestGame game, Player caster, Card card, params object[] targets) =>
+        CastWithExtraMana(game, caster, card, extraMana: "", targets);
+
+    internal static async Task<Spell> CastWithExtraMana(TestGame game, Player caster, Card card, string extraMana,
+        params object[] targets)
     {
-        var mana = ManaCost.Parse(card.ManaCost).HybridResolutions().First().ToBraceString();
+        var mana = ManaCost.Parse(card.ManaCost).HybridResolutions().First().ToBraceString() + extraMana;
         if (card.Zone != ZoneType.Exile && card.Owner == caster)
             return await CannotBeCounteredGames.Cast(game, caster, card, mana, targets);
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Falcon and Redwing	hash	18a36d4ef1f92dbf	
+Falcon and Redwing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Human Bird Hero 1/2
+Falcon and Redwing	1	family:combat-keyword(flying)	Flying
+Falcon and Redwing	2	family:triggered(watched-event;Whenever ~ deal combat damage to a player^ create that many 1/1 white Bird creature tokens with flying^ then put a +1/+1 counter on ~.)	Whenever Falcon and Redwing deal combat damage to a player, create that many 1/1 white Bird creature tokens with flying, then put a +1/+1 counter on Falcon and Redwing.

@@ -12,7 +12,7 @@ namespace Majik.Core.CardText.Families;
 /// <see cref="EffectDef.Modal"/> whose modes keep their own targets (CR 700.2c), in printed order (CR 608.2c).
 /// <para>Citation: <c>header;family~words|family~words</c>, the commas written <c>%2C</c>.</para>
 /// </summary>
-public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
+public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter, IKickedSpellWriter
 {
     public const string FamilyName = "modal-spell";
 
@@ -21,7 +21,7 @@ public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
 
     // A null maximum means any number of the printed modes. "Both" requires exactly two printed options (CR 700.2).
     private protected readonly record struct Header(string Words, string Key, int Min, int? Max, int? Count = null,
-        ModeLimit? Limit = null)
+        ModeLimit? Limit = null, OptionalPriceKind? BothWith = null)
     {
         public bool Fits(int modes) => modes >= 2 && (Count is null || Count == modes);
     }
@@ -29,6 +29,8 @@ public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
     private static readonly Header[] ModalHeaders =
     [
         new("Choose one —", "one", 1, 1),
+        new("Choose one. If this spell was cast using teamwork, choose both instead.", "one-teamwork-both",
+            1, 1, Count: 2, BothWith: OptionalPriceKind.Teamwork),
         new("Choose one or both —", "one-or-both", 1, 2, Count: 2),
         new("Choose one or more —", "one-or-more", 1, null),
         new("Choose two —", "two", 2, 2),
@@ -90,7 +92,8 @@ public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
             || card.Layout is not (null or "normal") || card.Faces.Count != 0 || !LineText.HasOneFace(card)
             || !(LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))) return null;
         foreach (var known in _headers)
-            if (known.Words == header.Text && known.Fits(printed.Parts.Count - 1)) return known;
+            if (known.Words == header.Text && known.Fits(printed.Parts.Count - 1)
+                && (known.BothWith is not { } price || OptionalCastPriceFamily.Prints(card, price))) return known;
         return null;
     }
 
@@ -173,8 +176,11 @@ public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
             built.Add(mode);
         }
 
-        var whole = new SpellDef(Seq<TargetSpec>.Empty,
-            new EffectDef.Modal(header.Min, header.Max ?? built.Count, new Seq<ModeDef>(built), header.Limit));
+        var options = new Seq<ModeDef>(built);
+        var ordinary = new EffectDef.Modal(header.Min, header.Max ?? built.Count, options, header.Limit);
+        var whole = header.BothWith is { } paid
+            ? new SpellDef(default, ordinary, new SpellDef(default, new EffectDef.Modal(2, 2, options)), KickedWording.Extra, paid)
+            : new SpellDef(default, ordinary);
         return Write(whole, reading.Self ?? "") is null ? null : whole;
     }
 
@@ -202,17 +208,27 @@ public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
 
     private protected static AbilitySourceCall? Write(SpellDef spell, string cardName)
     {
-        if (spell is not { Targets.Count: 0, Kicked: null, Effect: EffectDef.Modal modal }) return null;
+        if (spell is not { Targets.Count: 0, Effect: EffectDef.Modal modal }) return null;
         var writer = new DefinitionSourceWriter(cardName);
-        var targeted = modal.Modes.Any(mode => mode.Targets.Count > 0);
-        return ((targeted ? null : modal.SourceIn(writer)) ?? modal.TargetedSourceIn(writer)) is { } source
-            ? AbilitySourceCall.Needing($"Spell(static _ => {{ }}, {source})", [.. writer.Namespaces])
-            : null;
+        if (SourceOf(modal) is not { } source) return null;
+        var price = "";
+        if (spell.Kicked is { } paid)
+        {
+            if (spell.PaidKind != OptionalPriceKind.Teamwork || modal is not { Min: 1, Max: 1, Limit: null }
+                || modal.Modes.Count != 2 || paid is not { Targets.Count: 0, Effect: EffectDef.Modal { Min: 2, Max: 2, Limit: null } both }
+                || both.Modes != modal.Modes || SourceOf(both) is not { } paidSource) return null;
+            price = $", kicked: new SpellDef(default, {paidSource}), paidKind: OptionalPriceKind.{spell.PaidKind}";
+        }
+        return AbilitySourceCall.Needing($"Spell(static _ => {{ }}, {source}{price})", [.. writer.Namespaces]);
+
+        string? SourceOf(EffectDef.Modal options) =>
+            (options.Modes.Any(mode => mode.Targets.Count > 0) ? null : options.SourceIn(writer)) ?? options.TargetedSourceIn(writer);
     }
 
     private protected virtual AbilitySourceCall? WriteSpell(SpellDef spell, string cardName) =>
         spell.Effect is EffectDef.Modal modal
-        && _headers.Any(header => header.Limit == modal.Limit)
+        && _headers.Any(header => header.Limit == modal.Limit
+            && header.BothWith == (spell.Kicked is null ? null : spell.PaidKind))
         && modal.Modes.All(mode => Unended(mode.Text) is { } words
             && OneLineSpell.Read(words, FaceOf(mode.Text, cardName))
                 is { } read && read.Spell.Targets == mode.Targets && read.Spell.Effect == mode.Effect)

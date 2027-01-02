@@ -2,10 +2,11 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>The intervening condition refers to the kicker printed on the same object (CR 603.4, 702.33e).</summary>
+/// <summary>The intervening condition refers to a price printed on the same object (CR 603.4, 702.33e, 702.166b).</summary>
 public sealed class SourceWasKickedFamily : INodeFamily<ConditionDef.SourceWasKicked>
 {
     private const string Printed = "It was kicked";
+    private const string Bargained = "It was bargained";
 
     public string Id => "condition.source-was-kicked";
     public NodeKind Kind => NodeKind.Condition;
@@ -13,7 +14,7 @@ public sealed class SourceWasKickedFamily : INodeFamily<ConditionDef.SourceWasKi
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 400.7d", "CR 603.4", "CR 702.33e"],
+        Rules = ["CR 400.7d", "CR 603.4", "CR 702.33e", "CR 702.166b"],
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352984695",
         Form = ProofForm.PerCardGames,
     };
@@ -21,6 +22,8 @@ public sealed class SourceWasKickedFamily : INodeFamily<ConditionDef.SourceWasKi
     public ConditionDef.SourceWasKicked? Read(Phrase phrase, IGrammar grammar)
     {
         if (phrase.Card is not { Name.Length: > 0, Faces.Count: 0 } card) return null;
+        if (phrase.Text == Bargained) return OptionalCastPriceFamily.PrintsBargain(card)
+            ? new ConditionDef.SourceWasKicked(card.Name) { LinkedPrice = OptionalPriceKind.Bargain } : null;
         var pronoun = phrase.Text is "He was kicked" or "She was kicked" ? phrase.Text[..phrase.Text.IndexOf(' ')] : null;
         if (pronoun is null && phrase.Text != Printed && !phrase.Text.StartsWith(Printed + " ", StringComparison.Ordinal))
             return null;
@@ -42,7 +45,8 @@ public sealed class SourceWasKickedFamily : INodeFamily<ConditionDef.SourceWasKi
             ? condition with { KickerIndex = index, KickerPrice = price } : null;
     }
 
-    public string Render(ConditionDef.SourceWasKicked node, IRenderer renderer) => node.KickerPrice is { } price
+    public string Render(ConditionDef.SourceWasKicked node, IRenderer renderer) =>
+        node.LinkedPrice == OptionalPriceKind.Bargain ? Bargained : node.KickerPrice is { } price
         ? $"{Printed} with its {price} kicker"
         : node.ExactCount == 2 ? Printed + " twice" : node.Pronoun is { } pronoun ? pronoun + " was kicked" : Printed;
 }

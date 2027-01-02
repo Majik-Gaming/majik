@@ -25,7 +25,8 @@ internal static partial class KickedReferences
         if (basis.Effect is EffectDef.ReturnFromGraveyard && words == "put that card onto the battlefield tapped")
             words = "return that card to the battlefield tapped";
         // The shortened damage sentence omits the same recipient after the new amount.
-        if (source && words.EndsWith(" damage", StringComparison.Ordinal)
+        if ((source || words.StartsWith(face.Name + " deals ", StringComparison.Ordinal))
+            && words.EndsWith(" damage", StringComparison.Ordinal)
             && first.LastIndexOf(" damage to ", StringComparison.Ordinal) is var at and >= 0)
             words += first[(at + " damage".Length)..];
 

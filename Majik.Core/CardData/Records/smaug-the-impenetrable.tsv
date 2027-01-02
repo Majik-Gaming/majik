@@ -1,0 +1,5 @@
+card	line	proved by	text
+Smaug the Impenetrable	hash	434146b02490b2cc	
+Smaug the Impenetrable	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{R} Legendary Creature — Dragon 8/7
+Smaug the Impenetrable	1	family:combat-keyword(flying;indestructible;haste)	Flying, indestructible, haste
+Smaug the Impenetrable	2	family:triggered(watched-event;Whenever ~ is dealt noncombat damage^ create that many Treasure tokens.)	Whenever Smaug is dealt noncombat damage, create that many Treasure tokens.

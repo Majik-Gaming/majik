@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kellan's Lightblades	hash	39ea8c971b5235c9	
+Kellan's Lightblades	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Kellan's Lightblades	1	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:optional-cast-price(Bargain)	Bargain
+Kellan's Lightblades	2	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:spell-instruction(kicked;Kellan's Lightblades deals 3 damage to target attacking or blocking creature. If this spell was bargained%2C destroy that creature instead)	Kellan's Lightblades deals 3 damage to target attacking or blocking creature. If this spell was bargained, destroy that creature instead.

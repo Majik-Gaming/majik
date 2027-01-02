@@ -322,7 +322,10 @@ public sealed partial class StaticGrantLinesInAGameTests
         }
 
         var nonlands = table.You.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => !card.HasType(CardType.Land));
-        (await Fire(game, table, host, parts.Quote)).Should().Be(Expected(parts, nonlands), $"{name}: the quoted trigger does what is printed");
+        if (PowerTokenQuote(parts.Quote) is { } tokenQuote)
+            await ActivatePowerTokenQuote(game, table, host, tokenQuote);
+        else
+            (await Fire(game, table, host, parts.Quote)).Should().Be(Expected(parts, nonlands), $"{name}: the quoted trigger does what is printed");
 
         if (host.Zone == ZoneType.Battlefield)
         {
@@ -402,6 +405,33 @@ public sealed partial class StaticGrantLinesInAGameTests
             LibraryToGraveyard: loots ? 1 : surveilled, Discarded: loots ? 1 : 0,
             DamagedCreatureExiled: Says(ExileThatCreatureInstructionGame.Instruction),
             Ventures: Says("venture into the dungeon") ? 1 : 0);
+    }
+
+    private static TriggeredCreatureToken? PowerTokenQuote(string quote)
+    {
+        const string head = "{T}: Create X ";
+        const string tail = ", where X is this creature's power. Exile them at the beginning of the next end step.";
+        if (!quote.StartsWith(head, StringComparison.Ordinal) || !quote.EndsWith(tail, StringComparison.Ordinal)) return null;
+        return TriggeredCreatureToken.Read("create two " + quote[head.Length..^tail.Length]);
+    }
+
+    private static async Task ActivatePowerTokenQuote(TestGame game, Table table, Permanent bearer, TriggeredCreatureToken token)
+    {
+        game.SetTurn(table.Foe, StepStateType.PostCombatMain);
+        bearer.ClearSummoningSickness();
+        var ability = Assert.Single(bearer.Abilities.OfType<ActivatedAbility>());
+        Assert.True(await game.ActivateAsync(table.You, ability));
+        Assert.True(bearer.IsTapped);
+        bearer.Counters.Add(CounterType.PlusOnePlusOne, 2);
+        var power = bearer.GetEffectivePower();
+        var before = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
+        await game.ResolveAsync();
+
+        var made = DeathTokenBatchEffectGame.Tokens(game).Where(entrant => !before.Contains(entrant)).ToArray();
+        token.Compare(table.You, made, power);
+        var moves = game.Record<CardMovedEvent>();
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.All(made, entrant => Assert.Contains(moves, move => move.Card == entrant && move.ToZone == ZoneType.Exile));
     }
 
     private static Outcome CopyOutcome(string copies, bool haste, bool tapped, bool exiled) =>

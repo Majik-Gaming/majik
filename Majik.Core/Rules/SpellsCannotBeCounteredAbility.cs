@@ -33,34 +33,35 @@ public sealed class SpellsCannotBeCounteredAbility : IStaticAbility
     public bool IsActive() => true;
     public void ApplyEffect() { }
 
-    private bool Covers(IStackObject target)
+    private bool Covers(Player controller, ICard? spell)
     {
-        if (Definition.YoursOnly && !ReferenceEquals(Controller, target.Controller)) return false;
-        if (target is not ISpell spell) return Definition.IncludesAbilities;
+        if (Definition.YoursOnly && !ReferenceEquals(Controller, controller)) return false;
+        if (spell is null) return Definition.IncludesAbilities;
         IReadOnlySet<ValueObjects.ManaColor>? colors = null;
-        return Definition.Filter.Matches(spell.Card, ref colors);
+        return Definition.Filter.Matches(spell, ref colors);
     }
 
     /// <summary>True when a permanent's ability says <paramref name="target"/> can't be countered now. It reads the
     /// abilities each permanent has (CR 613.1f, 707.2, 708.2), as <see cref="CastKeywordGrants"/> does, so nothing is
     /// registered that could outlive or miss the source. The bots ask it for each spell on the stack: no allocation.</summary>
-    internal static bool Protects(IStackObject target)
+    internal static bool Protects(IStackObject target) => Protects(target.Controller, (target as ISpell)?.Card);
+
+    internal static bool Protects(Player controller, ICard? spell)
     {
-        if (target.Controller.Game is not { } game) return AnyOf(target.Controller, target);
-        // A permanent is in its owner's zone and counts for its controller, so every battlefield is read.
+        if (controller.Game is not { } game) return AnyOf(controller, controller, spell);
         for (var i = 0; i < game.Players.Count; i++)
-            if (AnyOf(game.Players[i], target)) return true;
+            if (AnyOf(game.Players[i], controller, spell)) return true;
         return false;
     }
 
-    private static bool AnyOf(Player player, IStackObject target)
+    private static bool AnyOf(Player player, Player controller, ICard? spell)
     {
         var battlefield = player.Zones.Battlefield.CardsView;
         for (var i = 0; i < battlefield.Count; i++)
         {
             var abilities = battlefield[i].Abilities;
             for (var j = 0; j < abilities.Count; j++)
-                if (abilities[j] is SpellsCannotBeCounteredAbility found && found.Covers(target)) return true;
+                if (abilities[j] is SpellsCannotBeCounteredAbility found && found.Covers(controller, spell)) return true;
         }
         return false;
     }

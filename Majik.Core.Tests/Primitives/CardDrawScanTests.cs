@@ -43,17 +43,14 @@ public class CardDrawScanTests
         // A searched card put into hand, on the path with no zone service (#4616).
         ["CardData/Definitions/CardDefRuntime.cs"] = 1,
         ["CardData/Factories/FierceEmpathFactory.cs"] = 1,
-        ["CardData/Factories/GrimTutorFactory.cs"] = 1,
         ["CardData/Factories/KarnScionOfUrzaFactory.cs"] = 1,
         ["CardData/Factories/MastermindsAcquisitionFactory.cs"] = 1,
         ["CardData/Factories/NarsetParterOfVeilsFactory.cs"] = 1,
-        ["CardData/Factories/RuneScarredDemonFactory.cs"] = 1,
         ["CardData/Factories/WaterloggedTeachingsFactory.cs"] = 1,
         ["CardData/Factories/WishclawTalismanFactory.cs"] = 1,
         ["CardData/OracleActivatedAbilityBinder.cs"] = 1,
         ["CardData/OracleTriggeredAbilityBinder.cs"] = 1,
         ["CardData/SagaBinder.cs"] = 1,
-        ["CardData/SpellTemplates/Templates/Search/SearchSpellFactory.cs"] = 1,
         // Opening hands (CR 103.5) are dealt before the game starts; no
         // draw trigger, miracle or turn tally applies to them.
         ["Game/MulliganController.cs"] = 1,

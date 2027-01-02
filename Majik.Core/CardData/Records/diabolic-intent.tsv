@@ -1,0 +1,5 @@
+card	line	proved by	text
+Diabolic Intent	hash	8e411aa6a55f3ecd	
+Diabolic Intent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Diabolic Intent	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Diabolic Intent	2	family:spell-instruction(search-library;search your library for a card%2C put that card into your hand%2C then shuffle)	Search your library for a card, put that card into your hand, then shuffle.

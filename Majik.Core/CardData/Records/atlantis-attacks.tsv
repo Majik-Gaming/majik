@@ -1,0 +1,5 @@
+card	line	proved by	text
+Atlantis Attacks	hash	34f5c4c1c703da3b	
+Atlantis Attacks	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Sorcery
+Atlantis Attacks	1	TeamworkInAGameTests.TeamworkChangesTheAnnouncedSpell, family:optional-cast-price(Teamwork 4)	Teamwork 4
+Atlantis Attacks	2	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, TeamworkInAGameTests.TeamworkChangesTheAnnouncedSpell, family:modal-spell(one-teamwork-both;spell-instruction~Target player creates a 6/5 blue Leviathan creature token with hexproof|spell-instruction~Return one or two target nonland permanents to their owners' hands)	Choose one. If this spell was cast using teamwork, choose both instead. • Target player creates a 6/5 blue Leviathan creature token with hexproof. • Return one or two target nonland permanents to their owners' hands.

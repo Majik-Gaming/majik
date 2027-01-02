@@ -33,7 +33,7 @@ public static class LibraryShuffle
         ShuffleLibrary(player, reason, opening: false);
 
     /// <summary>CR 701.24b, e. Shuffle with the found card set aside, then put it on top in the same action.</summary>
-    internal static void ShufflePuttingOnTop(Player player, string reason, ICard? found) =>
+    internal static void ShufflePuttingOnTop(Player player, string reason, IReadOnlyList<ICard> found) =>
         ShuffleLibrary(player, reason, opening: false, found);
 
     /// <summary>CR 701.24c/e. The library is shuffled even if the move is replaced or has no card to reorder.</summary>
@@ -56,14 +56,18 @@ public static class LibraryShuffle
             player.Zones.Library.Shuffle(GameRandomRegistry.ForLibrary(player, legacyOverride: legacyOverride));
     }
 
-    private static void ShuffleLibrary(Player player, string reason, bool opening, ICard? found = null)
+    private static void ShuffleLibrary(Player player, string reason, bool opening, IReadOnlyList<ICard>? found = null)
     {
         if (player is null) return;
         var rng = GameRandomRegistry.ForLibrary(player, opening);
         var lib = player.Zones.Library;
         var countBefore = lib.Count;
-        if (found is null) lib.Shuffle(rng);
+        if (found is null || found.Count == 0) lib.Shuffle(rng);
+        else if (found is [var only]) ((Zone)lib).ShufflePuttingOnTop(rng, only);
         else ((Zone)lib).ShufflePuttingOnTop(rng, found);
+
+        // CR 401.4, 701.24b. The searcher knows the chosen order after the shuffle clears earlier looks.
+        if (found is { Count: > 0 }) HiddenZoneReveals.RememberLibraryOrder(found, player);
 
         var bus = EventBusRegistry.Get(player);
         bus?.Publish(new LibraryShuffledEvent(player, reason, countBefore));

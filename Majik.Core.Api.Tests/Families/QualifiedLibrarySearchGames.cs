@@ -254,9 +254,9 @@ public sealed class QualifiedLibrarySearchGames
     [Theory]
     [InlineData("Search your library for a creature card, reveal it, put it into your hand, then shuffle and draw a card.")]
     [InlineData("Search your library for a creature card, reveal it, shuffle, then put it into your hand.")]
-    [InlineData("Search your library for a creature card, put it into your hand, then shuffle.")]
+    [InlineData("Search your library for a creature card, put them into your hand, then shuffle.")]
     [InlineData("Search your library for an instant card, put it onto the battlefield, then shuffle.")]
-    [InlineData("Search your library for up to three artifact cards, reveal them, put them into your hand, then shuffle.")]
+    [InlineData("Search your library for up to three artifact card, reveal them, put them into your hand, then shuffle.")]
     public void SimilarSpellsHaveNoSearchInstructionClaim(string text)
     {
         var row = new CardEntity { Name = "Search fixture", TypeLine = "Sorcery", Layout = "normal", OracleText = text };

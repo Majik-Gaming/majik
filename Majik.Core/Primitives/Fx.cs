@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardData;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
@@ -1049,7 +1050,10 @@ public static class Fx
     /// <param name="asCost">CR 107.5, 118.3 — the tap pays a cost: a permanent
     /// that can't be tapped throws instead of doing nothing.</param>
     /// <returns>Whether it became tapped.</returns>
-    public static bool Tap(Permanent permanent, Player? causedBy, bool asCost = false)
+    public static bool Tap(Permanent permanent, Player? causedBy, bool asCost = false) =>
+        Tap(permanent, causedBy, asCost, paidPrice: null);
+
+    internal static bool Tap(Permanent permanent, Player? causedBy, bool asCost, OptionalPriceKind? paidPrice)
     {
         ArgumentNullException.ThrowIfNull(permanent);
         if (!WouldTap(permanent))
@@ -1057,7 +1061,7 @@ public static class Fx
             if (asCost) throw new InvalidOperationException($"{permanent.Name} can't be tapped to pay a cost");
             return false;
         }
-        permanent.Tap(causedBy);
+        permanent.Tap(causedBy, paidPrice);
         return true;
     }
 

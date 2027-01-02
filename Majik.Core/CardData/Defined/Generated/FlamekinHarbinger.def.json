@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FlamekinHarbinger", "name": "Flamekin Harbinger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Elemental", "Shaman"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardSubtype", "subtype": "Elemental"},
+        "to": "TopAfterShuffle"
+      },
+      "optional": true
+    }]
+  }]}
+}

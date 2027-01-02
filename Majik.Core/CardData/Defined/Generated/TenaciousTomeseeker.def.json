@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "TenaciousTomeseeker", "name": "Tenacious Tomeseeker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "OptionalCastPriceDef", "kind": "Bargain",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Enchantment"},
+            "IsAToken"
+          ]},
+          "count": 1, "noun": "an artifact, enchantment, or token"
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+        "targets": [{
+          "description": "target instant or sorcery card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Instant"},
+                {"$type": "HasCardType", "type": "Sorcery"}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          }
+        }],
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Tenacious Tomeseeker", "linkedPrice": "Bargain"}
+      }
+    ]
+  }]}
+}

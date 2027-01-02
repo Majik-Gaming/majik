@@ -20,12 +20,12 @@ public class OracleTriggeredAbilityBinderTests
 
     [Theory]
     [InlineData("Colossal Plow")]
-    [InlineData("Hoard Hauler")]
+    [InlineData("Mole Module")]
     [InlineData("Luxurious Locomotive")]
     public void VehicleSelfReferenceDoesNotInstallPartOfATrigger(string name)
     {
         // CR 603.1, 608.2c. A draw without the discard, life without the other instructions,
-        // or one Treasure in place of a variable number is not the printed ability.
+        // or milling without offering the permanent is not the printed ability.
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var vehicle = DeckCardShellBuilder.Build(row);
         OracleTriggeredAbilityBinder.Bind(vehicle, row, _alice).Should().BeEmpty();

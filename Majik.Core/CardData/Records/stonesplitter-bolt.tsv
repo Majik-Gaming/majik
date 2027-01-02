@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stonesplitter Bolt	hash	4ded652f9eabcbf1	
+Stonesplitter Bolt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R} Instant
+Stonesplitter Bolt	1	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:optional-cast-price(Bargain)	Bargain
+Stonesplitter Bolt	2	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:spell-instruction(kicked;Stonesplitter Bolt deals X damage to target creature or planeswalker. If this spell was bargained%2C it deals twice X damage to that permanent instead)	Stonesplitter Bolt deals X damage to target creature or planeswalker. If this spell was bargained, it deals twice X damage to that permanent instead.
