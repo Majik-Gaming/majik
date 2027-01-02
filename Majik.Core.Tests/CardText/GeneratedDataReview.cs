@@ -119,6 +119,17 @@ internal static class GeneratedDataReview
             PrintedCastCosts.OracleKickers(row).ElementAtOrDefault(index)?.ManaText == text,
         (ConditionDef.SourceWasKicked, nameof(ConditionDef.SourceWasKicked.Pronoun)) =>
             row.OracleText?.Contains($", if {text.ToLowerInvariant()} was kicked,", StringComparison.Ordinal) == true,
+        (ConditionDef.DamageToDepartingPermanent, nameof(ConditionDef.DamageToDepartingPermanent.Dealer)) =>
+            SelfReference.IsWholeReference(text, row)
+            && row.OracleText?.Contains($", if {text} dealt damage to it this turn,", StringComparison.Ordinal) == true,
+        (ConditionDef.DepartingPermanent { Test: ObjectFilter.PowerCompared }, nameof(ConditionDef.DepartingPermanent.Pronoun)) =>
+            text is "Its" or "Her" or "His"
+            && row.OracleText?.Contains($", if {text.ToLowerInvariant()} power was ", StringComparison.Ordinal) == true,
+        (ConditionDef.DepartingPermanent { Test: ObjectFilter.Not { A: ObjectFilter.IsAToken } } departure,
+            nameof(ConditionDef.DepartingPermanent.Pronoun)) => text == "It" && row.OracleText?.Contains(
+                departure.ContractedSubject ? ", if it's not a token," : ", if it isn't a token,", StringComparison.Ordinal) == true,
+        (ConditionDef.DepartingPermanent, nameof(ConditionDef.DepartingPermanent.Pronoun)) =>
+            text == "It" && row.OracleText?.Contains(", if it had ", StringComparison.Ordinal) == true,
         (SuspendDef, nameof(SuspendDef.Mana)) => IsManaCost(text) && ManaCostFamily.IsFixedCost(text),
         (TapManaDef, nameof(TapManaDef.Outputs)) or (EffectDef.AddFixedMana, nameof(EffectDef.AddFixedMana.Mana))
             or (TappedForManaDef, nameof(TappedForManaDef.Adds)) or (AlternateTapManaDef, nameof(AlternateTapManaDef.Output))

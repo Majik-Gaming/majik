@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "DroolingOgre", "name": "Drooling Ogre",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Ogre"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "APlayer",
+        "spell": {"$type": "Type", "value": "Artifact"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "GainControl",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "recipient": "TriggeringPlayer"
+      }
+    }]
+  }]}
+}

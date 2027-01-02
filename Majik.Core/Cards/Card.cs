@@ -531,12 +531,26 @@ public partial class Card : ICard
         using var change = !ReferenceEquals(previous, controller) && Zone == ZoneType.Battlefield
             ? Primitives.Fx.ChangeTogether(this) : null;
         _controller = controller;
+        FinishControl(previous, handedOver: false);
+    }
+
+    internal Player? StageBattlefieldControl(Player controller)
+    {
+        var previous = _controller;
+        if (previous is null || controller.HasLost || ReferenceEquals(previous, controller)) return null;
+        _controller = controller;
+        return previous;
+    }
+
+    internal void FinishControl(Player? previous, bool handedOver)
+    {
+        var controller = _controller;
         if (!ReferenceEquals(previous, controller))
         {
             if (previous is not null && controller is not null
                 && this is Permanent permanent && HeldBy is Zones.Zone { Type: ZoneType.Battlefield } held)
             {
-                permanent.ChangedControlOnBattlefield(held, previous, controller);
+                permanent.ChangedControlOnBattlefield(held, previous, controller, handedOver);
             }
             // CR 108.4 — registrations that read the controller are redone.
             _battlefieldRegistrations?.OnControllerChanged(this);

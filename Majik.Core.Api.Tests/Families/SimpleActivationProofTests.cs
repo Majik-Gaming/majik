@@ -1055,7 +1055,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                     (intent, _) => { replaced++; return intent with { ToZone = ZoneType.Exile }; }));
             // CR 614.16: twice as many tokens. Placed after the costs, so that only the instruction meets it.
             if (printed.Tokens is not null || printed.PredefinedBatch is not null) game.Place(table.You, "Doubling Season");
-            if (mills) game.Place(table.You, "Rest in Peace");
+            if (mills || printed.SharedInstruction is { SwitchesPowerAndToughness: true })
+                game.Place(table.You, "Rest in Peace");
             // A destroyed permanent is exiled instead, and an exiled one goes to the graveyard (CR 614.6).
             if (printed.Removal is { } removal)
             {

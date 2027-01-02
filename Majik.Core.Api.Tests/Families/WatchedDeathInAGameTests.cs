@@ -264,6 +264,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         foreach (var reading in PoolReadings())
         {
             using var game = Table.New(deck: ScenarioKit.Library);
+            if (TriggeredLineFamily.Frame(reading) is { } conditional && DepartureConditionCardGame.Plays(conditional))
+            {
+                await DepartureConditionCardGame.PlayFixture(game, conditional, conditional, sourceLeaves: true);
+                continue;
+            }
             if (TriggeredLineFamily.Frame(reading) is { When: TriggerDef.ObjectLeaves } attachment
                 && AttachSourceInstructionGame.MoveOf(attachment) is not null)
             {
@@ -356,6 +361,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         foreach (var reading in PoolReadings())
         {
             using var game = Table.New(deck: ScenarioKit.Library);
+            if (TriggeredLineFamily.Frame(reading) is { } conditional && DepartureConditionCardGame.Plays(conditional))
+            {
+                await DepartureConditionCardGame.PlayFixture(game, conditional, conditional, deathReplaced: true);
+                continue;
+            }
             if (TriggeredLineFamily.Frame(reading) is { When: TriggerDef.ObjectLeaves } attachment
                 && AttachSourceInstructionGame.MoveOf(attachment) is not null)
             {
@@ -592,7 +602,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(
                         product.Head == WatchedCombatDamageEventGame.EnchantedPlayer
                             ? EnchantCreatureFamily.Host.Player : EnchantCreatureFamily.Host.Creature))
-                : product.Head == AttachedAttackEventGame.Equipped
+                : product.Head is AttachedAttackEventGame.Equipped or WatchedDepartureEventGame.EquippedDeath
                     || product.Head.StartsWith("Whenever equipped creature deals ", StringComparison.Ordinal)
                     ? CardDefinition.Artifact("Fixture Source", "").WithSubtype(CardSubtype.Equipment)
                 : product.Kicked is { } kicked
@@ -861,7 +871,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             && on is not (WatchedCombatDamageRow or GroupCombatDamageRow or AttachedCombatDamageRow or AttachedDamageRow)
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.BecomeForm or EffectDef.DealDamageTogether
                 or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd } or EffectDef.DoubleSourcePower
-                or EffectDef.MayPay { Price: CostDef.ReturnPermanents }
+                or EffectDef.SwitchPowerAndToughness or EffectDef.MayPay { Price: CostDef.ReturnPermanents }
                 or EffectDef.ReturnChosenToOwnersHand { Who: Drawers.TriggeringPlayer })
             && frame.Effect is not EffectDef.Instructions { Steps: [EffectDef.Untap, EffectDef.BecomeForm] }
             && frame.Effect is not EffectDef.InsteadIf { Usually: EffectDef.BecomeForm, Instead: EffectDef.BecomeForm }
@@ -894,9 +904,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (frame.If is not null && controlCondition is null && damageCondition is null) return null;
             words = words.Replace("~", "this creature", StringComparison.Ordinal);
         }
-        if (frame.When is TriggerDef.ActionCompleted
-            || frame.When is TriggerDef.BecomesTarget && words.StartsWith("~ deals ", StringComparison.Ordinal)
-            || frame.Effect is EffectDef.MayPay { Price: CostDef.ReturnPermanents, Then: EffectDef.RestrictCombat })
+        if (frame.Effect is EffectDef.SwitchPowerAndToughness
+                or EffectDef.MayPay { Price: CostDef.ReturnPermanents, Then: EffectDef.RestrictCombat }
+            || frame.When is TriggerDef.ActionCompleted
+            || frame.When is TriggerDef.BecomesTarget && words.StartsWith("~ deals ", StringComparison.Ordinal))
             words = words.Replace("~", "this creature", StringComparison.Ordinal);
         if (frame.If is ConditionDef.SourceInZone { Zone: ZoneType.Graveyard })
         {
@@ -963,7 +974,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (tapped) source.Tap();
         if (words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal))
             for (var pick = 0; pick < (on is WatchedCombatDamageEventGame
-                || on is WatchedEntryEventGame && then is (BecomeFormInstructionGame or GainControlInstructionGame) ? 2 : 1); pick++)
+                || on is WatchedEntryEventGame && then is (BecomeFormInstructionGame or GainControlInstructionGame)
+                || on is (WatchedEntryEventGame or YourCastEventGame) && then is SwitchPowerAndToughnessInstructionGame ? 2 : 1); pick++)
                 game.Script(you).QueueYesNo(true);
         then.ArrangeFor(on, game, you, source, head, words);
         Action<int> Watch() => Observe(allowDeparture: true);
@@ -1085,6 +1097,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             : words.Own is TapHostEffectGame && words.Subject != "~"
             ? CardDefinition.Enchantment("Fixture Source", "").WithSubtypes(CardSubtype.Aura)
                 .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+            : (PrintedBaseSize.Of(words.Trigger) ?? PrintedBaseSize.Of(words.Subject)) is { } size
+            ? CardDefinition.Creature("Fixture Source", "", size.Power, size.Toughness)
             // "power 2 or less" and "power 5 or greater" are ones the source meets, so that "another" has it to leave out.
             : EventCounterGames.SourceDefinition(words,
                 // Match the source colour so "another" has a qualified object to leave out.
@@ -1244,6 +1258,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 if (TriggeredLineFamily.Frame(lines[i].Reading) is { When: TriggerDef.WatchedDamage } damage)
                 {
                     await WatchedDamagePrintedGames.PlayDeclared(game, card, damage, line);
+                    continue;
+                }
+                if (TriggeredLineFamily.Frame(lines[i].Reading) is { } departure && DepartureConditionCardGame.Plays(departure))
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i], lines);
+                    await DepartureConditionCardGame.PlayCard(game, at, card, departure);
                     continue;
                 }
                 if (WatchedAttachmentPrintedGame.Knows(line))

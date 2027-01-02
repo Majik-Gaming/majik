@@ -58,9 +58,12 @@ public static class PtEffects
             whileOnBattlefield: true);
 
     /// <summary>"Switch its power and toughness", with no duration (7d).</summary>
-    public static DefinedEffect SwitchPt(Permanent target) =>
-        new(OnOne(new LayerPart.PtSwitch(), DurationDef.Indefinite), Layer.PT_Switch, Required(target),
-            whileOnBattlefield: true);
+    public static DefinedEffect SwitchPt(Permanent target) => SwitchPt(target, DurationDef.Indefinite);
+
+    internal static DefinedEffect SwitchPt(Permanent target, DurationDef duration, ICard? source = null, Player? you = null,
+        bool fromItself = false) =>
+        new(OnOne(new LayerPart.PtSwitch(), duration), Layer.PT_Switch, Required(target), you,
+            fromItself: fromItself, whileOnBattlefield: true, durationSource: source);
 
     // ---- what an animated permanent's own ability sets (a manland) ----
 
@@ -80,7 +83,7 @@ public static class PtEffects
 
     /// <summary>"Switch this creature's power and toughness until end of turn" (7d).</summary>
     public static DefinedEffect AnimatedSwitchPt(Permanent target) =>
-        Own(target, new LayerPart.PtSwitch(), Layer.PT_Switch, untilEndOfTurn: true);
+        SwitchPt(target, DurationDef.UntilEndOfTurn, fromItself: true);
 
     /// <summary>"Power and toughness are each equal to the number of creature
     /// cards in your graveyard", given by an animation (7b).</summary>

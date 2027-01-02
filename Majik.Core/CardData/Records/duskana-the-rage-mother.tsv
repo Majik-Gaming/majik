@@ -1,0 +1,5 @@
+card	line	proved by	text
+Duskana, the Rage Mother	hash	a59496d02763b7ee	
+Duskana, the Rage Mother	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G}{W} Legendary Creature — Bear 5/5
+Duskana, the Rage Mother	1	BaseSizeNounsInAGameTests.DuskanaCountsBaseSizeAtResolutionAndKeepsTriggersThatAlreadyFired, family:triggered(enters;When ~ enters^ draw a card for each creature you control with base power and toughness 2/2.)	When Duskana enters, draw a card for each creature you control with base power and toughness 2/2.
+Duskana, the Rage Mother	2	BaseSizeNounsInAGameTests.DuskanaCountsBaseSizeAtResolutionAndKeepsTriggersThatAlreadyFired, family:triggered(watched-event;Whenever a creature you control with base power and toughness 2/2 attacks^ it gets +3/+3 until end of turn.)	Whenever a creature you control with base power and toughness 2/2 attacks, it gets +3/+3 until end of turn.

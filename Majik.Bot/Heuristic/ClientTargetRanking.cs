@@ -36,7 +36,7 @@ internal static class ClientTargetRanking
         var watchedLand = StateChangeTargets.IsLandAura(ctx, request);
         var combatWard = TargetEffect.IsCombatWardCast(ctx, request);
         var labelDefaults = request.CandidatesSynthesized && attachment is null && effect.Polarity != TargetPolarity.Beneficial
-            && !watchedLand && request.PreviewedDamage is null && !combatWard
+            && !watchedLand && request.PreviewedDamage is null && !combatWard && !effect.SwitchesPowerAndToughness
             && !(request.Effect is not null && effect.Damage > 0)
             && !(request.MinTargets == 0 && request.Intent is BotIntent.Removal or BotIntent.Tutor);
         if (request.LegalCandidates.Count == 0 || labelDefaults)
@@ -75,6 +75,9 @@ internal static class ClientTargetRanking
                     return (candidate: c, score: attachment is null ? removed
                         : StaticBearerPolicy.ScoreOfRemoving((Permanent)c) + Math.Clamp(removed * 0.01, -25, 25));
                 }
+                if (effect.SwitchesPowerAndToughness && c is Permanent switched)
+                    return (candidate: c, score: SwitchPowerAndToughnessPolicy.TargetValue(ctx, switched, beforeAttacks: true)
+                        + AimForecast.Points(price));
                 if (combatWard) return (candidate: c, score: TargetEffect.CombatWardValue(c, self));
                 if (watchedLand) return (candidate: c, score: StateChangeTargets.LandAuraScore(c, self, weights.Value));
                 var aimed = effect;
@@ -124,7 +127,7 @@ internal static class ClientTargetRanking
         // the bot itself, for Priest of Forgotten Gods).
         var chosen = scored.Take(request.MaxTargets)
             .Where((s, i) => i < request.MinTargets
-                || (effect.Polarity == TargetPolarity.Unknown
+                || (effect.Polarity == TargetPolarity.Unknown && !effect.SwitchesPowerAndToughness
                     && !(request.Intent == BotIntent.Removal && (s.score < 0 || ReferenceEquals(s.candidate, self))))
                 || s.score > 0)
             .Select(s => s.candidate)
@@ -141,7 +144,9 @@ internal static class ClientTargetRanking
     {
         var threat = Threat(ctx, self);
         var picks = SpellCopyPolicy.Retarget(ctx, self, request, copy,
-            (target, effect) => Score(target, self, effect, threat), out var scored);
+            (target, effect) => effect.SwitchesPowerAndToughness && target is Permanent switched
+                ? SwitchPowerAndToughnessPolicy.TargetValue(ctx, switched, beforeAttacks: true)
+                : Score(target, self, effect, threat), out var scored);
         if (picks.Count > 0) EmitDecision(ctx, self, request, picks, scored, sink);
         return picks;
     }

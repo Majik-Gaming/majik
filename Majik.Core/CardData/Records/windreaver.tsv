@@ -1,0 +1,8 @@
+card	line	proved by	text
+Windreaver	hash	5c660d639bef4133	
+Windreaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{U} Creature — Elemental 1/3
+Windreaver	1	family:combat-keyword(flying)	Flying
+Windreaver	2	family:self-keyword-grant({W};Vigilance)	{W}: This creature gains vigilance until end of turn.
+Windreaver	3	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{W})	{W}: This creature gets +0/+1 until end of turn.
+Windreaver	4	family:simple-activation(switch-power-and-toughness;{U}: Switch this creature's power and toughness until end of turn.)	{U}: Switch this creature's power and toughness until end of turn.
+Windreaver	5	family:simple-activation(return-self;{U}: Return this creature to its owner's hand.)	{U}: Return this creature to its owner's hand.

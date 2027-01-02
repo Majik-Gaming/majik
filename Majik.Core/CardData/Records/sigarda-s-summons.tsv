@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sigarda's Summons	hash	0261d5a431ce568a	
+Sigarda's Summons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Enchantment
+Sigarda's Summons	1	family:static-base-and-type(linked Creatures you control with +1/+1 counters on them have base power and toughness 4/4%2C have flying%2C and are Angels in addition to their other types.)	Creatures you control with +1/+1 counters on them have base power and toughness 4/4, have flying, and are Angels in addition to their other types.

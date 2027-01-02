@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "CircleOfTheMoonDruid", "name": "Circle of the Moon Druid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Human", "Elf", "Druid"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": "InYourTurn"},
+      "parts": [
+        {"$type": "Type", "change": {"$type": "RemoveTypes", "types": [], "supertypes": [],
+          "allCreatureTypes": true
+        }},
+        {"$type": "Type", "change": {"$type": "AddTypes", "types": [], "subtypes": ["Bear"], "supertypes": []
+        }},
+        {"$type": "PtSet", "formula": {"power": 4, "toughness": 2}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

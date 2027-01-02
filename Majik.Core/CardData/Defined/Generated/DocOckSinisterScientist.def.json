@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "DocOckSinisterScientist", "name": "Doc Ock, Sinister Scientist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Human", "Scientist", "Villain"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 8
+        }}},
+        "parts": [{"$type": "PtSet", "formula": {"power": 8, "toughness": 8}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "And",
+          "operands": [{"$type": "HasCardSubtype", "subtype": "Villain"}, "NotTheSource"]
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Hexproof"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

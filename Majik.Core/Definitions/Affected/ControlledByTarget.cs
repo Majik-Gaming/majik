@@ -12,6 +12,8 @@ public abstract partial record Affected
     /// 608.2h).</summary>
     public sealed record ControlledByTarget(Each Group, int Slot) : Affected
     {
+        public bool AlsoYou { get; init; }
+
         internal override int? TargetSlot => Slot;
 
         internal override Affected AtTargetSlot(int slot) => this with { Slot = slot };
@@ -21,12 +23,15 @@ public abstract partial record Affected
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
             context.Target(Slot) switch
             {
-                Player { IsInGame: true } player => Group.Resolve(context, player),
+                Player { IsInGame: true } player => AlsoYou && player != context.Controller
+                    ? [.. Group.Resolve(context, context.Controller), .. Group.Resolve(context, player)]
+                    : Group.Resolve(context, player),
                 Permanent { Controller: { IsInGame: true } controller } => Group.Resolve(context, controller),
                 _ => [],
             };
 
         internal override string? SourceIn(DefinitionSourceWriter writer) => Group.SourceIn(writer) is { } group
-            ? $"new Affected.ControlledByTarget({group}, {DefinitionLiterals.Number(Slot)})" : null;
+            ? $"new Affected.ControlledByTarget({group}, {DefinitionLiterals.Number(Slot)})"
+                + (AlsoYou ? " { AlsoYou = true }" : "") : null;
     }
 }

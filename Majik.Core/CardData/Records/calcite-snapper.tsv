@@ -1,0 +1,5 @@
+card	line	proved by	text
+Calcite Snapper	hash	f9ebd43aa27eaf08	
+Calcite Snapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Turtle 1/4
+Calcite Snapper	1	family:static-keyword(shroud)	Shroud
+Calcite Snapper	2	family:triggered(watched-event;Landfall — Whenever a land you control enters^ you may switch ~'s power and toughness until end of turn.)	Landfall — Whenever a land you control enters, you may switch this creature's power and toughness until end of turn.

@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	switch-power-and-toughness	Baseline	passed	InstructionRowProofTests.SwitchPowerAndToughness_Baseline	-
+spell-instruction	switch-power-and-toughness	ControlChange	passed	InstructionRowProofTests.SwitchPowerAndToughness_ControlChange	-
+spell-instruction	switch-power-and-toughness	LastKnownInformation	passed	InstructionRowProofTests.SwitchPowerAndToughness_Countered	-
+spell-instruction	switch-power-and-toughness	ThreeSeats	passed	InstructionRowProofTests.SwitchPowerAndToughness_ThreeSeats	-
+spell-instruction	switch-power-and-toughness	Replacement	passed	InstructionRowProofTests.SwitchPowerAndToughness_RestInPeace	-
+spell-instruction	switch-power-and-toughness	Copy	passed	InstructionRowProofTests.SwitchPowerAndToughness_Copy	-

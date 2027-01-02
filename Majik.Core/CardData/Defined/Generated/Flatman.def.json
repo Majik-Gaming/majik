@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Flatman", "name": "Flatman",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Mutant", "Hero"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 10
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{G}"}],
+      "effect": {"$type": "SwitchPowerAndToughness",
+        "who": {"$type": "ThisObject", "printedReference": "Flatman"},
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "flavorWord": "Origami-Fu"
+    }]
+  }]}
+}

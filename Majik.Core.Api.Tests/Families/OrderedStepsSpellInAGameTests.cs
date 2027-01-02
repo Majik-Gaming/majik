@@ -306,6 +306,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await LinkedCastInAGameTests.PlayBargain(name, seats);
             return;
         }
+        if (SwitchPowerAndToughnessInAGameTests.IsSwitchThenDraw(printed))
+        {
+            foreach (var seats in new[] { 2, 4 })
+                await SwitchPowerAndToughnessInAGameTests.PlaySwitchThenDraw(name, seats, losesTarget: false);
+            return;
+        }
         if (printed == CountedTapThenScry)
         {
             foreach (var seats in new[] { 2, 4 })
@@ -328,6 +334,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         {
             await control.Play(name, 2);
             await control.Play(name, 4);
+            return;
+        }
+        if (GiveGroupControlInAGameTests.OrderedGame(name, printed) is { } groupControl)
+        {
+            foreach (var seats in new[] { 2, 4 }) await groupControl(seats);
             return;
         }
         if (JoinedInstructionObservation.Read(printed) is { Discards: true } discard)
@@ -654,6 +665,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         foreach (var (row, printed, split, rider) in lines)
             foreach (var seats in new[] { 2, 4 })
             {
+                if (GiveGroupControlInAGameTests.OrderedGame(row.Name, printed.Text) is { } groupControl)
+                {
+                    await groupControl(seats);
+                    continue;
+                }
                 if (JoinedInstructionObservation.Read(printed.Text) is { Discards: true } discard)
                 {
                     var spell = Assert.IsType<SpellDef>(Family.DefineSpell(Family.Read(row, printed)!));

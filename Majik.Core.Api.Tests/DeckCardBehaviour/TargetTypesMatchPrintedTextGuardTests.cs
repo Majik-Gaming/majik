@@ -161,7 +161,7 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
             if (!a.Supertypes.IsSubsetOf(m.Supertypes) || a.NotSupertypes.Overlaps(m.Supertypes)) continue;
             if (!a.Subtypes.IsSubsetOf(m.Subtypes) || a.NotSubtypes.Overlaps(m.Subtypes)) continue;
             if ((a.Token && !m.Token) || (a.NotToken && m.Token)) continue;
-            if (a.Commander && !m.Commander) continue;
+            if ((a.Commander && !m.Commander) || (a.NotCommander && m.Commander)) continue;
             if (a.PermanentCard && (m.Types.Contains(CardType.Instant) || m.Types.Contains(CardType.Sorcery))) continue;
             return true;
         }

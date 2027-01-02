@@ -4,7 +4,7 @@ using Majik.Core.Domain.DomainEvents;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>Keeps home an attacker whose death in a block would, with the deaths already risked, cost the attacking
+/// <summary>Keeps home an attacker whose combat would, with the deaths already risked, cost the attacking
 /// player the game (CR 508.1, 603.2c, 704.5a–b). Both bots settle their attack through it.</summary>
 internal static class DepartureAttacks
 {
@@ -15,6 +15,8 @@ internal static class DepartureAttacks
         var ready = new Dictionary<Player, List<Permanent>>();
         var risked = new List<Permanent>();
         var risks = new Dictionary<Player, int>();
+        List<CombatExchangeForecast.Hit>? hits = triggers.HasDamageDepartures ? [] : null;
+        List<BlockerDeclaration>? blocks = triggers.HasDamageDepartures ? [] : null;
         Dictionary<Permanent, AttackChange>? changes = null;
         if (WatchedCombatForecast.For(you) is { ValuesDeclaration: true } forecast)
             forecast.Declaration(plan.Attackers, out changes);
@@ -32,9 +34,12 @@ internal static class DepartureAttacks
         {
             if (CreatureAttacksEvent.DefendingPlayerOf(attack.DefendingPlayerOrPlaneswalker) is not { } defender) return false;
             var blockers = Ready(defender);
+            var change = changes?.GetValueOrDefault(attack.Attacker) ?? default;
+            if (hits is not null && blocks is not null)
+                return DamageLoses(you, defender, attack, change, blockers, risked, hits, blocks);
             // A creature blocks one attacker, so no more of them die here than there are blockers.
             if (risks.GetValueOrDefault(defender) >= blockers.Count
-                || !Dies(defender, blockers, attack, changes?.GetValueOrDefault(attack.Attacker) ?? default)) return false;
+                || !Dies(defender, blockers, attack, change)) return false;
             risked.Add(attack.Attacker);
             if (triggers.WatchedDeparture(risked, you).LosesGame())
             {
@@ -52,6 +57,49 @@ internal static class DepartureAttacks
 
         List<Permanent> Ready(Player defender) => ready.TryGetValue(defender, out var known) ? known
             : ready[defender] = [.. defender.Zones.Battlefield.CardsView.Creatures().Where(creature => !creature.IsTapped)];
+    }
+
+    // CR 510.2, 603.4. Killing a blocker can also force the attacker’s controller to draw.
+    // Keep the riskiest exchange for each attack, using each blocker once, as in the ordinary death estimate.
+    private static bool DamageLoses(Player you, Player defender, AttackerDeclaration attack, AttackChange change,
+        List<Permanent> blockers, List<Permanent> risked, List<CombatExchangeForecast.Hit> hits, List<BlockerDeclaration> blocks)
+    {
+        var triggers = you.Game!.Services.Triggers;
+        var attacker = attack.Attacker;
+        CombatExchangeForecast.Outcome? worst = null;
+        BlockerDeclaration? chosen = null;
+        var draws = 0;
+        foreach (var blocker in blockers)
+        {
+            if (!BlockLegality.CanBlock(blocker, attacker, null)) continue;
+            var taken = false;
+            foreach (var previous in blocks)
+                if (previous.Blocker == blocker) { taken = true; break; }
+            if (taken) continue;
+            var block = new BlockerDeclaration(blocker, attacker);
+            var combat = CombatExchangeForecast.Play(defender, [attacker], new BlockPlan([block]),
+                attack.DefendingPlayerOrPlaneswalker, change);
+            if (combat.Departures.Count == 0) continue;
+            blocks.Add(block);
+            hits.AddRange(combat.Hits);
+            risked.AddRange(combat.Departures);
+            var value = triggers.WatchedDeparture(risked, you, exchange: new(hits, blocks));
+            risked.RemoveRange(risked.Count - combat.Departures.Count, combat.Departures.Count);
+            hits.RemoveRange(hits.Count - combat.Hits.Count, combat.Hits.Count);
+            blocks.RemoveAt(blocks.Count - 1);
+            if (value.LosesGame()) return true;
+            if (value.RequiredDraws <= draws && (worst is not null || !combat.Departures.Contains(attacker))) continue;
+            draws = value.RequiredDraws;
+            worst = combat;
+            chosen = block;
+        }
+        if (worst is not null)
+        {
+            risked.AddRange(worst.Departures);
+            hits.AddRange(worst.Hits);
+            blocks.Add(chosen!);
+        }
+        return false;
     }
 
     // Apart from the loop above, whose locals a lambda there would move to the heap for every attack.

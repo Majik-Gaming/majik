@@ -77,7 +77,7 @@ internal sealed partial class PrintedModeOutcome
         public readonly ZoneType Announced = zone;
         public int Power, Toughness, Damage, Plus, Loyalty;
         public readonly bool InitiallyTapped = live is Permanent { IsTapped: true };
-        public bool Tapped, Attacking, Blocking, Shielded;
+        public bool Tapped, Attacking, Blocking, Shielded, Switched;
         public List<string> Keywords = [];
         public string Token = "";
 
@@ -500,6 +500,11 @@ internal sealed partial class PrintedModeOutcome
                 row.Keywords = [.. row.Keywords.Union(keywords)];
             }
         }
+        else if (words == "Switch target creature's power and toughness until end of turn")
+        {
+            var creature = Pick("creature", picks, offered, ref slot)!;
+            creature.Switched = !creature.Switched;
+        }
         else if (Counters().Match(words) is { Success: true } counters)
         {
             Pick("creature", picks, offered, ref slot)!.Plus += Number(counters.Groups["n"].Value);
@@ -662,9 +667,11 @@ internal sealed partial class PrintedModeOutcome
     private int Anthems(Row row) => row.Is("creature") && row.Zone == ZoneType.Battlefield
         ? _rows.Count(other => other.Name == "Glorious Anthem" && other.Zone == ZoneType.Battlefield && other.Owner == row.Owner) : 0;
 
-    private int PowerOf(Row row) => row.Facts.Power + row.Power + row.Plus + Anthems(row);
+    private int PowerOf(Row row) =>
+        (row.Switched ? row.Facts.Toughness + row.Toughness : row.Facts.Power + row.Power) + row.Plus + Anthems(row);
 
-    private int ToughnessOf(Row row) => row.Facts.Toughness + row.Toughness + row.Plus + Anthems(row);
+    private int ToughnessOf(Row row) =>
+        (row.Switched ? row.Facts.Power + row.Power : row.Facts.Toughness + row.Toughness) + row.Plus + Anthems(row);
 
     // CR 704.3, 704.5f-i, until nothing more dies.
     private void Settle()

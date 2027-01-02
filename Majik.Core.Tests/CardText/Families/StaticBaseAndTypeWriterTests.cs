@@ -18,7 +18,7 @@ public sealed class StaticBaseAndTypeWriterTests
 
     [Theory]
     [InlineData("Instant", "Creatures you control have base power and toughness 2/2.")]
-    [InlineData("Enchantment", "All creatures lose all abilities and have base power and toughness 1/1.")]
+    [InlineData("Enchantment", "All creatures lose all abilities and have base power and toughness 1/1 during your turn.")]
     [InlineData("Artifact", "Creatures with flying have base power and toughness 2/2.")]
     [InlineData("Creature", "Creatures with power 3 or greater have base power and toughness 1/1.")]
     [InlineData("Artifact", "Creatures you control have base power and toughness X/X.")]
@@ -34,7 +34,7 @@ public sealed class StaticBaseAndTypeWriterTests
     [InlineData("Creature", "Creatures you control are Slivers in addition to their other types. The same is true for creature spells you control.")]
     [InlineData("Artifact", "Other creatures have base power and toughness 3/3 until end of turn.")]
     [InlineData("Enchantment", "Enchanted creature has base power and toughness 0/2.")]
-    [InlineData("Creature", "Creatures you control have base power and toughness 2/3 and have flying.")]
+    [InlineData("Creature", "Creatures you control with base power and toughness 2/2 have base power and toughness 2/3 and have flying.")]
     public void OnlyAWholeUnconditionalStaticAbilityWithProvedClausesIsRead(string type, string text)
     {
         var card = Row("Fixture", typeLine: type, text: text);
@@ -74,6 +74,8 @@ public sealed class StaticBaseAndTypeWriterTests
     [InlineData("Raised by Giants", "new ObjectFilter.IsCommander()")]
     [InlineData("Hivestone", "TypeChange.Add(subtypes: [CardSubtype.Sliver])")]
     [InlineData("Kudo, King Among Bears", "PtFormula.Of(2, 2)")]
+    [InlineData("Humility", "AbilityChange.RemoveAll")]
+    [InlineData("Sigarda's Summons", "PtFormula.Of(4, 4)")]
     public void TheWriterUsesOneStaticAndTheSharedFilter(string name, string effect)
     {
         var written = Written(Pool(name));
@@ -98,6 +100,7 @@ public sealed class StaticBaseAndTypeWriterTests
     [InlineData("duplicate type")]
     [InlineData("counted")]
     [InlineData("power")]
+    [InlineData("base power and toughness")]
     [InlineData("keyword")]
     public void TheFrameRejectsUnsupportedPartsAndDependencies(string which)
     {
@@ -106,6 +109,7 @@ public sealed class StaticBaseAndTypeWriterTests
         var filter = which switch
         {
             "power" => creature & ObjectFilter.PowerAtLeast(2),
+            "base power and toughness" => creature & new ObjectFilter.BaseSize(2, 2),
             "keyword" => creature & ObjectFilter.HasKeyword("Flying"),
             _ => creature,
         };

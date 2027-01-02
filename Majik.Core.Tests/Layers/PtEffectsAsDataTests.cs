@@ -83,6 +83,7 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.Enchanted,
         ObjectFilter.Modified,
         new ObjectFilter.ExactPt(2, 2),
+        new ObjectFilter.BaseSize(1, 2),
         new ObjectFilter.PowerEqualsToughness(),
         ObjectFilter.DuringYourTurn,
         new ObjectFilter.InAnotherTurn(),
@@ -210,7 +211,7 @@ public sealed class PtEffectsAsDataTests
         game.Services.Effects.Register(TypeEffects.AddSubtype(other, CardSubtype.Cleric));
         game.Services.Effects.Register(TypeEffects.AddType(theirs, CardType.Artifact));
         var capture = LegacyBoard.Capture(game.Game);
-        var view = capture.Compute();
+        var view = LayerEngine.ComputeWithBaseSizes(capture.Board, capture.Effects);
         GreatestControlledCreaturePower.Evaluate(new EffectScope(view, source.Ref, game.Alice.Ref), source.Ref)
             .Should().Be(4, "Alice's 1/2 gains 3 power and Bob's 5/2 is outside her group");
         GreatestControlledArtifactManaValue.Evaluate(new EffectScope(view, source.Ref, game.Alice.Ref), source.Ref)

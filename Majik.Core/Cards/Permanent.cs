@@ -754,11 +754,11 @@ public class Permanent : Card
     /// (<see cref="Card.ChangeController"/>).
     /// </summary>
     internal void ChangedControlOnBattlefield(
-        Majik.Core.Zones.Zone held, Majik.Core.Players.Player previous, Majik.Core.Players.Player controller)
+        Majik.Core.Zones.Zone held, Majik.Core.Players.Player previous, Majik.Core.Players.Player controller, bool handedOver)
     {
         State.ControlChangeCount++;
         State.ControlWasLostBy(previous, controller.Game?.TracksUpkeepControl == true ? controller : null);
-        held.HandOver(this, (Majik.Core.Zones.Zone)controller.Zones.Battlefield);
+        if (!handedOver) held.HandOver(this, (Majik.Core.Zones.Zone)controller.Zones.Battlefield);
         // CR 702.75a — whoever has controlled it may look at what it hid.
         ControllerMayLookAtItsHiddenCards(controller);
         // CR 701.54a — regaining control later does not restore the designation.

@@ -332,7 +332,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         ObjectFilter.HasCardSupertype { Supertype: var supertype } => $"ObjectFilter.Is(CardSupertype.{supertype})",
         ObjectFilter.HasColor { Color: var color } => $"ObjectFilter.Is(ManaColor.{color})",
         ObjectFilter.ExactPt size => $"new ObjectFilter.ExactPt({size.Power}, {size.Toughness})",
-        ObjectFilter.WithAttached { Attachment: var attachment } =>
+        ObjectFilter.WithAttached { Attachment: var attachment, AtLeast: 1, AtMost: null } =>
             WriteFilter(attachment) is { } a ? $"ObjectFilter.HasAttached({a})" : null,
         ObjectFilter.IsAttackingAlone => "new ObjectFilter.IsAttackingAlone()",
         ObjectFilter.WithCounters { Kind: null, AtLeast: 1 } => "ObjectFilter.HasCounters()",

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dragonfly Swarm	hash	20f8b69f1054de44	
+Dragonfly Swarm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Creature — Dragon Insect */3
+Dragonfly Swarm	1	family:printed-mana-ward(Flying%2C ward {1})	Flying, ward {1}
+Dragonfly Swarm	2	family:counted-size(power the number of noncreature%2C nonland cards in your graveyard)	This creature's power is equal to the number of noncreature, nonland cards in your graveyard.
+Dragonfly Swarm	3	family:triggered(watched-event;When ~ dies^ if there's a Lesson card in your graveyard^ draw a card.)	When this creature dies, if there's a Lesson card in your graveyard, draw a card.

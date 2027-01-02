@@ -26,10 +26,11 @@ public sealed class TypeAndColorEffectsAsDataTests
 {
     private static readonly TypeChange[] TypeChanges =
     [
-        TypeChange.Add(types: [CardType.Artifact], subtypes: [CardSubtype.Elf], supertypes: [CardSupertype.Snow]),
+        TypeChange.Add(types: [CardType.Enchantment], subtypes: [CardSubtype.Elf], supertypes: [CardSupertype.Snow]),
         TypeChange.Remove(types: [CardType.Creature], subtypes: [CardSubtype.Forest], supertypes: [CardSupertype.Legendary]),
         TypeChange.SetLandTypes(CardSubtype.Mountain),
         TypeChange.SetCreatureForm(CardSubtype.Elk),
+        TypeChange.SetArtifactCreatureForm(CardSubtype.Insect),
         TypeChange.Remove(subtypes: CreatureTypes.AllSubtypes),
     ];
 
@@ -40,12 +41,12 @@ public sealed class TypeAndColorEffectsAsDataTests
         ColorChange.Add(ManaColor.Blue, ManaColor.Green),
     ];
 
-    /// <summary>A land creature with a supertype, a creature type, a land type
+    /// <summary>An artifact land creature with a supertype, a creature type, a land type
     /// and a colour: every change has something to change.</summary>
     private static readonly ObjectCharacteristics Row = ObjectCharacteristics.Blank with
     {
-        Types = [CardType.Land, CardType.Creature],
-        Subtypes = [CardSubtype.Forest, CardSubtype.Dryad],
+        Types = [CardType.Land, CardType.Creature, CardType.Artifact],
+        Subtypes = [CardSubtype.Forest, CardSubtype.Dryad, CardSubtype.Vehicle],
         Supertypes = [CardSupertype.Legendary],
         Colors = [ManaColor.Green],
     };

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GuildswornProwler", "name": "Guildsworn Prowler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Tiefling", "Rogue", "Assassin"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": 1},
+        "if": {"$type": "DepartedWithout", "fact": "Blocking"}
+      }
+    ]
+  }]}
+}

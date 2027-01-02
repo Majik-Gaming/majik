@@ -666,7 +666,6 @@ public static class DamageFunnel
         var targetCard = target as Card;
         // CR 903.10a — the amount left after replacements is counted before damage is announced.
         if (combat && targetPlayer is not null) CountCommanderDamage(source, targetPlayer, dealt);
-        if (card is null && targetPlayer is null) return;
         if (targetPlayer is null && targetCard is null) return;
         var turn = (targetPlayer ?? targetCard!.Controller ?? targetCard.Owner)?.Game?.Services.TurnState;
         turn?.RecordDamage(new DamageDealt(

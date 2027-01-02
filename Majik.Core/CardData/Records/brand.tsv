@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brand	hash	e34ddeaba5b498d1	
+Brand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Brand	1	GiveGroupControlInAGameTests.BrandReturnsPermanentsYouOwnIncludingTokensAndLands, family:spell-instruction(gain-control;gain control of all permanents you own)	Gain control of all permanents you own.
+Brand	2	family:cycling({2})	Cycling {2}

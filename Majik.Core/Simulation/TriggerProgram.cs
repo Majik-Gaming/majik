@@ -578,5 +578,5 @@ internal readonly record struct TriggerOccurrence(
     TriggerIdentity Identity, Guid? EntryId,
     ObjectRef? SourceObject, Player? Controller, int? Transforms, Layers.DurationHistory? History,
     TriggerFiring Firing, Layers.Timestamp CopyEffect, int? CopiedFlipFace, bool GrantedByConditionalSelfGrant, bool IsGranted,
-    HeldTargets? Targets, TargetCeilings? Ceilings, TriggeredAbility.AnnouncedMode? Mode,
+    HeldTargets? Targets, TargetCeilings? Ceilings, TargetSeatLayout? Seats, TriggeredAbility.AnnouncedMode? Mode,
     IReadOnlyList<Game.DamageAllocation>? Division, Guid? CopiedAbilityId);

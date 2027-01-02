@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DeathknellBerserker", "name": "Deathknell Berserker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Elf", "Berserker"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": ["Black"],
+        "subtypes": ["Zombie", "Berserker"], "keywords": []
+      },
+      "if": {"$type": "DepartingPermanent",
+        "test": {"$type": "PowerCompared", "value": 3, "atLeast": true},
+        "pronoun": "Its"
+      }
+    }]
+  }]}
+}

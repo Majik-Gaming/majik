@@ -91,7 +91,8 @@ internal static class DepartureBlocks
             harm += OpponentThreat.HarmOf(hit.Source, hit.Amount);
             hits[hit.Source] = hits.GetValueOrDefault(hit.Source) + hit.Amount;
         }
-        var departure = triggers.WatchedDeparture(forecast.Departures, defender, secondBatchAt: forecast.EarlyDeaths);
+        var departure = triggers.WatchedDeparture(forecast.Departures, defender, forecast.EarlyDeaths,
+            new(forecast.Hits, plan.Blockers));
         return (!requireDepartureRisk || departure.AddsLethalRisk)
             && (hits.Any(hit => OpponentThreat.CommanderKills(defender, hit.Key, hit.Value))
                 || harm.PoisonsOut(defender) || departure.LosesGame(harm.Life + forecast.BlockLifeCost));

@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "EyeOfNidhogg", "name": "Eye of Nidhogg",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Enchantment"], "subtypes": ["Aura"], "supertypes": ["Legendary"]
+    },
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.GoadDesignation",
+        "definition": {
+          "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+          "parts": [{"$type": "Rule", "change": "Goad"}],
+          "duration": "WhileAbilityExistsDuration"
+        },
+        "bonus": null,
+        "characteristics": [
+          {"$type": "Type", "change": {"$type": "RemoveTypes", "types": [], "supertypes": [],
+            "allCreatureTypes": true
+          }},
+          {"$type": "Type", "change": {"$type": "AddTypes", "types": [], "subtypes": ["Dragon"],
+            "supertypes": []
+          }},
+          {"$type": "Color", "change": {"$type": "SetColors", "colors": ["Black"]}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+            {"$type": "Keyword", "name": "Flying"},
+            {"$type": "Keyword", "name": "Deathtouch"}
+          ]}},
+          {"$type": "PtSet", "formula": {"power": 4, "toughness": 2}}
+        ]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "Eye of Nidhogg", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "ReturnFromGraveyard", "who": "DepartedSource", "to": "Hand"}
+      }
+    ]
+  }]}
+}

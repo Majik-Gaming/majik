@@ -1,0 +1,4 @@
+card	line	proved by	text
+Valakut Fireboar	hash	833295e10e1223e2	
+Valakut Fireboar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Elemental Boar 1/7
+Valakut Fireboar	1	family:triggered(watched-event;Whenever ~ attacks^ switch its power and toughness until end of turn.)	Whenever this creature attacks, switch its power and toughness until end of turn.

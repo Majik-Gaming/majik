@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fluxcharger	hash	668bc64d99f09f21	
+Fluxcharger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{R} Creature — Weird 1/5
+Fluxcharger	1	family:combat-keyword(flying)	Flying
+Fluxcharger	2	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ you may switch ~'s power and toughness until end of turn.)	Whenever you cast an instant or sorcery spell, you may switch this creature's power and toughness until end of turn.

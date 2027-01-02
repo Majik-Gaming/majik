@@ -43,7 +43,7 @@ internal static class CounterPlacementWorth
         return Side(permanent, player) * count * body;
     }
 
-    internal static int Project(Permanent permanent, Player player, EffectDef.PutCounters placement)
+    internal static int Project(Permanent permanent, Player player, EffectDef.PutCounters placement, bool directTarget = false)
     {
         if (!CanPut(permanent, player, placement)) return 0;
         if (placement.Counter != CounterType.MinusOneMinusOne)
@@ -51,10 +51,15 @@ internal static class CounterPlacementWorth
 
         // CR 704.5f–g. A shrink that kills buys the opposing creature's full value. A bot with an optional target
         // can keep the counter off its own creature and let the rest of the instruction resolve.
-        if (SacrificeSituation.IsDoomed(permanent)) return 0;
+        if (SacrificeSituation.IsDoomed(permanent) || directTarget && !permanent.IsEffectivelyCreature()) return 0;
+        var side = Side(permanent, player);
         if (SacrificeGain.ShrinksToDeath(permanent, placement.Count))
-            return -Side(permanent, player) * SacrificeTradePolicy.Value(permanent);
-        return Side(permanent, player) > 0 ? -ValueOfPlacement(permanent, player, placement.Count) : 0;
+        {
+            var value = SacrificeTradePolicy.Value(permanent);
+            return -side * (directTarget ? Math.Max(2, value) : value);
+        }
+        if (side > 0) return -ValueOfPlacement(permanent, player, placement.Count);
+        return directTarget ? 1 : 0;
     }
 
     internal static int ForAttached(GameContext game, ICard source, EffectDef.PutCounters placement, Func<Permanent, bool>? givesUp)
@@ -76,7 +81,7 @@ internal static class CounterPlacementWorth
         permanent.Controller is { } current && current.Id != player.Id
             && player.Game?.AreOpponents(player.Id, current.Id) != false ? -1 : 1;
 
-    private static bool CanPut(Permanent permanent, Player player, EffectDef.PutCounters placement) =>
+    internal static bool CanPut(Permanent permanent, Player player, EffectDef.PutCounters placement) =>
         CountersService.CanPut(new CounterAddIntent(permanent, placement.Counter, placement.Count)
             { PutBy = player, ByEffect = true });
 }

@@ -88,6 +88,7 @@ public partial class TriggerManager
     private readonly HashSet<ITriggeredAbility> _lookBack = new();
     private ITriggeredAbility[]? _lookBackSnapshot;
     private int _watchedDepartures;
+    private int _damageDepartures;
 
     /// <summary>Registered triggered abilities (the card-build double-registration
     /// guard compares counts, #3654 stage 1).</summary>
@@ -490,7 +491,8 @@ public partial class TriggerManager
         if (timing == ZoneTriggerTiming.LookBack && _lookBack.Add(ability))
         {
             _lookBackSnapshot = null;
-            if (ability is TriggeredAbility { Definition.When: TriggerDef.ObjectLeaves }) _watchedDepartures++;
+            if (ability is TriggeredAbility departure && DepartureConditions.Forecasts(departure.Definition)) _watchedDepartures++;
+            if (ability is TriggeredAbility { Definition.If: ConditionDef.DamageToDepartingPermanent }) _damageDepartures++;
         }
         if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering++;
         if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment++;
@@ -531,7 +533,8 @@ public partial class TriggerManager
             if (_lookBack.Remove(ability))
             {
                 _lookBackSnapshot = null;
-                if (ability is TriggeredAbility { Definition.When: TriggerDef.ObjectLeaves }) _watchedDepartures--;
+                if (ability is TriggeredAbility departure && DepartureConditions.Forecasts(departure.Definition)) _watchedDepartures--;
+                if (ability is TriggeredAbility { Definition.If: ConditionDef.DamageToDepartingPermanent }) _damageDepartures--;
             }
             if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering--;
             if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment--;
@@ -1092,50 +1095,47 @@ public partial class TriggerManager
 
     // Use the same look-back subjects for a public estimate without consuming a trigger.
     internal bool HasWatchedDepartures => _watchedDepartures > 0;
+    internal bool HasDamageDepartures => _damageDepartures > 0;
 
-    internal Players.Agents.DepartureWatchValue WatchedDeparture(Permanent leaving, Player viewer, Permanent? simultaneous = null)
+    internal Players.Agents.DepartureWatchValue WatchedDeparture(Permanent leaving, Player viewer,
+        Permanent? simultaneous = null, DepartureExchange exchange = default)
     {
         var value = new Players.Agents.DepartureWatchValue(viewer, leaving.Controller);
         if (!HasWatchedDepartures) return value;
         ZoneType? destination = null, secondDestination = null;
+        var conditions = new DepartureConditions(leaving, simultaneous, null, 0, 0, exchange);
         foreach (var ability in _lookBackSnapshot ??= _lookBack.ToArray())
         {
-            if (ability is not TriggeredAbility { Source: Permanent source, Definition:
-                { When: TriggerDef.ObjectLeaves departure, Effect: var effect, If: null, Optional: var optional } } trigger
-                || !TriggeredAbility.ActiveInSourceZone(trigger, source)
+            if (ability is not TriggeredAbility { Source: Permanent source, Definition: { } frame } trigger
+                || !DepartureConditions.Forecasts(frame) || !TriggeredAbility.ActiveInSourceZone(trigger, source)
                 || !trigger.IsActiveFace() || source.Controller is not { } watcher
                 || trigger.OnceEachTurnLine is not null && UsedUp(trigger, source.TurnLedger)) continue;
-            var first = Matches(leaving, ref destination);
-            var watcherSurvives = source != leaving && source != simultaneous;
-            if (first) effect.ProjectDepartureWorth(ref value, new(departure, leaving, watcher, optional, watcherSurvives, source));
-            if (simultaneous is not null && !(first && (departure.OneOrMore || trigger.OnceEachTurnLine is not null))
-                && Matches(simultaneous, ref secondDestination))
-                effect.ProjectDepartureWorth(ref value, new(departure, simultaneous, watcher, optional, watcherSurvives, source));
-
-            bool Matches(Permanent card, ref ZoneType? zone)
-            {
-                if (card.IsPhasedOut || !departure.NamesLeaving(card, source, card.Owner, card.Controller, watcher,
-                    departure.Host is null || source.AttachedTo == card)) return false;
-                zone ??= Players.Agents.ReturningCreaturePolicy.IsExiledInstead(card) ? ZoneType.Exile : ZoneType.Graveyard;
-                return departure.LeavesFor(zone.Value);
-            }
+            var first = Matches(leaving, ref destination, frame, source, watcher, conditions);
+            var survives = source != leaving && source != simultaneous;
+            if (first) frame.Effect.ProjectDepartureWorth(ref value, new(frame, leaving, watcher, frame.Optional, survives, source, conditions));
+            if (simultaneous is not null && !(first && (frame.When is TriggerDef.ObjectLeaves { OneOrMore: true }
+                    || trigger.OnceEachTurnLine is not null))
+                && Matches(simultaneous, ref secondDestination, frame, source, watcher, conditions))
+                frame.Effect.ProjectDepartureWorth(ref value, new(frame, simultaneous, watcher, frame.Optional, survives, source, conditions));
         }
         return value;
     }
 
     // The two combat damage steps announce separate batches, with the first batch's sources gone for the second.
-    internal Players.Agents.DepartureWatchValue WatchedDeparture(IReadOnlyList<Permanent> leaving, Player viewer, int secondBatchAt = 0)
+    internal Players.Agents.DepartureWatchValue WatchedDeparture(IReadOnlyList<Permanent> leaving, Player viewer,
+        int secondBatchAt = 0, DepartureExchange exchange = default)
     {
-        if (leaving.Count == 1) return WatchedDeparture(leaving[0], viewer);
+        if (leaving.Count == 1) return WatchedDeparture(leaving[0], viewer, exchange: exchange);
         var value = new Players.Agents.DepartureWatchValue(viewer, null);
         if (leaving.Count == 0 || !HasWatchedDepartures) return value;
         Span<ZoneType?> zones = leaving.Count <= 64 ? stackalloc ZoneType?[leaving.Count] : new ZoneType?[leaving.Count];
         zones.Clear();
+        var firstBatch = new DepartureConditions(null, null, leaving, 0, secondBatchAt == 0 ? leaving.Count : secondBatchAt, exchange);
+        var secondBatch = new DepartureConditions(null, null, leaving, secondBatchAt, leaving.Count, exchange);
         foreach (var ability in _lookBackSnapshot ??= _lookBack.ToArray())
         {
-            if (ability is not TriggeredAbility { Source: Permanent source, Definition:
-                { When: TriggerDef.ObjectLeaves departure, Effect: var effect, If: null, Optional: var optional } } trigger
-                || !TriggeredAbility.ActiveInSourceZone(trigger, source)
+            if (ability is not TriggeredAbility { Source: Permanent source, Definition: { } frame } trigger
+                || !DepartureConditions.Forecasts(frame) || !TriggeredAbility.ActiveInSourceZone(trigger, source)
                 || !trigger.IsActiveFace() || source.Controller is not { } watcher
                 || trigger.OnceEachTurnLine is not null && UsedUp(trigger, source.TurnLedger)) continue;
             var survives = !leaving.Contains(source);
@@ -1150,17 +1150,23 @@ public partial class TriggerManager
                 }
                 var card = leaving[i];
                 sourceLeftInFirstBatch |= i < secondBatchAt && card == source;
-                if (matchedBatch && departure.OneOrMore) continue;
-                if (card.IsPhasedOut || !departure.NamesLeaving(card, source, card.Owner, card.Controller, watcher,
-                    departure.Host is null || source.AttachedTo == card)) continue;
-                zones[i] ??= Players.Agents.ReturningCreaturePolicy.IsExiledInstead(card) ? ZoneType.Exile : ZoneType.Graveyard;
-                if (!departure.LeavesFor(zones[i].GetValueOrDefault())) continue;
-                effect.ProjectDepartureWorth(ref value, new(departure, card, watcher, optional, survives, source));
+                if (matchedBatch && frame.When is TriggerDef.ObjectLeaves { OneOrMore: true }) continue;
+                var conditions = i < secondBatchAt ? firstBatch : secondBatch;
+                if (!Matches(card, ref zones[i], frame, source, watcher, conditions)) continue;
+                frame.Effect.ProjectDepartureWorth(ref value, new(frame, card, watcher, frame.Optional, survives, source, conditions));
                 matchedBatch = true;
                 if (trigger.OnceEachTurnLine is not null) break;
             }
         }
         return value;
+    }
+
+    private static bool Matches(Permanent card, ref ZoneType? zone, TriggeredAbilityDef frame, Permanent source,
+        Player watcher, DepartureConditions conditions)
+    {
+        if (card.IsPhasedOut || !DepartureConditions.Names(frame.When, source, watcher, card)) return false;
+        zone ??= ReturningCreaturePolicy.IsExiledInstead(card) ? ZoneType.Exile : ZoneType.Graveyard;
+        return conditions.MatchesNamed(frame, source, watcher, card, zone.Value);
     }
 
     // CR 603.10a. Inspect the indexed listeners once per simultaneous event.
@@ -1786,9 +1792,18 @@ public partial class TriggerManager
 
                     if (requests.Count > 0)
                     {
+                        // CR 603.3d, 601.2c: "for each opponent" announces a slot for each seat.
+                        var seats = TargetSeatLayout.Bind(requests, ctx, ta.Controller);
+                        var division = ta.DamageDivision;
+                        if (seats is not null)
+                        {
+                            requests = seats.Expand(requests);
+                            requirementTotal = requests.Count(request => request is { MaxTargets: > 0 });
+                            if (division is not null) division = division with { TargetSlotIndex = seats.PositionOf(division.TargetSlotIndex) };
+                        }
                         var targets = await TargetCollection.AnnounceAsync(requests, ta.Source as ICard,
                             ctx, agent, ta.Controller, ct, requirementTotal: requirementTotal,
-                            division: ta.DamageDivision, firing: ta)
+                            division: division, firing: ta)
                             .ConfigureAwait(false);
                         // Apply the old checkpoint for routes whose target
                         // collection does not own a retry.
@@ -1802,6 +1817,7 @@ public partial class TriggerManager
                         }
                         if (ta.IsReflexive && requests.Where((r, i) =>
                                 r is not null && targets.Targets[i].Count < r.MinTargets).Any()) continue;
+                        ta.TargetSeats = seats;
                         ta.SetChosenTargets(targets.Targets);
                         ta.AnnouncedTargetCeilings = targets.Ceilings;
                         ta.SetChosenDamageDivision(targets.Division);
@@ -1933,6 +1949,7 @@ public partial class TriggerManager
         _lookBack.Clear();
         _lookBackSnapshot = null;
         _watchedDepartures = 0;
+        _damageDepartures = 0;
         _onAnotherTriggering = 0;
         _onTargetsChosen = 0;
         _onDamageReceived = 0;

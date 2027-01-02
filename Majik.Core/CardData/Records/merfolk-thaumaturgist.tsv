@@ -1,0 +1,4 @@
+card	line	proved by	text
+Merfolk Thaumaturgist	hash	05ad5a649a004083	
+Merfolk Thaumaturgist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk Wizard 1/2
+Merfolk Thaumaturgist	1	family:simple-activation(switch-power-and-toughness;{T}: Switch target creature's power and toughness until end of turn.)	{T}: Switch target creature's power and toughness until end of turn.

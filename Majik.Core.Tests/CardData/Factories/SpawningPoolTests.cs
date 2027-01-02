@@ -24,7 +24,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///
 /// Shares the manland animate shape (<see cref="TypeEffects.Animation"/> +
 /// <see cref="Majik.Core.Effects.PtEffects.AnimatedBasePt"/>); like
-/// <see cref="WanderingFumaroleTests"/> the animated body also gains a
+/// Wandering Fumarole the animated body also gains a
 /// granted activated ability — here "{B}: Regenerate this creature"
 /// (CR 701.18) via <c>AbilityEffects</c>.
 /// </summary>

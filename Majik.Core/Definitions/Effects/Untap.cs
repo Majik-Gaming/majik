@@ -11,7 +11,7 @@ namespace Majik.Core.Definitions;
 public abstract partial record EffectDef
 {
     /// <summary>CR 701.26b. Untap the object named by the instruction.</summary>
-    public sealed record Untap(Affected Who) : EffectDef
+    public sealed record Untap(Affected Who) : EffectDef, IChangesAGroup
     {
         // Any number of creatures untapped beside a fog is still the fog. One creature untapped and shielded is judged
         // with what its untap is worth (SequenceWorth.UntapShield), such as an ambush block.
@@ -57,9 +57,13 @@ public abstract partial record EffectDef
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who ? $"new EffectDef.Untap({who})" : null;
 
-        internal override ValueTask Resolve(EffectContext context)
+        internal override ValueTask Resolve(EffectContext context) => Change(Who.Resolve(context));
+
+        ValueTask IChangesAGroup.Change(EffectContext context, IReadOnlyList<object> group) => Change(group);
+
+        private static ValueTask Change(IReadOnlyList<object> group)
         {
-            Fx.UntapTogether(Who.Resolve(context).OfType<Permanent>().ToList(), effects: null);
+            Fx.UntapTogether(group.OfType<Permanent>().ToList(), effects: null);
             return ValueTask.CompletedTask;
         }
     }

@@ -1,0 +1,7 @@
+card	line	proved by	text
+Sphinx of False Conclusions	hash	3163d36a1a084a6e	
+Sphinx of False Conclusions	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Sphinx Illusion 4/2
+Sphinx of False Conclusions	1	family:flash(this)	Flash
+Sphinx of False Conclusions	2	family:combat-keyword(flying)	Flying
+Sphinx of False Conclusions	3	family:triggered(watched-event;Whenever ~ attacks^ draw a card^ then discard a card.)	Whenever this creature attacks, draw a card, then discard a card.
+Sphinx of False Conclusions	4	family:triggered(watched-event;When ~ dies^ if it isn't a token^ create a token that's a copy of it.)	When this creature dies, if it isn't a token, create a token that's a copy of it.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Cadets	hash	886e62cab8bbdddc	
+Goblin Cadets	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin 2/1
+Goblin Cadets	1	family:triggered(watched-event;Whenever ~ blocks or becomes blocked^ target opponent gains control of it.)	Whenever this creature blocks or becomes blocked, target opponent gains control of it.

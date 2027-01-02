@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hawkeye, Avenging Archer	hash	dc035652a4705368	
+Hawkeye, Avenging Archer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{R} Legendary Creature — Human Archer Hero 3/4
+Hawkeye, Avenging Archer	1	family:combat-keyword(reach)	Reach
+Hawkeye, Avenging Archer	2	family:triggered(watched-event;Whenever a creature an opponent controls dies^ if ~ dealt damage to it this turn^ draw a card.)	Whenever a creature an opponent controls dies, if Hawkeye dealt damage to it this turn, draw a card.
+Hawkeye, Avenging Archer	3	family:targeted-damage-activation(any-target;{T}: Hawkeye deals 1 damage to any target.)	{T}: Hawkeye deals 1 damage to any target.

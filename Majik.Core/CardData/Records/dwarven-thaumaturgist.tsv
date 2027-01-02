@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dwarven Thaumaturgist	hash	4bdd28007e6b2bfa	
+Dwarven Thaumaturgist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Dwarf Shaman 1/2
+Dwarven Thaumaturgist	1	family:simple-activation(switch-power-and-toughness;{T}: Switch target creature's power and toughness until end of turn.)	{T}: Switch target creature's power and toughness until end of turn.

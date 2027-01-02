@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slaughterhouse Bouncer	hash	bf6c059eef1fe1b2	
+Slaughterhouse Bouncer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Ogre Warrior 3/3
+Slaughterhouse Bouncer	1	family:triggered(watched-event;Hellbent — When ~ dies^ if you have no cards in hand^ target creature gets -3/-3 until end of turn.)	Hellbent — When this creature dies, if you have no cards in hand, target creature gets -3/-3 until end of turn.

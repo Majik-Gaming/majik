@@ -422,6 +422,21 @@ public static class TargetCollection
                 };
             if (fightPartners is not null && req.Effect is Definitions.EffectDef.Fight scoredFight)
                 promptReq = new FightTargetRequest(promptReq, fightPartners, scoredFight.CardsPerDeath);
+            if (requests is { } giftRequests && (req.Effect is not null || giftRequests.Count == 2 && sourceCard is not null)
+                && BorrowedCreaturePolicy.GiftOf(req.Effect ?? TargetEffect.PrintedEffect(sourceCard!)) is
+                    { Recipient: Definitions.Drawers.Target recipientSlot } gift)
+            {
+                if (index == recipientSlot.Slot)
+                    promptReq = new ControlGiftTargetRequest(promptReq,
+                        gift.TargetSlot is { } subject && (uint)subject < (uint)giftRequests.Count
+                            && giftRequests[subject] is { } subjectRequest
+                            ? Candidates(subjectRequest.Spec, ctx, who, current)
+                            : BorrowedCreaturePolicy.GiftSubjects(gift, ctx, sourceCard),
+                        null, gift.Who is Definitions.Affected.Each);
+                else if (index == gift.TargetSlot && recipientSlot.Slot < collected.Count
+                    && collected[recipientSlot.Slot] is [Player recipientPlayer])
+                    promptReq = new ControlGiftTargetRequest(promptReq, [], recipientPlayer);
+            }
             if (firing is not null) promptReq = Players.Agents.ObjectAmountWorth.ForTrigger(firing, promptReq);
             if (who.X is > 0 and var shieldX
                 && TargetEffect.PlayerInstruction(ctx, promptReq).Effect

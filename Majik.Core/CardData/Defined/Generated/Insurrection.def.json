@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "Insurrection", "name": "Insurrection",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{R}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Untap", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+        "$type": "HasCardType", "type": "Creature"
+      }}}}},
+      {
+        "effect": {"$type": "GainControl",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+            "type": "Creature"
+          }}},
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "join": "And", "subject": "Them"
+      },
+      {
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+            "type": "Creature"
+          }}},
+          "keywords": [{"name": "Haste"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "join": "Sentence", "subject": "They"
+      }
+    ]}}
+  }]}
+}

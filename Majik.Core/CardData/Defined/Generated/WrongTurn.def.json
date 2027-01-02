@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "WrongTurn", "name": "Wrong Turn",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "GainControl",
+        "who": {"$type": "Target", "slot": 1},
+        "recipient": {"$type": "Target", "slot": 0}
+      },
+      "targets": [
+        {"description": "target opponent"},
+        {
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }
+      ]
+    }
+  }]}
+}

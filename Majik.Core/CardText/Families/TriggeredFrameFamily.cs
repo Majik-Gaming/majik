@@ -15,8 +15,8 @@ namespace Majik.Core.CardText.Families;
 /// are an error. An intervening "if" (CR 603.4) is the one slot <see cref="TriggeredAbilityDef.If"/>: the words after the head
 /// that start with "if " are cut at each following comma into a condition one of the condition families reads and prints back,
 /// and an effect the grammar reads. A condition about the source itself (<see cref="ConditionDef.AsksTheSource"/>) needs a
-/// product row that can read the original object. A condition on a trigger that looks back (<see cref="TriggerDef.DiesSelf"/>,
-/// <see cref="TriggerDef.EntersOrDiesSelf"/>) leaves the line unread (#6301). An "if" anywhere else belongs to the
+/// product row that can read the original object. A departure uses only condition rows whose subjects can be read
+/// both as the objects leave and on resolution (CR 603.10a). An "if" anywhere else belongs to the
 /// effect (CR 608.2c) and fills nothing here. "You may draw a card" fills the optional slot (CR 603.5).
 /// A counted entry damage instruction, an attack partition or a counted exile can bind X to its printed resolution quantity
 /// (CR 107.3m, 608.2h). A line with an unbound X or words no record carries stays unread.
@@ -144,11 +144,14 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         return found;
     }
 
-    // CR 603.4, 603.10a: departure matching reads the board before the move. On resolution only a player
-    // condition can be rechecked here, since the earlier source is no longer on the battlefield.
-    private static bool CanAsk(TriggerDef trigger, ConditionDef condition) =>
-        !condition.AsksTheSource && (trigger is not (TriggerDef.DiesSelf or TriggerDef.EntersOrDiesSelf)
-            || TriggerProduct.ConditionOf(condition) is { LooksBack: true });
+    // CR 603.4, 603.10a. Use the same event/condition compatibility as the watched product.
+    private static bool CanAsk(TriggerDef trigger, ConditionDef condition)
+    {
+        var on = TriggerProduct.EventOf(trigger);
+        if (DepartingPermanentConditionRow.NamesDepartingObject(condition))
+            return on is not null && TriggerProduct.Asks(on, trigger, condition);
+        return on is not { LooksBack: true } || TriggerProduct.Asks(on, trigger, condition);
+    }
 
     internal static TriggeredAbilityDef? ReadModal(Phrase phrase)
     {
@@ -169,7 +172,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var cut = body.IndexOf(", if ", StringComparison.Ordinal);
         if (cut < 0 || session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(body[..cut], phrase.Card)) is not { } conditional
             || ConditionPhrases.Condition(body[(cut + ", if ".Length)..], phrase.Card,
-                onAttack: true, withEventObject: true, intervening: true) is not { } condition) return null;
+                onAttack: true, withEventObject: true, intervening: true) is not { } condition
+            || DepartingPermanentConditionRow.NamesDepartingObject(condition)
+                && !CanAsk(conditional, condition)) return null;
         return ModalAbilityInstructions.ReadTrigger(phrase, conditional, effect, word, condition);
     }
 
@@ -177,7 +182,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         var renderer = Grammar.Engine.Start();
         var word = frame.Word is null ? "" : frame.Word + " — ";
-        var condition = frame.If is null ? "" : Comma + IfWord + SliceInfo.Lower(renderer.Render(NodeKind.Condition, frame.If));
+        var condition = frame.If is null ? "" : Comma + IfWord + ConditionPhrases.PrintIntervening(frame.If, renderer);
         return word + renderer.Render(NodeKind.Trigger, frame.When) + condition;
     }
 
@@ -186,6 +191,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
+        if (condition is not null && !CanAsk(WatchedDepartureRow.WithSourceZone(trigger, condition), condition)) return null;
         // Casts are a row of the product. Older owners retain their proof partitions.
         if (trigger is TriggerDef.SpellCast spellCast)
         {
@@ -200,7 +206,6 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // The product checks that the event carries the object the condition needs (CR 603.4, 608.2h).
         if (condition is { AsksTheSource: true } or { AsksTheEventObject: true })
             return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
-        if (condition is not null && !CanAsk(trigger, condition)) return null;
         // These events have no older owners. An entry has several, asked first.
         if (TriggerProduct.WatchedOnly(trigger) is not null
             || TriggerProduct.EventOf(trigger) is { RoutesThroughWatchedProduct: true }
@@ -396,7 +401,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // In the middle of the sentence only a card's name stays capitalised.
         if (effect.StartsWith("Regenerate ", StringComparison.Ordinal)) effect = SliceInfo.Lower(effect);
         var word = node.Word is null ? "" : node.Word + " — ";
-        var intervening = node.If is null ? "" : IfWord + SliceInfo.Lower(renderer.Render(NodeKind.Condition, node.If)) + Comma;
+        var intervening = node.If is null ? "" : IfWord + ConditionPhrases.PrintIntervening(node.If, renderer) + Comma;
         var optional = node.Optional ? MayWords : "";
         var stop = effect.EndsWith('"') ? "" : ".";
         var limit = node.OnceEachTurn ? OnceEachTurn : "";

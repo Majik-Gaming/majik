@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "HomewardPath", "name": "Homeward Path",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "GainControl",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+            "type": "Creature"
+          }}},
+          "recipient": {"$type": "Each", "group": "Each"}
+        }
+      }
+    ]
+  }]}
+}

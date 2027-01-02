@@ -133,6 +133,39 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
         WriterFailures(Pool.Value, AbilitySource.Writers).Take(25).Should()
             .BeEmpty("each ability, and each spell ability, a family defines is written by one family (IAbilitySourceWriter, #6076, #5990)");
 
+    [Theory]
+    [InlineData("When Fixture Archer dies")]
+    [InlineData("When Fixture Archer leaves the battlefield")]
+    [InlineData("Whenever a creature dies")]
+    [InlineData("Whenever a creature leaves the battlefield")]
+    [InlineData("Whenever another creature you control dies")]
+    [InlineData("Whenever a creature you control leaves the battlefield")]
+    [InlineData("Whenever a creature an opponent controls dies")]
+    [InlineData("Whenever a creature an opponent controls leaves the battlefield")]
+    [InlineData("Whenever Fixture Archer or another creature dies")]
+    [InlineData("Whenever a creature is put into your graveyard from the battlefield")]
+    [InlineData("Whenever a creature is put into an opponent's graveyard from the battlefield")]
+    [InlineData("When enchanted creature dies", "Enchantment — Aura")]
+    [InlineData("Whenever equipped creature leaves the battlefield", "Artifact — Equipment")]
+    public void DepartingPermanentConditionsHaveOneWriter(string trigger, string typeLine = "Creature — Human Archer")
+    {
+        var family = new TriggeredLineFamily();
+        string[] conditions = ["Fixture Archer dealt damage to it this turn", "4 or more damage was dealt to it this turn",
+            "it had a +1/+1 counter on it", "it wasn't sacrificed"];
+        foreach (var condition in conditions)
+        {
+            var line = $"{trigger}, if {condition}, draw a card.";
+            var card = new CardEntity { Name = "Fixture Archer, the Veteran", TypeLine = typeLine, OracleText = line };
+            var printed = Assert.Single(PrintedLines.Of(card), row => row.Number == 1);
+            var reading = Assert.IsType<LineReading>(family.Read(card, printed));
+            var ability = Assert.IsType<TriggeredAbilityDef>(Assert.Single(family.Define(reading)!.Value));
+            var source = AbilitySource.Write(card.Name, 0, ability, AbilitySource.Writers);
+
+            Assert.Equal(line, family.TryRender(reading));
+            Assert.Equal(source.Call, ((IAbilitySourceWriter)family).TryWriteAbility(ability, card.Name)?.Call);
+        }
+    }
+
     [Fact]
     public void TheSpellsOfThePool_AreWrittenByOneFamily_AndAreNotAbilities()
     {

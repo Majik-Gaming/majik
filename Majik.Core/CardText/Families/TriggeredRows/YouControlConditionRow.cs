@@ -8,6 +8,7 @@ internal sealed class YouControlConditionRow : TriggerConditionRow
 {
     internal override string Id => "you-control";
 
+    internal override bool LooksBack => true;
     internal override bool Matches(ConditionDef condition) => condition is ConditionDef.YouControl or ConditionDef.YouControlAtLeast
         or ConditionDef.YouControlNone or ConditionDef.YouControlExactlyOne
         && !condition.AsksTheSource;

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Darksteel Mutation	hash	c2e97c2f4887ddca	
+Darksteel Mutation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Darksteel Mutation	1	family:enchant-creature(creature)	Enchant creature
+Darksteel Mutation	2	family:attached-layer-transformation(Enchanted creature is an Insect artifact creature with base power and toughness 0/1 and has indestructible%2C and it loses all other abilities%2C card types%2C and creature types.)	Enchanted creature is an Insect artifact creature with base power and toughness 0/1 and has indestructible, and it loses all other abilities, card types, and creature types.
