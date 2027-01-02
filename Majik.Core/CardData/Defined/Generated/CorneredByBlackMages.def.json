@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "CorneredByBlackMages", "name": "Cornered by Black Mages",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "Target", "slot": 0},
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        }},
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 0, "toughness": 1,
+            "colors": ["Black"], "subtypes": ["Wizard"], "keywords": [],
+            "abilities": [{"$type": "QuotedAbilityDef",
+              "abilities": [{"$type": "TriggeredAbilityDef",
+                "when": {"$type": "SpellCast", "who": "You",
+                  "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+                  "nth": null, "targetsAtCast": "None"
+                },
+                "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+                  "printedSource": "this token"
+                }
+              }],
+              "join": "With"
+            }]
+          },
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}

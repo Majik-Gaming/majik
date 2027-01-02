@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RenounceTheGuilds", "name": "Renounce the Guilds",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PlayerSacrifices",
+      "who": {"$type": "Each", "group": "Each"},
+      "what": {"$type": "ColorsCounted", "several": true}
+    }}
+  }]}
+}

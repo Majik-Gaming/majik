@@ -1,0 +1,4 @@
+card	line	proved by	text
+Akki Underminer	hash	926047d6da8815a0	
+Akki Underminer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin Rogue Shaman 1/1
+Akki Underminer	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ that player sacrifices a permanent of their choice.)	Whenever this creature deals combat damage to a player, that player sacrifices a permanent of their choice.

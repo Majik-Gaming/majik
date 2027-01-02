@@ -1,0 +1,4 @@
+card	line	proved by	text
+Anowon, the Ruin Sage	hash	e6dd412e95455062	
+Anowon, the Ruin Sage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Legendary Creature — Vampire Shaman 4/3
+Anowon, the Ruin Sage	1	family:triggered(watched-event;At the beginning of your upkeep^ each player sacrifices a non-Vampire creature of their choice.)	At the beginning of your upkeep, each player sacrifices a non-Vampire creature of their choice.

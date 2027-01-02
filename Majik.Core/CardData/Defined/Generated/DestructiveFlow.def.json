@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DestructiveFlow", "name": "Destructive Flow",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{R}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachUpkeep", "namesEachPlayer": true},
+      "effect": {"$type": "PlayerSacrifices", "who": "TriggeringPlayer",
+        "what": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardSupertype", "supertype": "Basic"}},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crack the Earth	hash	adb49a315a2a62be	
+Crack the Earth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery — Arcane
+Crack the Earth	1	family:spell-instruction(player-sacrifices;each player sacrifices a permanent of their choice)	Each player sacrifices a permanent of their choice.

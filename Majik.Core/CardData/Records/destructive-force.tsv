@@ -1,0 +1,4 @@
+card	line	proved by	text
+Destructive Force	hash	d76045cd5962473a	
+Destructive Force	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Sorcery
+Destructive Force	1	family:ordered-steps-spell(each player sacrifices five lands of their choice. Destructive Force deals 5 damage to each creature)	Each player sacrifices five lands of their choice. Destructive Force deals 5 damage to each creature.

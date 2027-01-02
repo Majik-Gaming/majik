@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fleshbag Marauder	hash	ebfa36958db77089	
+Fleshbag Marauder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie Warrior 3/1
+Fleshbag Marauder	1	family:triggered(watched-event;When ~ enters^ each player sacrifices a creature of their choice.)	When this creature enters, each player sacrifices a creature of their choice.

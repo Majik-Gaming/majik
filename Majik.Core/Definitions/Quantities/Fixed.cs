@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families.SpellInstructionRows;
 
 namespace Majik.Core.Definitions;
 
@@ -15,6 +16,9 @@ public abstract partial record QuantityDef
         internal override int Evaluate(EffectContext context) => Value;
 
         internal override int? Printed => Value;
+
+        internal override string? SacrificeCountWords => Value > 1 && CardCount.Words(Value, extended: true) is { } cards
+            ? cards[..^" cards".Length] : null;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             $"new QuantityDef.Fixed({DefinitionLiterals.Number(Value)})";

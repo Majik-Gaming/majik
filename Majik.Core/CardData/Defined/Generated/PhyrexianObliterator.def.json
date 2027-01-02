@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "PhyrexianObliterator", "name": "Phyrexian Obliterator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{B}{B}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Horror"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Source"},
+          "to": {"kind": "Self", "self": "this creature"},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "TriggeringPlayer", "wording": "DamageSourceController"},
+          "what": "AnyObject",
+          "count": {"$type": "TriggeringEventAmount", "kind": "DamageDealt"}
+        }
+      }
+    ]
+  }]}
+}

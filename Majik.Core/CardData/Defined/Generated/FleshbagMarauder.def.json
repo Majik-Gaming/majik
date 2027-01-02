@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FleshbagMarauder", "name": "Fleshbag Marauder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Warrior"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Each", "group": "Each"},
+        "what": {"$type": "HasCardType", "type": "Creature"}
+      }
+    }]
+  }]}
+}

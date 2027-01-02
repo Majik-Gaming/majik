@@ -1,0 +1,4 @@
+card	line	proved by	text
+Celestial Flare	hash	1d5ccd209585fccd	
+Celestial Flare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Instant
+Celestial Flare	1	family:spell-instruction(player-sacrifices;target player sacrifices an attacking or blocking creature of their choice)	Target player sacrifices an attacking or blocking creature of their choice.

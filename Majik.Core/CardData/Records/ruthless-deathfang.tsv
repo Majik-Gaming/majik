@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ruthless Deathfang	hash	f89949c832ca4cee	
+Ruthless Deathfang	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{B} Creature — Dragon 4/4
+Ruthless Deathfang	1	family:combat-keyword(flying)	Flying
+Ruthless Deathfang	2	family:triggered(watched-event;Whenever you sacrifice a creature^ target opponent sacrifices a creature of their choice.)	Whenever you sacrifice a creature, target opponent sacrifices a creature of their choice.

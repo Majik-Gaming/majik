@@ -1,0 +1,4 @@
+card	line	proved by	text
+Innocent Blood	hash	ccd204345e0be43d	
+Innocent Blood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Innocent Blood	1	family:spell-instruction(player-sacrifices;each player sacrifices a creature of their choice)	Each player sacrifices a creature of their choice.

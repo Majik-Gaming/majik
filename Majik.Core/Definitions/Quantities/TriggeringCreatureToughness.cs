@@ -10,6 +10,7 @@ public abstract partial record QuantityDef
     internal sealed record TriggeringCreatureToughness(bool SaysIts = false) : QuantityDef
     {
         internal override TriggerOffer ObjectAmountOffer => TriggerOffer.BattlefieldCreature;
+        internal override string? PrintedObjectAmount => SaysIts ? ObjectAmountWords.ItsToughness : null;
 
         internal override int? ForecastFromFiring(Abilities.TriggeredAbility firing) => firing.TriggeringObject?.BattlefieldBody.Toughness;
         internal override int ForecastFromDeparture(Permanent leaving) => leaving.GetEffectiveToughness();

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chain Devil	hash	2ef4ffa0aaec2493	
+Chain Devil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Devil 4/2
+Chain Devil	1	family:triggered(watched-event;Animate Chains — When ~ enters^ each player sacrifices a nontoken creature of their choice.)	Animate Chains — When this creature enters, each player sacrifices a nontoken creature of their choice.

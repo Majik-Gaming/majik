@@ -96,7 +96,7 @@ public static class DamageFunnel
 
         public void Include(object target) => _change ??= Primitives.Fx.ChangeTogether(target);
 
-        public void Observe(object target, RecipientKinds kinds, object? source, DamageSourceInfo? info,
+        public WatchedDamageBatch.Packet? Observe(object target, RecipientKinds kinds, object? source, DamageSourceInfo? info,
             int amount, bool combat, IEventBus? events) =>
             ObserveDamage(ref _receipts, ref _watched, target, kinds, source, info, amount, combat, events);
 
@@ -152,17 +152,18 @@ public static class DamageFunnel
 
     // Replacements have set the amount and recipient. Capture the instance and its abilities before applying the
     // damage result, which can itself publish events (for example, the counters from wither; CR 120.4, 702.80a).
-    private static void ObserveDamage(ref OrderedDictionary<ReceiptKey, Receipt>? receipts,
+    private static WatchedDamageBatch.Packet? ObserveDamage(ref OrderedDictionary<ReceiptKey, Receipt>? receipts,
         ref WatchedDamageBatch? watched, object target, RecipientKinds kinds,
         object? source, DamageSourceInfo? info, int amount, bool combat, IEventBus? events)
     {
-        if (!CanBeDealt(target, amount) || kinds == RecipientKinds.None && target is not Player) return;
+        if (!CanBeDealt(target, amount) || kinds == RecipientKinds.None && target is not Player) return null;
         var triggers = DamageTriggers(target, events);
-        if (triggers is null) return;
+        if (triggers is null) return null;
 
-        if (triggers.HasWatchedDamage)
-            triggers.CaptureDamage(ref watched, WatchedDamageHit.Of(target, source, info, amount, combat));
+        var occurrence = triggers.HasWatchedDamage
+            ? triggers.CaptureDamage(ref watched, WatchedDamageHit.Of(target, source, info, amount, combat)) : null;
         ObserveSelfDamage(ref receipts, target, source, info, amount, combat, triggers);
+        return occurrence;
     }
 
     private static void ObserveSelfDamage(ref OrderedDictionary<ReceiptKey, Receipt>? receipts, object target,
@@ -538,14 +539,18 @@ public static class DamageFunnel
         // Each instruction has its own recipient totals, even inside another damage scope.
         OrderedDictionary<ReceiptKey, Receipt>? receipts = null;
         WatchedDamageBatch? watched = null;
+        WatchedDamageBatch.Packet?[]? occurrences = null;
         if (ready.Count != 0 && DamageTriggers(ready[0].Recipient, events) is { HasWatchedDamage: true } watchers)
         {
             // CR 120.4b. Read the complete event before any result of damage can change a watcher or a subject.
             for (var i = 0; i < ready.Count; i++)
             {
                 var hit = ready[i];
-                if (CanBeDealt(hit.Recipient, hit.Amount) && (kinds[i] != RecipientKinds.None || hit.Recipient is Player))
-                    watchers.CaptureDamage(ref watched, WatchedDamageHit.Of(hit.Recipient, hit.Source, hit.Info, hit.Amount, combat));
+                if (!CanBeDealt(hit.Recipient, hit.Amount) || kinds[i] == RecipientKinds.None && hit.Recipient is not Player)
+                    continue;
+                if (watchers.CaptureDamage(ref watched,
+                        WatchedDamageHit.Of(hit.Recipient, hit.Source, hit.Info, hit.Amount, combat)) is { } occurrence)
+                    (occurrences ??= new WatchedDamageBatch.Packet?[ready.Count])[i] = occurrence;
             }
         }
         for (var i = 0; i < ready.Count; i++)
@@ -565,7 +570,8 @@ public static class DamageFunnel
         // CR 120.3 — one damage event per recipient and source.
         for (var i = 0; i < ready.Count; i++)
             if (dealt[i] > 0)
-                Publish(ready[i].Source, ready[i].Recipient, dealt[i], combat, spell, events, firstStrike, ready[i].Info);
+                Publish(ready[i].Source, ready[i].Recipient, dealt[i], combat, spell, events, firstStrike, ready[i].Info,
+                    occurrences?[i]);
         PublishReceipts(receipts);
         TriggerManager.PublishDamageAmount(watched);
         // CR 120.3a — then the life the damage took, and (as the group closes) the life it gave.
@@ -598,8 +604,8 @@ public static class DamageFunnel
         var kinds = target is Permanent permanent ? RecipientKindsOf(permanent) : RecipientKinds.None;
         OrderedDictionary<ReceiptKey, Receipt>? receipt = null;
         WatchedDamageBatch? watched = null;
-        if (Open.Value is { } group) group.Observe(target, kinds, source, info, amount, combat, events);
-        else ObserveDamage(ref receipt, ref watched, target, kinds, source, info, amount, combat, events);
+        var occurrence = Open.Value is { } group ? group.Observe(target, kinds, source, info, amount, combat, events)
+            : ObserveDamage(ref receipt, ref watched, target, kinds, source, info, amount, combat, events);
         var price = combat && TracksCombatPrice(target) ? Costs.CombatPriceSource.Of(source, info) : null;
         var dealt = Mark(target, kinds, amount, source, combat, info, lifeChanges);
 
@@ -608,7 +614,7 @@ public static class DamageFunnel
         // CR 120.3 — one damage event per funnel call, published here, so a
         // "deals damage" / "is dealt damage" trigger does not depend on which
         // code dealt the damage.
-        if (dealt > 0) Publish(source, target, dealt, combat, spell, events, firstStrike, info);
+        if (dealt > 0) Publish(source, target, dealt, combat, spell, events, firstStrike, info, occurrence);
         PublishReceipts(receipt);
         TriggerManager.PublishDamageAmount(watched);
         // CR 120.3a, 702.15b — then the life the damage took and gave, each its
@@ -683,7 +689,7 @@ public static class DamageFunnel
     /// (a <see cref="CombatDamageDealtEvent"/> for combat damage).</summary>
     private static void Publish(
         object? source, object target, int dealt, bool combat, bool spell, IEventBus? events, bool firstStrike,
-        DamageSourceInfo? info = null)
+        DamageSourceInfo? info, WatchedDamageBatch.Packet? packet)
     {
         var targetPlayer = target as Player;
         var targetCard = target as ICard;
@@ -691,17 +697,12 @@ public static class DamageFunnel
         events ??= EventBusRegistry.Get(player) ?? EventBusRegistry.Default;
         if (events is null) return;
 
-        var sourceCard = source as ICard;
-        // The payload has a player slot for a command-zone source's controller.
-        var sourcePlayer = sourceCard is null ? source as Player ?? (source as Emblem)?.Controller : null;
-        if (sourceCard is null && sourcePlayer is null) return; // no source: reported as DamageWithoutSourceEvent
-
         // The bus dispatches on the published type: publish the concrete one.
-        if (combat && source is Permanent attacker)
+        var occurrence = DamageEvent(source, target, dealt, combat, spell, firstStrike, info);
+        if (packet is not null) packet.Event = occurrence;
+        if (occurrence is CombatDamageDealtEvent combatEvent && source is Permanent attacker)
         {
-            events.Publish(targetPlayer is not null
-                ? PlayerHit(attacker, targetPlayer, dealt, firstStrike)
-                : new CombatDamageDealtEvent(attacker, targetCard, dealt, firstStrike));
+            events.Publish(combatEvent);
             if (targetPlayer is not null && attacker.IsEffectivelyCreature() && attacker.Controller is { } controller)
             {
                 var hit = new CreatureCombatHit(attacker.Ref, attacker.GetEffectiveSubtypes(), dealt);
@@ -709,10 +710,23 @@ public static class DamageFunnel
                 else events.Publish(new CreaturesHitPlayer(controller, targetPlayer, [attacker]) { Hits = [hit] });
             }
         }
-        else
-            events.Publish(new DamageDealtEvent(sourceCard, sourcePlayer, targetCard, targetPlayer, dealt,
-                spell || info?.Object is null && IsSpell(sourceCard) ? DamageType.Spell : DamageType.Ability)
-            { ExplicitSource = info is { Object: not null } or { Source: Emblem } ? info : null });
+        else if (occurrence is not null) events.Publish(occurrence);
+    }
+
+    private static DamageDealtEvent? DamageEvent(object? source, object target, int dealt, bool combat, bool spell,
+        bool firstStrike, DamageSourceInfo? info)
+    {
+        if (combat && source is Permanent attacker)
+            return target is Player player ? PlayerHit(attacker, player, dealt, firstStrike)
+                : new CombatDamageDealtEvent(attacker, target as ICard, dealt, firstStrike);
+
+        var sourceCard = source as ICard;
+        // The payload has a player slot for a command-zone source's controller.
+        var sourcePlayer = sourceCard is null ? source as Player ?? (source as Emblem)?.Controller : null;
+        if (sourceCard is null && sourcePlayer is null) return null; // reported as DamageWithoutSourceEvent
+        return new DamageDealtEvent(sourceCard, sourcePlayer, target as ICard, target as Player, dealt,
+            spell || info?.Object is null && IsSpell(sourceCard) ? DamageType.Spell : DamageType.Ability)
+        { ExplicitSource = info is { Object: not null } or { Source: Emblem } ? info : null };
     }
 
     // A spell's damage: an instant or sorcery card (its source while it

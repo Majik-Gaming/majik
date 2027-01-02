@@ -42,6 +42,9 @@ public abstract partial record QuantityDef : IDefinitionData
     /// <summary>The words of a counted value that is neither a fixed number nor a count of nouns.</summary>
     internal virtual string? CountValueWords => null;
 
+    /// <summary>The count before the plural noun in a sacrifice instruction, when this quantity has that wording.</summary>
+    internal virtual string? SacrificeCountWords => null;
+
     /// <summary>The source quantity's wording after "where X is", when it has such wording (CR 608.2h).</summary>
     internal virtual string? SourceCountWords => null;
 
@@ -53,6 +56,11 @@ public abstract partial record QuantityDef : IDefinitionData
 
     /// <summary>This amount names an announced target rather than the source or the game as a whole.</summary>
     internal virtual bool ReadsTargetSlot => false;
+
+    internal virtual bool RequiresCreatureTarget => false;
+
+    /// <summary>The target amount after the original battlefield object left (CR 608.2h).</summary>
+    internal virtual int? FromLastTargetView(Cards.ObjectSnapshot last) => null;
 
     internal virtual int? ForecastOnTarget(Cards.Permanent target) => null;
 

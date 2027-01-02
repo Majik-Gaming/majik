@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Simplify", "name": "Simplify",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "PlayerSacrifices",
+      "who": {"$type": "Each", "group": "Each"},
+      "what": {"$type": "HasCardType", "type": "Enchantment"}
+    }}
+  }]}
+}

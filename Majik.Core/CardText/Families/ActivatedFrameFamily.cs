@@ -108,7 +108,12 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         var effect = (instruction.StartsWith("When you next cast ", StringComparison.Ordinal)
                 ? CopyNextInstantOrSorceryRow.ReadActivated(SliceInfo.Lower(instruction))
                 : null)
-            ?? readEffect(phrase with { Text = instruction }, grammar);
+            ?? readEffect(phrase with
+            {
+                Text = instruction,
+                ReadsPaidCreature = instruction.Contains(" life equal to ", StringComparison.Ordinal)
+                    && ObjectAmountCosts.PaysOneCreature(costs),
+            }, grammar);
         if (effect is null) return null;
         return new ActivatedAbilityDef(new Seq<CostDef>(costs), new Seq<Targeting.TargetSpec>(grammar.Targets), effect,
             timing, boast || maxSpeed ? null : word)

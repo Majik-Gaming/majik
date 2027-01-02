@@ -14,6 +14,7 @@ internal sealed class CountedDamageEffectGame : TriggeredEffectGame
     {
         public object[] Recipients { get; set; } = [];
         public int Amount { get; set; }
+        public int? DepartingPower { get; set; }
         public int Before { get; set; }
         public Player? Lifelink { get; set; }
     }
@@ -50,6 +51,14 @@ internal sealed class CountedDamageEffectGame : TriggeredEffectGame
         _games.AddOrUpdate(game, new(printed, you, source, target, game.Record<DamageDealtEvent>(), attacks));
     }
 
+    internal void MeasureDeparture(TestGame game, Permanent permanent)
+    {
+        var witness = WitnessOf(game);
+        if (witness.Printed.Count.Noun != "that creature's power") return;
+        ObjectAmountWitness.SeparateBody(game, permanent);
+        witness.DepartingPower = Math.Max(0, permanent.GetEffectivePower());
+    }
+
     internal override void Prepare(TestGame game, TriggeredWords words, IReadOnlyCollection<Permanent> named)
     {
         var witness = WitnessOf(game);
@@ -58,7 +67,7 @@ internal sealed class CountedDamageEffectGame : TriggeredEffectGame
             witness.Recipients = [.. witness.Printed.Recipients(game, witness.Controller, witness.Target, source)];
         foreach (var recipient in witness.Recipients)
             if (recipient is Permanent permanent) _byRecipient.AddOrUpdate(permanent, witness);
-        witness.Amount = witness.Printed.Amount(game, witness.Controller, source);
+        witness.Amount = witness.DepartingPower ?? witness.Printed.Amount(game, witness.Controller, source);
         witness.Lifelink = source?.HasEffectiveKeyword("Lifelink") == true
             ? source.Controller ?? witness.Controller : null;
         witness.Before = witness.Hits.Count;

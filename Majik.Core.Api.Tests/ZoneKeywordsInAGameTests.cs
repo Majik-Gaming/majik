@@ -326,16 +326,28 @@ public sealed class ZoneKeywordsInAGameTests
 
     // "Eternalize—{2}{W}{W}, Discard a card.": both parts are paid (CR 601.2h).
     [Fact]
+    [ProvesKeywordMechanism(KeywordEnforcement.ZoneAbility, "Sunscourge Champion", "Eternalize")]
     public async Task Eternalize_WithADiscardInItsCost_DiscardsACard()
     {
         using var game = NewGame();
         var alice = game.Alice;
-        var champion = (Creature)game.Place(alice, "Sunscourge Champion", ZoneType.Graveyard);
-        game.AddMana(alice, "2WW");
-
-        Offered(game, alice, champion, "Eternalize").Should().BeFalse("there is no card to discard");
+        var champion = (Creature)game.Place(alice, "Sunscourge Champion", ZoneType.Hand);
         var fodder = game.Place(alice, "Swamp", ZoneType.Hand);
+        game.AddMana(alice, "1WW");
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(champion, ZoneType.Hand, ZoneType.Graveyard);
+        Offered(game, alice, champion, "Eternalize").Should().BeFalse("the mana is one short");
+        game.AddMana(alice, "1");
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(champion, ZoneType.Graveyard, ZoneType.Hand);
+        Offered(game, alice, champion, "Eternalize").Should().BeFalse("only the graveyard offers eternalize");
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(champion, ZoneType.Hand, ZoneType.Graveyard);
+        game.SetTurn(alice, StepStateType.Upkeep);
+        Offered(game, alice, champion, "Eternalize").Should().BeFalse("upkeep is outside sorcery timing");
+        game.SetTurn(alice, StepStateType.PreCombatMain);
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(fodder, ZoneType.Hand, ZoneType.Exile);
+        Offered(game, alice, champion, "Eternalize").Should().BeFalse("there is no card to discard");
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(fodder, ZoneType.Exile, ZoneType.Hand);
         Offered(game, alice, champion, "Eternalize").Should().BeTrue();
+        var life = alice.LifeTotal;
         game.Script(alice).QueueFromHand(fodder);
         (await game.ActivateAsync(alice, Ability(champion, "Eternalize"))).Should().BeTrue();
         await game.ResolveAsync();
@@ -344,6 +356,8 @@ public sealed class ZoneKeywordsInAGameTests
         champion.Zone.Should().Be(ZoneType.Exile);
         var token = alice.Zones.Battlefield.GetCards().OfType<Creature>().Should().ContainSingle().Which;
         (token.IsToken, token.GetPower(), token.GetToughness()).Should().Be((true, 4, 4));
+        alice.ManaPool.Total.Should().Be(0);
+        alice.LifeTotal.Should().Be(life + 4, "the token's entry reads its own power (CR 608.2h, 702.129a)");
     }
 
     // ── scavenge, CR 702.97a ────────────────────────────────────────────────

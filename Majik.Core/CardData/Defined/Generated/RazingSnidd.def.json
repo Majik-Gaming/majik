@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "RazingSnidd", "name": "Razing Snidd",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{R}", "types": ["Creature"], "subtypes": ["Beast"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnChosenToOwnersHand", "from": {"filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasColor", "color": "Black"},
+              {"$type": "HasColor", "color": "Red"}
+            ]},
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}
+        }}}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "Each", "group": "Each"},
+          "what": {"$type": "HasCardType", "type": "Land"}
+        }
+      }
+    ]
+  }]}
+}

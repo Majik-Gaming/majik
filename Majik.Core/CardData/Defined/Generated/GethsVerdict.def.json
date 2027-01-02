@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GethsVerdict", "name": "Geth's Verdict",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "Target", "slot": 0},
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        }},
+        {"effect": {"$type": "LoseLife", "who": "Target", "amount": 1}, "join": "And", "subject": "Shared"}
+      ]},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}
