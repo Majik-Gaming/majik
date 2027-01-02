@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spontaneous Generation	hash	26fd85c18105b8fe	
+Spontaneous Generation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Spontaneous Generation	1	family:spell-instruction(variable-token-batch;create a 1/1 green Saproling creature token for each card in your hand)	Create a 1/1 green Saproling creature token for each card in your hand.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cadira, Caller of the Small	hash	27de06001369271f	
+Cadira, Caller of the Small	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Legendary Creature — Orc Ranger 3/3
+Cadira, Caller of the Small	1	family:combat-keyword(trample)	Trample
+Cadira, Caller of the Small	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ for each token you control^ create a 1/1 white Rabbit creature token.)	Whenever Cadira deals combat damage to a player, for each token you control, create a 1/1 white Rabbit creature token.

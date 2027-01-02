@@ -31,6 +31,10 @@ public enum TokenAttackWording { AfterToken, NamedEntrantSentence }
 /// <summary>The creator named in the instruction (CR 111.2, 608.2h).</summary>
 public enum TokenCreator { Implicit, You, ItsController }
 
+/// <summary>Printed placement of a resolution-time token count (CR 608.2h).</summary>
+internal enum CountedTokenWording { ForEachBefore, ForEachAfter, EqualTo }
+internal enum TokenBatchLabel { Domain, Converge }
+
 /// <summary>The position of the counted opponents and the printed subject of the creation (CR 109.5, 608.2h).</summary>
 public enum OpponentTokenWording { BeforeCreation, BeforeYouCreate, AfterCreation, AfterCreationYouHave }
 
@@ -88,7 +92,14 @@ public abstract partial record EffectDef
         }
 
         internal override Func<SpellEmptinessProbe, bool>? WouldChangeSpell =>
-            Count is QuantityDef.X ? Count.AboveZero : null;
+            Count is QuantityDef.X ? Count.AboveZero : HasInstructionValue
+                ? probe => AmountForecast.TokenBatchMightMakeTokens(Count, probe) : null;
+
+        internal override bool HasInstructionValue => IsVariableTokenBatch && Count is not QuantityDef.X && BodySize is null;
+
+        internal override int InstructionValue(GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            HasInstructionValue && AmountForecast.ForTokenBatch(Count, game.Self, source, givesUp) is { } count
+                ? (int)TokenTriggerValue.CountedPoints(this, game.Self, count) : 0;
 
         internal override ValueTask CreateForAttackers(ResolutionContext resolution, IEnumerable<Player> creators) =>
             TokenFactory.CreateForPlayersAsync(TokenSpec(), creators, 1, resolution);
@@ -103,6 +114,7 @@ public abstract partial record EffectDef
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
             OpponentMultiplier is not null || Count is QuantityDef.X or QuantityDef.OpponentsAttackedThisTurn
                 ? view.TokenCount(Count)
+                : HasInstructionValue ? view.CountedCreatureTokens(this)
                 : Count is QuantityDef.Fixed amount && BodySize is null
                     ? amount.Value * Math.Max(1, (Power + (double)Toughness) / 4) : 1;
 
@@ -170,6 +182,11 @@ public abstract partial record EffectDef
         /// <summary>Printed wording when the creator makes tokens for each opponent (CR 111.2, 608.2h).</summary>
         public OpponentTokenWording? OpponentWording { get; init; }
 
+        internal CountedTokenWording? CountWording { get; init; }
+        internal TokenBatchLabel? CountLabel { get; init; }
+
+        internal override Payments.PaymentPreference? PaymentWish => Count.PaymentWish;
+
         /// <summary>The tokens enter tapped and attacking (CR 110.5b, 508.4).</summary>
         public bool TappedAndAttacking { get; init; }
 
@@ -234,6 +251,8 @@ public abstract partial record EffectDef
                 properties.Add($"Attachment = {movement}");
             }
             if (OpponentWording is { } wording) properties.Add($"OpponentWording = OpponentTokenWording.{wording}");
+            if (CountWording is { } placement) properties.Add($"CountWording = CountedTokenWording.{placement}");
+            if (CountLabel is { } label) properties.Add($"CountLabel = TokenBatchLabel.{label}");
             if (TappedAndAttacking) properties.Add("TappedAndAttacking = true");
             if (AttackWording is { } attack) properties.Add($"AttackWording = TokenAttackWording.{attack}");
             if (EntersTapped) properties.Add("EntersTapped = true");

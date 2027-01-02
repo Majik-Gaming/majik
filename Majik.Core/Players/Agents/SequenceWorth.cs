@@ -34,7 +34,8 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
             if (ReferenceEquals(step, bound) && Supports(bound!)
                 || ReferenceEquals(joined, bound) && OrderedSteps.ChangedPermanent(step) is Affected.Target or Affected.ThisObject)
                 continue;
-            if (!Supports(step)) return false;
+            if (!Supports(step) && !(index == 0 && step is { IsVariableTokenBatch: true, HasInstructionValue: true }))
+                return false;
             if (Targets(step))
             {
                 var slot = JoinedTargets.Slot(step);
@@ -255,7 +256,12 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
 
     internal void Add(EffectDef.CreatePredefinedTokens step)
     {
-        if (step.Count is not QuantityDef.Fixed tokens) return;
+        if (step.Count is not QuantityDef.Fixed tokens)
+        {
+            if (step.Creator is null && step.HasInstructionValue)
+                _worth += PredefinedTokensWorth.Counted(step, _you, source, givesUp);
+            return;
+        }
         if (step.Creator is null || target is Player player && player == _you)
             _worth += PredefinedTokensWorth.Of(step.Token, tokens.Value, _library, givesUp);
         else if (target is Player recipient && ContextOpponents.AreOpposed(_you, recipient))
@@ -265,6 +271,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     internal void Add(EffectDef.CreateCreatureTokens step)
     {
         if (step.Count is QuantityDef.Fixed tokens) _worth += CreatureSacrificeActivationPolicy.PointsPerCard * tokens.Value;
+        else if (source is not null && step.HasInstructionValue) _worth += step.InstructionValue(game, source, givesUp);
     }
 
     internal void Add(EffectDef.LibraryLook step)

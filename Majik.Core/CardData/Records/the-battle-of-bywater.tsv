@@ -1,0 +1,4 @@
+card	line	proved by	text
+The Battle of Bywater	hash	a6a7cffc1a4942e8	
+The Battle of Bywater	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Sorcery
+The Battle of Bywater	1	family:ordered-steps-spell(destroy all creatures with power 3 or greater. Then create a Food token for each creature you control)	Destroy all creatures with power 3 or greater. Then create a Food token for each creature you control.
