@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.TestSupport;
@@ -21,7 +22,8 @@ internal sealed class JoinedSeatChangesEffectGame : TriggeredEffectGame
         ("When ~ enters", "target opponent loses 2 life and you gain 2 life");
 
     internal override TriggeredWords? Read(string trigger, string effect) =>
-        JoinedInstructionObservation.Read(effect) is { } expected
+        !WholeHandRedrawPhrase.Starts(effect)
+        && JoinedInstructionObservation.Read(effect) is { } expected
         && (expected.Discards || (effect.Contains("target ", StringComparison.Ordinal) || effect.Contains(" deals ", StringComparison.Ordinal))
             && (expected.SeatChangesOnly || expected.SeatChangesWithPredefinedTokens))
             ? new(trigger, "", 0, 0, [], null, 0, [])

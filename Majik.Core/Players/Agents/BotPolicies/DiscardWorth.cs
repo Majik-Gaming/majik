@@ -44,16 +44,7 @@ internal sealed class DiscardWorth() : CastHold(86, 86)
     internal static bool HoldsSpell(SpellDefinition definition, ICard source, GameContext game, IAlternativeCost? alternative = null)
     {
         if (HoldsRevealedHandSpell(definition, source, game)) return true;
-        if (definition.Effect is EffectDef.Instructions { HasNamedDiscard: true } joined
-            && SequenceWorth.Supports(joined))
-        {
-            if (definition.TargetRequests.Count == 0) return SequenceWorth.Of(joined, game, source, null) <= 0;
-            if (definition.TargetRequests is not [var target]) return false;
-            var chooser = new TargetChooser(game.Self, source, SourceIsSpell: true);
-            foreach (var candidate in TargetEvaluator.Candidates(target.Spec, game, chooser))
-                if (SequenceWorth.Of(joined, game, source, candidate) > 0) return false;
-            return true;
-        }
+        if (JoinedSpellValue(definition, source, game) is { } joined) return joined <= 0;
         if (definition.Effect is not EffectDef.PlayersDiscard { UnlessKind: null } discard) return false;
         if (ChooseX(game, source, definition, alternative) is { } x) return x == 0;
         var count = discard.ForecastCount(game.Self, source);
@@ -64,6 +55,19 @@ internal sealed class DiscardWorth() : CastHold(86, 86)
         if (group.Group == DamagedPlayers.Each && source.Zone == ZoneType.Hand && game.Self.Zones.Hand.Count <= count)
             benefit++;
         return benefit <= 0;
+    }
+
+    internal static int? JoinedSpellValue(SpellDefinition? definition, ICard source, GameContext game)
+    {
+        if (definition?.Effect is not EffectDef.Instructions { HasNamedDiscard: true } joined
+            || !SequenceWorth.Supports(joined)) return null;
+        if (definition.TargetRequests.Count == 0) return SequenceWorth.Of(joined, game, source, null);
+        if (definition.TargetRequests is not [var target]) return null;
+        var best = target.MinTargets == 0 ? SequenceWorth.Of(joined, game, source, null) : 0;
+        var chooser = new TargetChooser(game.Self, source, SourceIsSpell: true);
+        foreach (var candidate in TargetEvaluator.Candidates(target.Spec, game, chooser))
+            best = Math.Max(best, SequenceWorth.Of(joined, game, source, candidate));
+        return best;
     }
 
     // CR 402.3, 115.6: a revealed-hand spell can take a card only from a nonempty hand. An optional benefit

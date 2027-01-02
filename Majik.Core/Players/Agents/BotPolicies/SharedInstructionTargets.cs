@@ -42,7 +42,9 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
         else if (request.LegalCandidates is [Player, ..] && effect is null or EffectDef.Sequence)
         {
             var (printed, slot) = TargetEffect.PlayerInstruction(game, request);
-            effect = printed is EffectDef.PlayerSacrifices { Who: Drawers.Target sacrificing } && sacrificing.Slot == slot
+            effect = request.RequirementCount == 1 && printed is EffectDef.Instructions
+                { HasNamedDiscard: true, HasInstructionValue: true }
+                || printed is EffectDef.PlayerSacrifices { Who: Drawers.Target sacrificing } && sacrificing.Slot == slot
                 || printed is EffectDef.Instructions { HasInstructionValue: true } sacrifice
                     && HoldLosingSacrifice.HasEdict(sacrifice)
                 ? printed : LifeGainRiderPolicy.InstructionFor(printed, slot) ?? effect;

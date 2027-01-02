@@ -244,7 +244,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 continue;
             }
             var clause = Clause().Match(words);
-            clause.Success.Should().BeTrue("\"{0}\" is a clause these games play", words);
+            clause.Success.Should().BeTrue("\"{0}\" is a clause these games play in \"{1}\"", words, printed);
             string Group(string name) => clause.Groups[name].Value;
             if (clause.Groups["d"].Success)
                 events.AddRange(Enumerable.Repeat($"draw {caster.Name}", Count(Group("d"))));

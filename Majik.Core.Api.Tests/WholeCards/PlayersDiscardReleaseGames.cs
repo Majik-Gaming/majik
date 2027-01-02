@@ -172,6 +172,7 @@ public sealed class PlayersDiscardReleaseGames
                 continue;
             }
             var discarded = game.Record<DiscardedEvent>();
+            Assert.True(action is PriorityAction.CastSpell, $"Opponent hand present: {hasCard}, library size: {library}");
             Assert.Same(spell, Assert.IsType<PriorityAction.CastSpell>(action).Card);
             Assert.True(await game.ActAsync(you, action));
             await game.ResolveAsync();
@@ -275,7 +276,7 @@ public sealed class PlayersDiscardReleaseGames
             foreach (var seat in game.Players)
                 for (var i = 0; i < 5; i++) game.Place(seat, "Grizzly Bears", ZoneType.Library);
             for (var i = 0; i < 7; i++) game.Place(you, "Island", ZoneType.Hand);
-            game.SetTurn(you, StepStateType.End);
+            game.SetTurn(game.Players[^1], StepStateType.End);
             var agent = Bot(you, desktop, 17);
             game.SetAgent(you, agent);
             var discarded = game.Record<DiscardedEvent>();

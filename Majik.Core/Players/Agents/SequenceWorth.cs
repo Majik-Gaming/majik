@@ -25,7 +25,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     {
         createsPredefinedTokens = false;
         if (UntapShield(joined) is not null) return true;
-        if (joined.Steps.Count is < 2 or > 3) return false;
+        if (joined.Steps.Count < 2 || joined.Steps.Count > 3 && !joined.HasNamedDiscard) return false;
         var bound = BoundPart(joined);
         var hasTarget = false;
         int? targetSlot = null;

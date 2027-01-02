@@ -7,6 +7,7 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
 
@@ -76,7 +77,9 @@ internal static partial class DrawRule
         if (!nothingElse && !CanTake(ctx, action)) return HoldsForUpkeep();
         var x = !(definition?.HasVariableX ?? false) ? 0
             : free || !XCastRule.HasX(card) ? freeX ?? 0 : XCastRule.ChooseX(ctx, self, card);
-        return Refuses(ctx, self, action, x, nothingElse, forecast ? added : null);
+        // A joined spell can benefit from its other steps even when the target has nothing to discard (CR 608.2c).
+        var joinedDiscard = DiscardWorth.JoinedSpellValue(definition, card, ctx);
+        return Refuses(ctx, self, action, x, nothingElse, forecast ? added : null, joinedDiscard > 0);
 
         bool HoldsForUpkeep() => added.Length > 0
             && CostsTheNextDraw(ctx, self, card, added, Spare(ctx, self, card) + NextDrawStep, taken: 0);
@@ -108,12 +111,12 @@ internal static partial class DrawRule
         ctx.AllPlayers.Any(p => action.Takes(ctx, p, ctx.AllPlayers, AnyX, drawsOnly) > 0);
 
     private static bool Refuses(GameContext ctx, Player self, Action action, int x, bool nothingElse,
-        IReadOnlyList<UpkeepDraw>? added = null)
+        IReadOnlyList<UpkeepDraw>? added = null, bool hasJoinedBenefit = false)
     {
         var spare = Spare(ctx, self, action.Source);
         var gains = false;
         var allowed = false;
-        var costsCards = CostsCards(action.Effects);
+        var costsCards = !hasJoinedBenefit && CostsCards(action.Effects);
         foreach (var targeted in Choices(ctx, self, action))
         {
             var mine = action.Takes(ctx, self, targeted, x);

@@ -23,7 +23,7 @@ internal sealed partial class JoinedInstructionObservation
     [GeneratedRegex(@", then |\. Then |\. |, and |(?:, | and )" + NextClause)]
     private static partial Regex DiscardJoints();
 
-    [GeneratedRegex(@"^(?:(you|each (?:other )?player|each opponent|target player|target opponent|that player|that opponent) )?(draws?|discards?|mills?|gains?|loses?|scry|surveil) (a|one|two|three|four|five|seven|[0-9]+|their hand)(?: cards?| life)?(?: at random)?$")]
+    [GeneratedRegex(@"^(?:(you|each (?:other )?player|each opponent|target player|target opponent|that player|that opponent) )?(draws?|discards?|mills?|gains?|loses?|scry|surveil) (a|one|two|three|four|five|seven|[0-9]+|their hand|your hand)(?: cards?| life)?(?: at random)?$")]
     private static partial Regex PlayerInstruction();
 
     [GeneratedRegex(@"^.+ deals ([0-9]+) damage to (each opponent|you|target opponent|target player(?: or planeswalker)?|any target)$")]
@@ -134,7 +134,7 @@ internal sealed partial class JoinedInstructionObservation
 
     private static int Amount(string word) => word switch
     {
-        "a" or "one" => 1, "two" => 2, "three" => 3, "four" => 4, "five" => 5, "seven" => 7, "their hand" => int.MaxValue,
+        "a" or "one" => 1, "two" => 2, "three" => 3, "four" => 4, "five" => 5, "seven" => 7, "their hand" or "your hand" => int.MaxValue,
         _ => int.Parse(word, CultureInfo.InvariantCulture),
     };
 

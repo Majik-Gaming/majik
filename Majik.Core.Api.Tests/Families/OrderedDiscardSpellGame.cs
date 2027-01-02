@@ -27,8 +27,8 @@ internal static class OrderedDiscardSpellGame
         ICard card;
         if (fixture is not null)
         {
-            card = game.Place(you, DefinitionBuild.Build(CardDefinition.Sorcery(name, "{0}").WithSpell(fixture).Build(), you),
-                ZoneType.Hand);
+            var definition = CardDefinition.Sorcery("Discard instruction fixture", "{0}").WithSpell(fixture).Build();
+            card = game.Place(you, DefinitionBuild.Build(definition, you), ZoneType.Hand);
             if (target is not null) game.Script(you).QueueTargets([target]);
             Assert.True(await game.ActAsync(you, new PriorityAction.CastSpell(card, [])), name);
         }
