@@ -10,6 +10,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Keywords;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Spell = Majik.Core.Spells.Spell;
@@ -385,12 +386,27 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         {
             foreach (var changed in TopTakeObserver.Mutations(line)) yield return With(changed);
         }
-        else if (partition == SearchInstructionRow.Name)
+        else if (partition == SearchInstructionRow.Name
+            && LandSearchEffectFamily.ReadLibrary(instruction.TrimEnd('.')) is { } search
+            && QualifiedLibrarySearchObserver.Reads(instruction))
         {
-            yield return With(costs + effect.Replace("then shuffle", "then shuffle and draw a card", StringComparison.Ordinal));
-            yield return With(costs + (effect.Contains("onto the battlefield", StringComparison.Ordinal)
-                ? effect.Replace("onto the battlefield", "into your hand", StringComparison.Ordinal)
-                : effect.Replace("into your hand", "onto the battlefield", StringComparison.Ordinal)));
+            var observer = new QualifiedLibrarySearchObserver(instruction, announcedX: 3);
+            // An artifact creature can satisfy either filter. Change the quality to a type the game witness lacks.
+            var type = new[] { CardType.Artifact, CardType.Creature, CardType.Enchantment, CardType.Instant }
+                .First(candidate => !observer.WitnessHasType(candidate));
+            var elsewhere = search.To == FoundLandsGo.IntoYourHand ? FoundLandsGo.OntoTheBattlefield : FoundLandsGo.IntoYourHand;
+            var suffix = restriction < 0 ? "" : effect[restriction..];
+            var mutations = new[]
+            {
+                search with { Finds = ObjectFilter.Is(type), SecondArticle = false },
+                search with { To = elsewhere, Reveal = null, TopInAnyOrder = false, TheCardOnTop = false },
+                search with { Reveal = search.Reveal == false ? null : false, SaysCard = false },
+            };
+            foreach (var mutation in mutations)
+            {
+                if (LandSearchEffectFamily.Print(mutation) is { } words)
+                    yield return With($"{costs}: {char.ToUpperInvariant(words[0])}{words[1..]}.{suffix}");
+            }
         }
         else if (partition == PutIntoLibraryRow.Partition)
         {

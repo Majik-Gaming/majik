@@ -69,8 +69,8 @@ internal sealed class QualifiedLibrarySearchEffectGame : TriggeredEffectGame
         for (var i = 0; i < game.Players.Count; i++)
         {
             var found = observation.Search.Searchers(game, you).Contains(game.Players[i]) ? firings * observation.Search.Count : 0;
-            Xunit.Assert.Equal(was[i].Library - found, now[i].Library);
-            Xunit.Assert.Equal(was[i].Hand.Count + (observation.Search.GoesToHand ? found : 0), now[i].Hand.Count);
+            Xunit.Assert.Equal(was[i].Library - (observation.Search.StaysInLibrary ? 0 : found), now[i].Library);
+            Xunit.Assert.Equal(was[i].Hand.Count + observation.Search.CardsToHand(found), now[i].Hand.Count);
         }
         observation.Watch(firings);
     }

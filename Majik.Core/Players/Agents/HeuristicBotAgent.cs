@@ -1794,8 +1794,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     public Task<ICard?> ChooseLibraryPickAsync(
         GameContext? ctx, IReadOnlyList<ICard> candidates, string kindLabel, bool optional, CancellationToken ct = default)
-        => Task.FromResult(ctx?.IsQualifiedSearchPick == true
-            ? ModeJudge.PickQualifiedSearch(ctx.Self, candidates)
+        => Task.FromResult(SearchWorth.TryPick(ctx, candidates, out var found) ? found
             : TopSelection.TryTakeAway(ctx, candidates, optional, out var taken) ? taken
             : BattlefieldTopSelection.TryPickOne(ctx, candidates, optional, out var entrant) ? entrant
             : ctx?.LibraryDistribution?.ToHandFromTop == true
@@ -1869,7 +1868,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return Task.FromResult(recipient);
         if (ManaColorChoicePolicy.Choose(ctx, req) is { } mana) return Task.FromResult(mana);
         if (OutsideCardPolicy.Choose(req) is { } outside) return Task.FromResult(outside);
-        if (TopSelection.OrderTop(ctx?.Self, req) is { } order) return Task.FromResult(order);
+        if (TopSelection.OrderTop(ctx, ctx?.Self, req) is { } order) return Task.FromResult(order);
         // CR 603.12 / 701.21 — the policy shared with the client's bot.
         if (SacrificeTradePolicy.TryChoose(ctx, req, out var policyAnswer))
             return Task.FromResult(policyAnswer);

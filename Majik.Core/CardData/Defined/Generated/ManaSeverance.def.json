@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ManaSeverance", "name": "Mana Severance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardType", "type": "Land"},
+      "to": "IntoExile", "count": 2147483647, "upTo": true
+    }}
+  }]}
+}

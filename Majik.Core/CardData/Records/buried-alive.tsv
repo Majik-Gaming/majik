@@ -1,4 +1,4 @@
 card	line	proved by	text
 Buried Alive	hash	a2266852a52d0488	
-Buried Alive	0	-	{2}{B} Sorcery
-Buried Alive	1	-	Search your library for up to three creature cards, put them into your graveyard, then shuffle.
+Buried Alive	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Buried Alive	1	family:spell-instruction(search-library;search your library for up to three creature cards%2C put them into your graveyard%2C then shuffle)	Search your library for up to three creature cards, put them into your graveyard, then shuffle.

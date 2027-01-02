@@ -21,6 +21,8 @@ internal sealed class EffectDefSearchForLandsCase : RecordCase<EffectDef.SearchF
         Make() with { UntapFoundIf = new ConditionDef.YouControlAtLeast(4, ObjectFilter.Is(CardType.Land)) },
         Make() with { SaysCard = true },
         Make() with { TheCardOnTop = true },
+        Make() with { TopInAnyOrder = true },
+        Make() with { Amount = QuantityDef.AnnouncedX },
         Make() with { Zones = SearchZones.Library | SearchZones.Graveyard },
         Make() with { Reveal = true },
         Make() with { ConditionalShuffle = true },

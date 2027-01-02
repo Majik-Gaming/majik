@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GoblinMatron", "name": "Goblin Matron",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardSubtype", "subtype": "Goblin"},
+        "to": "IntoYourHand", "saysCard": true
+      },
+      "optional": true
+    }]
+  }]}
+}

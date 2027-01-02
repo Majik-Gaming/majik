@@ -52,53 +52,15 @@ internal static class SearchSpellFactory
                 "" or "card" => true,
                 _ => false,
             };
-            var candidates = you.Zones.Library.GetCards().Where(Pred).ToList();
-
-            // CR 701.19a — LibrarySearch.PromptOnly always prompts the
-            // agent (so a human searcher sees the full library with no
-            // eligible cards highlighted and a single Acknowledge button
-            // even when candidates is empty — the silent-no-op behaviour
-            // that surprised the user on a Green Sun's Zenith into a deck
-            // with zero green creatures is exactly what this helper is
-            // designed to prevent).
-            var pickCtx = BuildPickContext(you, p);
-            var pick = await LibrarySearch.PromptOnlyAsync(
-                ctx.AsYou(you) with { Game = ctx.Game ?? pickCtx },
-                you, candidates,
-                string.IsNullOrEmpty(kindRaw) ? "card" : kindRaw + " card",
-                revealReason)
-                .ConfigureAwait(false);
-            if (pick != null)
+            var generic = kindRaw is "" or "card";
+            var rider = new LandSearchRider(Pred, generic ? "card" : $"{kindRaw} card")
             {
-                await PutIntoHandAsync(pick, you, ctx).ConfigureAwait(false);
-            }
-            // CR 701.20a — "If a player searches a library, that library
-            // is shuffled afterward." LibraryShuffle pulls the active
-            // GameRandom from GameRandomRegistry (deterministic when
-            // tests seed it) and publishes a LibraryShuffledEvent.
-            // Shuffles whether or not a card was actually found.
-            LibraryShuffle.ShuffleLibrary(you, $"search/{kindRaw}");
+                Optional = false, IntoHand = true, Reveal = revealReason is not null,
+                HasQuality = !generic, LegacyChoice = Players.Agents.SearchPickPolicy.Qualified, ShuffleReason = $"search/{kindRaw}",
+            };
+            await rider.SearchAsync(ctx with { Game = ctx.Game ?? BuildPickContext(you, p) },
+                you, revealReason ?? kindRaw).ConfigureAwait(false);
         }) });
-
-    /// <summary>
-    /// A card found in <paramref name="caster"/>'s library goes to their hand
-    /// through the game's <see cref="ZoneService"/>, so the move is offered to
-    /// the replacement effects and announced once like any other zone change
-    /// (CR 400.7, 614). With no live service (a card built outside a game) the
-    /// zones are changed directly.
-    /// </summary>
-    private static async ValueTask PutIntoHandAsync(ICard found, Player caster, ResolutionContext ctx)
-    {
-        var zones = ZoneServiceRegistry.Get(caster);
-        if (zones != null)
-        {
-            await zones.MoveCardAsync(found, ZoneType.Library, ZoneType.Hand, ctx, caster).ConfigureAwait(false);
-            return;
-        }
-        caster.Zones.Library.RemoveCard(found);
-        caster.Zones.Hand.AddCard(found);
-        found.SetZone(ZoneType.Hand);
-    }
 
     internal static SpellDefinition SearchLandToBattlefieldSpell(
         Player caster, string kindRaw, bool tapped) => new(
@@ -115,44 +77,13 @@ internal static class SearchSpellFactory
                 return true;
             }
 
-            var candidates = you.Zones.Library.GetCards().Where(Pred).ToList();
-
-            // CR 701.19a — prompt agent even on zero candidates so the
-            // human searcher sees the failed search rather than a silent
-            // no-op (see LibrarySearch xmldoc).
-            var pickCtx = BuildPickContext(you, p);
-            var pick = await LibrarySearch.PromptOnlyAsync(
-                ctx.AsYou(you) with { Game = ctx.Game ?? pickCtx },
-                you, candidates,
-                kindRaw.Contains("basic", StringComparison.OrdinalIgnoreCase)
-                        ? "basic land card" : "land card")
-                .ConfigureAwait(false);
-            if (pick != null)
+            var basic = kindRaw.Contains("basic", StringComparison.OrdinalIgnoreCase);
+            var rider = new LandSearchRider(Pred, basic ? "basic land card" : "land card")
             {
-                // CR 603.6a / CR 614 — route through ZoneService so ETB
-                // triggers (bounce-land bounce, Amulet of Vigor untap) and
-                // enters-tapped replacements fire on the tutored land. The
-                // registry lookup falls back to raw mutation when no live
-                // service is wired (shape / dispatcher-test path).
-                var zones = ZoneServiceRegistry.Get(you);
-                if (zones != null)
-                {
-                    // CR 614 — async move so a prompting ETB replacement on the
-                    // tutored land (shock-land "pay 2 life?", which Farseek can
-                    // fetch untapped) awaits the caster's agent off the
-                    // ResolutionContext instead of auto-deciding on the sync path.
-                    await zones.MoveCardAsync(
-                        pick, ZoneType.Library, ZoneType.Battlefield, ctx, you, entersTapped: tapped)
-                        .ConfigureAwait(false);
-                }
-                else
-                {
-                    Majik.Core.Services.ZoneService.PutOntoBattlefieldTapped(pick, you, zones: null, tapped);
-                }
-            }
-            // CR 701.20a — shuffle after a search effect (see SearchLibrarySpell).
-            // Shuffles whether or not a card was actually found.
-            LibraryShuffle.ShuffleLibrary(you, $"search-land/{kindRaw}");
+                Optional = false, EntersTapped = tapped, ShuffleReason = $"search-land/{kindRaw}",
+            };
+            await rider.SearchAsync(ctx with { Game = ctx.Game ?? BuildPickContext(you, p) }, you, kindRaw)
+                .ConfigureAwait(false);
         }) });
 
     /// <summary>

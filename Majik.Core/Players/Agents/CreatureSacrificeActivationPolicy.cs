@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 
 namespace Majik.Core.Players.Agents;
@@ -193,6 +194,15 @@ public static class CreatureSacrificeActivationPolicy
                     Give(printed.Eligible(i, card, self).OfType<Permanent>(), printed.Spec.Parts[i].Count);
 
         if (given is not { Count: > 0 }) return null;
+        // CR 508.1, 704.5a. Keep an attacker that can already finish the game this turn.
+        if (definition?.Effect is EffectDef.SearchForLands { To: FoundLandsGo.IntoYourHand } search
+            && SearchWorth.JudgesDestination(search)
+            && ReferenceEquals(ctx.ActivePlayer, self) && ctx.CurrentPhase == StateMachine.StepStateType.PreCombatMain)
+        {
+            foreach (var permanent in given)
+                if (permanent.IsEffectivelyCreature() && SacrificeGain.OpenAttack(permanent, ctx) >= SacrificeGain.Win)
+                    return int.MinValue;
+        }
         if (self.Game?.Services.Triggers.HasWatchedDepartures == true
             && DepartureWatchValue.SacrificeLoses(self, given,
                 BotLifePolicy.LifePaidBy(new PriorityAction.CastSpell(card, [], AlternativeCost: alternative, AdditionalCosts: offered))))

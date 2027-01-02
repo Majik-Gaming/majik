@@ -1,0 +1,4 @@
+card	line	proved by	text
+Compass Gnome	hash	46f1827409f62ea1	
+Compass Gnome	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Gnome 2/1
+Compass Gnome	1	family:triggered(watched-event;When ~ enters^ you may search your library for a basic land card or Cave card^ reveal it^ then shuffle and put that card on top.)	When this creature enters, you may search your library for a basic land card or Cave card, reveal it, then shuffle and put that card on top.

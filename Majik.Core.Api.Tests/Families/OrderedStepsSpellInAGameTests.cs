@@ -77,7 +77,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Reckless Ransacking", "Reckless Spite", "Refute", "Release the Gremlins", "Rewind", "Rhonas's Last Stand", "Rise of Eagles",
             "Rise of the Ants", "Risky Research", "Risky Shortcut", "Romantic Rendezvous", "Rootgrapple", "Rubble Reading", "Sacred Fire",
             "Sage's Dousing", "Salt Road Skirmish", "Sami's Curiosity", "Samut's Sprint", "Sanctify", "Savor", "Scour All Possibilities",
-            "Green Sun's Zenith", "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions", "Sign in Blood", "Snakeskin Veil",
+            "Behold the Beyond", "Grim Tutor", "Green Sun's Zenith", "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions", "Sign in Blood", "Snakeskin Veil",
             "Shelob's Ambush", "Silverstrike", "Skullcrack", "Skywhaler's Shot", "Smiting Helix", "Solemn Offering",
             "Sorin's Thirst", "Sorin's Vengeance", "Soul Feast", "Sovereign's Bite", "Spark Jolt",
             "Spectral Reserves", "Spoils of Adventure", "Springsage Ritual", "Stand Firm", "Stern Lesson", "Stolen Grain", "Strength of Arms",
@@ -312,6 +312,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 })
             foreach (var x in new[] { 0, 2 })
                 await TapBeforeScry(name, seats, x);
+            return;
+        }
+        if (LibraryTutorInAGameTests.ReadsJoined(printed))
+        {
+            var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+            foreach (var seats in new[] { 2, 4 }) await LibraryTutorInAGameTests.PlayJoined(card, printed, seats);
             return;
         }
         if (CountedTokenStepsGame.Read(printed) is { } tokens)
@@ -748,6 +754,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 if (BoundedSearchInAGameTests.SearchesThenShufflesItselfIn(printed.Text))
                 {
                     await BoundedSearchInAGameTests.PlaySearchThenShuffleItselfIn(row.Name, seats);
+                    continue;
+                }
+                if (LibraryTutorInAGameTests.ReadsJoined(printed.Text))
+                {
+                    var parsed = Assert.IsType<SpellDef>(Family.DefineSpell(Family.Read(row, printed)!));
+                    await LibraryTutorInAGameTests.PlayJoined(row, printed.Text, seats, parsed);
                     continue;
                 }
                 if (printed.Text == SearchInvestigate)

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unmarked Grave	hash	202a979360c3ac68	
+Unmarked Grave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Unmarked Grave	1	family:spell-instruction(search-library;search your library for a nonlegendary card%2C put that card into your graveyard%2C then shuffle)	Search your library for a nonlegendary card, put that card into your graveyard, then shuffle.

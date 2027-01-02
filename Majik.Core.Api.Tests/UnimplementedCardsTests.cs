@@ -29,7 +29,7 @@ public class UnimplementedCardsTests
     private static readonly string[] Refused =
     [
         "Accumulate Wisdom",    // PartialTemplateBinds (a): template-only spell bound in part
-        "Open the Armory",      // PartialTemplateBinds (b): a factory, bound in part
+        "Brimstone Volley",     // PartialTemplateBinds (b): a factory, bound in part
         "Galvanic Blast",        // PartialTemplateBinds (c): a built-in deck card, bound in part
         "World Breaker",        // UnimplementedCards.Lines (#4021)
         "Fertile Ground",       // an Aura not proved (#4895)
@@ -178,7 +178,7 @@ public class UnimplementedCardsTests
     private static readonly Dictionary<string, string> PlainWords = new(StringComparer.Ordinal)
     {
         ["Accumulate Wisdom"] = "Part of its text is not supported yet.",
-        ["Open the Armory"] = "Part of its text is not supported yet: \"" + PartialTemplateBinds.ImplementedCards["Open the Armory"].DroppedText.Trim() + "\"",
+        ["Brimstone Volley"] = "Part of its text is not supported yet: \"This spell deals 5 damage instead if a creature died this turn.\"",
         ["Galvanic Blast"] = "Part of its text is not supported yet: \"This spell deals 4 damage instead if you control three or more artifacts.\"",
         ["World Breaker"] = "Part of its text is not supported yet: \"{2}{C}, Sacrifice a land: Return this card from your graveyard to your hand.\"",
         ["Fertile Ground"] = "This Aura is not supported yet.",

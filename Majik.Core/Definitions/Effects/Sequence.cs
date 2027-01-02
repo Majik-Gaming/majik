@@ -43,6 +43,7 @@ public abstract partial record EffectDef
         internal override IEnumerable<EffectDef> InnerEffects => Steps;
 
         internal override bool ExilesGraveyardTarget(int slot) => Steps.Any(step => step.ExilesGraveyardTarget(slot));
+        internal override bool MovesTargetOffBattlefield(int slot) => Steps.Any(step => step.MovesTargetOffBattlefield(slot));
 
         // A sequence of its own, not the instructions of a spell: its first change is what a later "it" is.
         internal override int? ChangedTargetSlot =>

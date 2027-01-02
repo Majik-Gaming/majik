@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DwarvenRecruiter", "name": "Dwarven Recruiter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Dwarf"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardSubtype", "subtype": "Dwarf"},
+        "to": "TopAfterShuffle", "count": 2147483647, "topInAnyOrder": true, "upTo": true
+      }
+    }]
+  }]}
+}

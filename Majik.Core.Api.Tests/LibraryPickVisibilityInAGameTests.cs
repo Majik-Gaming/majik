@@ -17,6 +17,7 @@ namespace Majik.Core.Api.Tests;
 /// 701.23a), also when it is another player's to decide (CR 724.1); looking at
 /// cards shows those cards (CR 701.20e); a pick from the hand is no library pick.
 /// </summary>
+[WholeCards.OwnCardRows("Checks the private prompts and redacted moves seen by each seat and a spectator.")]
 public class LibraryPickVisibilityInAGameTests
 {
     private static string[] Of(int count, string name) => Enumerable.Repeat(name, count).ToArray();
@@ -130,17 +131,44 @@ public class LibraryPickVisibilityInAGameTests
         Assert.Equal(reveal ? 3 : 0, t.Bob.Zones.Graveyard.Count);
     }
 
-    [Fact]
-    public async Task ASearch_ShowsTheWholeLibrary()
+    [Theory]
+    [InlineData("Grim Tutor")]
+    [InlineData("Demonic Tutor")]
+    [InlineData("Diabolic Tutor")]
+    [InlineData("Razaketh's Rite")]
+    public async Task APrivateSearch_ShowsOnlyItsSearcherWhatItFound(string card)
     {
         var t = LiveTable.Create(
-            new Seat { Hand = ["Grim Tutor"], Battlefield = Of(3, "Swamp") }, new Seat());
+            new Seat { Hand = [card], Battlefield = Of(5, "Swamp") }, new Seat(), new Seat(), new Seat());
+        var moves = new List<(EventDto Spectator, EventDto Searcher, EventDto[] Opponents)>();
+        using var sub = t.Facade.SubscribeEnvelopes(envelope =>
+        {
+            if (envelope.Public.Type != "CardMovedEvent"
+                || envelope.Public.Payload.GetProperty("from").GetString() != "Library"
+                || envelope.Public.Payload.GetProperty("to").GetString() != "Hand"
+                || envelope.Public.Payload.GetProperty("ownerId").GetGuid() != t.Alice.Id) return;
+            if (envelope.PerPlayer is { } players)
+                moves.Add((Assert.IsType<EventDto>(envelope.Spectator), players[t.Alice.Id],
+                    t.Facade.Seats.Skip(1).Select(player => players[player.Id]).ToArray()));
+        });
 
-        var asked = (await PlayAsync(t, "Grim Tutor", pick: null)).Should().ContainSingle().Subject;
+        var asked = Assert.Single(await PlayAsync(t, card, pick: null));
 
-        asked.AliceLibrary.Length.Should().BeGreaterThan(3);
-        Ids(asked.Prompt.LibraryView).Should().Equal(asked.AliceLibrary);
-        asked.Prompt.SearchedLibraryOf.Should().Be(t.Alice.Id);
+        Assert.DoesNotContain(t.Prompts, prompt => prompt.PlayerId != t.Alice.Id && prompt.LibraryView is not null);
+        Assert.Equal(t.Alice.Id, asked.Prompt.PlayerId);
+        Assert.True(asked.AliceLibrary.Length > 3);
+        Assert.Equal(asked.AliceLibrary, Ids(asked.Prompt.LibraryView));
+        Assert.Equal(asked.AliceLibrary, Ids(asked.Prompt.Candidates));
+        Assert.Equal(t.Alice.Id, asked.Prompt.SearchedLibraryOf);
+        Assert.Equal(1, asked.Prompt.ChoiceView!.Min);
+        var move = Assert.Single(moves, move => move.Searcher.Payload.TryGetProperty("cardId", out var id)
+            && asked.AliceLibrary.Contains(id.GetGuid()));
+        foreach (var redacted in move.Opponents.Append(move.Spectator).Select(evt => evt.Payload))
+        {
+            Assert.True(redacted.GetProperty("hidden").GetBoolean());
+            Assert.False(redacted.TryGetProperty("cardId", out _));
+            Assert.False(redacted.TryGetProperty("cardName", out _));
+        }
     }
 
     [Fact]

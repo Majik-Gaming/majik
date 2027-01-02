@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "TransitMage", "name": "Transit Mage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "And", "operands": [
+            {"$type": "CardManaValue", "atMost": 5},
+            {"$type": "Not", "a": {"$type": "CardManaValue", "atMost": 3}}
+          ]}
+        ]},
+        "to": "IntoYourHand"
+      },
+      "optional": true
+    }]
+  }]}
+}

@@ -248,6 +248,50 @@ public static class SacrificeSituation
         }
     }
 
+    // CR 509.1. A newly fetched blocker needs a legal block of its own. A removed attacker contributes no damage.
+    internal static bool FacesALethalAttack(Player self, IReadOnlyList<Player> players, Permanent? withoutAttacker,
+        Permanent? extraBlocker)
+    {
+        var blockers = self.Zones.Battlefield.CardsView.OfType<Permanent>()
+            .Where(p => p.IsEffectivelyCreature() && !p.IsTapped).ToList();
+        if (extraBlocker is not null) blockers.Add(extraBlocker);
+        var available = new List<Permanent>(blockers.Count);
+        var assigned = new List<Permanent>(blockers.Count);
+        foreach (var opponent in players)
+        {
+            if (!CardData.ContextOpponents.AreOpposed(self, opponent) || opponent.HasLost) continue;
+            available.Clear();
+            available.AddRange(blockers);
+            var attackers = opponent.Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Where(c => !ReferenceEquals(c, withoutAttacker) && c.IsEffectivelyCreature() && !BlockLegality.DefenderStopsAttack(c))
+                .Select(attacker => (Attacker: attacker, Harm: OpponentThreat.HarmOf(attacker, OpponentThreat.AttackDamage(attacker))))
+                .OrderByDescending(attack => attack.Harm.Life + attack.Harm.Poison);
+            var harm = new OpponentThreat.Harm(0, 0);
+            foreach (var (attacker, hit) in attackers)
+            {
+                if (!CombatAbilities.HasTrample(attacker))
+                {
+                    var needed = CombatDeclarationRules.MinBlockers(attacker);
+                    assigned.Clear();
+                    foreach (var blocker in available)
+                    {
+                        if (!BlockLegality.CanBlock(blocker, attacker, self.Game?.Services.Effects)) continue;
+                        assigned.Add(blocker);
+                        if (assigned.Count == needed) break;
+                    }
+                    if (assigned.Count == needed)
+                    {
+                        foreach (var blocker in assigned) available.Remove(blocker);
+                        continue;
+                    }
+                }
+                harm += hit;
+            }
+            if (harm.Kills(self)) return true;
+        }
+        return false;
+    }
+
     /// <summary>What <paramref name="permanent"/> would still do in this combat, in
     /// <see cref="SacrificeTradePolicy.Value"/> points: an unblocked attacker's damage, the creature it is
     /// killing, the damage its block stops.</summary>

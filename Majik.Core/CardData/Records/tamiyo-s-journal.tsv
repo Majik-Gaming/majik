@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tamiyo's Journal	hash	5255e1bf8c97a9d4	
+Tamiyo's Journal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Legendary Artifact — Book
+Tamiyo's Journal	1	family:triggered(watched-event;At the beginning of your upkeep^ investigate.)	At the beginning of your upkeep, investigate.
+Tamiyo's Journal	2	family:simple-activation(search-library;{T}%2C Sacrifice three Clues: Search your library for a card%2C put that card into your hand%2C then shuffle.)	{T}, Sacrifice three Clues: Search your library for a card, put that card into your hand, then shuffle.

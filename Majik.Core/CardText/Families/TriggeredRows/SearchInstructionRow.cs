@@ -21,10 +21,12 @@ internal sealed class SearchInstructionRow : TriggerInstructionRow
     // The trigger product uses Matches and can combine those same words with the watched events.
     internal override bool MatchesExposed(EffectDef effect) =>
         effect is EffectDef.SearchForLands search
-        && (search.Searchers != LibrarySearchers.You || search.ManaValue is not null || !LandQuality.IsSingleLand(search.Finds))
+        && (search.Searchers != LibrarySearchers.You || search.ManaValue is not null || !LandQuality.IsSingleLand(search.Finds)
+            || search.Count > 2 || search.Amount is not null || search.Reveal == false || search.To == FoundLandsGo.IntoExile)
         && Admits(search);
     internal override bool AcceptsHost(EffectDef effect, InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
-        host == InstructionHost.Spell || !BindsX(effect);
+        (host != InstructionHost.Trigger || !BindsX(effect))
+        && (host != InstructionHost.Spell || effect is not EffectDef.SearchForLands search || !LandSearchSpellFamily.Owns(search));
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) => !BindsX(effect);
     internal override bool MayBeOptional(EffectDef effect) => true;
     internal override bool UsesOnlyController => true;
@@ -32,20 +34,19 @@ internal sealed class SearchInstructionRow : TriggerInstructionRow
         effect is EffectDef.SearchForLands { Searchers: LibrarySearchers.You };
 
     private static bool BindsX(EffectDef effect) =>
-        effect is EffectDef.SearchForLands { ManaValue.Value: QuantityDef.X };
+        effect is EffectDef.SearchForLands { ReadsAnnouncedX: true };
     internal override bool ReservesLegacyRecords => false;
     internal override bool Joins(EffectDef effect) => false;
 
     internal static bool Admits(EffectDef.SearchForLands search) => NamedLibrarySearchWords.Print(search) is not null || search is
         {
             Zones: SearchZones.Library, ShareALandType: false, UntapFoundIf: null,
-            ConditionalShuffle: false, GraveyardFirst: false, ThenPutInHand: false, Reveal: null,
-            To: FoundLandsGo.IntoYourHand or FoundLandsGo.OntoTheBattlefield or FoundLandsGo.OntoTheBattlefieldTapped or FoundLandsGo.IntoYourGraveyard,
-        } && search is { Count: 1, UpTo: false } or { Count: 2 or 3, UpTo: true }
-          && (LandQuality.IsSingleLand(search.Finds)
-              || (search.To is FoundLandsGo.IntoYourHand or FoundLandsGo.IntoYourGraveyard || LibrarySearchQuality.GuaranteesPermanent(search.Finds))
-              // A list of land types is the land families' words.
-              && LandQuality.Words(search.Finds) is null && LandSearchEffectFamily.Sought(search) is not null);
+            ConditionalShuffle: false, GraveyardFirst: false, ThenPutInHand: false,
+            To: FoundLandsGo.IntoYourHand or FoundLandsGo.OntoTheBattlefield or FoundLandsGo.OntoTheBattlefieldTapped
+                or FoundLandsGo.IntoYourGraveyard or FoundLandsGo.IntoExile or FoundLandsGo.TopAfterShuffle
+                or FoundLandsGo.TappedBattlefieldThenHand,
+        } && (LandQuality.IsSingleLand(search.Finds) || LandQuality.Words(search.Finds) is null)
+          && LandSearchEffectFamily.Print(search) is not null;
 
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
         LandSearchEffectFamily.ReadLibrary(phrase.Text, phrase.Card);

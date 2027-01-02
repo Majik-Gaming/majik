@@ -11,8 +11,8 @@ internal static class LibrarySearchQuality
     internal static ObjectFilter? Read(string words, bool allowAlternatives = false)
     {
         var either = allowAlternatives ? words.IndexOf(" or ", StringComparison.Ordinal) : -1;
-        if (either > 0 && Noun(words[..either]) is ObjectFilter.HasCardType left
-            && Noun(words[(either + " or ".Length)..]) is ObjectFilter.HasCardType right && left != right)
+        if (either > 0 && Noun(words[..either]) is { } left
+            && Noun(words[(either + " or ".Length)..]) is { } right && left != right)
             return left | right;
         var split = words.IndexOf(' ');
         if (split > 0 && Modifier(words[..split]) is { } modifier && Read(words[(split + 1)..]) is { } noun)
@@ -26,6 +26,8 @@ internal static class LibrarySearchQuality
     private static ObjectFilter? Modifier(string word)
     {
         if (word == HistoricNoun.Word) return ObjectFilter.Historic;
+        if (word == "nonlegendary") return !ObjectFilter.Is(CardSupertype.Legendary);
+        if (word == "nonland") return !ObjectFilter.Is(CardType.Land);
         if (word == "colorless") return TargetPhraseFamily.Colorless;
         if (Enum.TryParse<CardSupertype>(word, true, out var supertype) && supertype is CardSupertype.Legendary or CardSupertype.Snow)
             return ObjectFilter.Is(supertype);
@@ -49,17 +51,22 @@ internal static class LibrarySearchQuality
             ObjectFilter.HasCardType type => type.Type.ToString().ToLowerInvariant(),
             ObjectFilter.HasCardSubtype subtype => SubtypeNames.Printed(subtype.Subtype),
             ObjectFilter.IsHistoricObject => HistoricNoun.Word,
+            ObjectFilter.Not(ObjectFilter.HasCardSupertype { Supertype: CardSupertype.Legendary }) => "nonlegendary",
+            ObjectFilter.Not(ObjectFilter.HasCardType { Type: CardType.Land }) => "nonland",
             ObjectFilter.Not when filter == TargetPhraseFamily.Colorless => "colorless",
             ObjectFilter.HasCardSupertype { Supertype: CardSupertype.Legendary or CardSupertype.Snow } type =>
                 type.Supertype.ToString().ToLowerInvariant(),
             ObjectFilter.HasColor { Color: >= ManaColor.White and <= ManaColor.Green } color =>
                 color.Color.ToString().ToLowerInvariant(),
             ObjectFilter.And(var left, var right) when Words(left) is { } a && Words(right) is { } b => $"{a} {b}",
-            ObjectFilter.Or(ObjectFilter.HasCardType left, ObjectFilter.HasCardType right) when left != right =>
+            ObjectFilter.Or(var left, var right) when IsNoun(left) && IsNoun(right) && left != right =>
                 $"{Words(left)} or {Words(right)}",
             _ => null,
         };
     }
+
+    private static bool IsNoun(ObjectFilter filter) => filter is ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype
+        || filter == ObjectFilter.PermanentCard;
 
     // A nonpermanent card cannot enter the battlefield (CR 304.4, 307.4). A creature subtype alone can also occur
     // on a kindred instant or sorcery (CR 308.2); the wording must guarantee that what it finds is a permanent.

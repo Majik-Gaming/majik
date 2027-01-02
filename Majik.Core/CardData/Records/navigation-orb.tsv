@@ -1,0 +1,4 @@
+card	line	proved by	text
+Navigation Orb	hash	0e8747f51f97ec62	
+Navigation Orb	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Navigation Orb	1	family:simple-activation(search-library;{2}%2C {T}%2C Sacrifice this artifact: Search your library for up to two basic land cards and/or Gate cards%2C reveal those cards%2C put one onto the battlefield tapped and the other into your hand%2C then shuffle.)	{2}, {T}, Sacrifice this artifact: Search your library for up to two basic land cards and/or Gate cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.

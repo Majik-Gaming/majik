@@ -1,0 +1,4 @@
+card	line	proved by	text
+Circuitous Route	hash	5cab72cb40e2766c	
+Circuitous Route	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Circuitous Route	1	family:spell-instruction(search-library;search your library for up to two basic land cards and/or Gate cards%2C put them onto the battlefield tapped%2C then shuffle)	Search your library for up to two basic land cards and/or Gate cards, put them onto the battlefield tapped, then shuffle.

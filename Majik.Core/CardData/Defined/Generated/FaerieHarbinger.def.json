@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "FaerieHarbinger", "name": "Faerie Harbinger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Faerie", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasCardSubtype", "subtype": "Faerie"},
+          "to": "TopAfterShuffle"
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

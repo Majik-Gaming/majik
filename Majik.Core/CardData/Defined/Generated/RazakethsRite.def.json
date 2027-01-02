@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RazakethsRite", "name": "Razaketh's Rite",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{B}"}}],
+    "spell": {"effect": {"$type": "SearchForLands", "finds": "AnyObject", "to": "IntoYourHand",
+      "reveal": false, "saysCard": true
+    }}
+  }]}
+}

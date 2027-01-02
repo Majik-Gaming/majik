@@ -32,6 +32,7 @@ public abstract partial record EffectDef
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
         internal override Affected.Each? Removes => Who as Affected.Each;
+        internal override bool MovesTargetOffBattlefield(int slot) => Who is Affected.Target target && target.Slot == slot;
 
         internal override BotIntent Intent => BotIntent.Bounce;
         internal override bool HasInstructionValue => Who is Affected.AttachedHost || ReturnHostRow.IncludesAura(Who);

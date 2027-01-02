@@ -127,7 +127,7 @@ public static class GraveyardReturnPolicy
     }
 
     private static bool IsGroup(EffectDef.ReturnFromGraveyard returns) =>
-        returns.Who is Affected.YourGraveyardCards or Affected.AllGraveyardCards;
+        returns.Who.GraveyardGroupFilter is not null;
 
     private static int TargetGain(ActivatedAbility activation, EffectDef.ReturnFromGraveyard returns, GameContext game)
     {

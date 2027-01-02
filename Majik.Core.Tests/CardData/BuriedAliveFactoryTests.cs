@@ -1,44 +1,34 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Events;
-using Majik.Core.Game;
 using Majik.Core.Players;
-using Majik.Core.Players.Agents;
-using Majik.Core.Services;
-using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
-using Majik.Core.Payments;
 
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="BuriedAliveFactory"/>.
+/// Unit tests for Buried Alive.
 ///
 /// Buried Alive — Sorcery {2}{B} (Odyssey):
 ///   "Search your library for up to three creature cards, put them into
 ///    your graveyard, then shuffle."
 /// </summary>
-public class BuriedAliveFactoryTests
+public class BuriedAliveTests : IDisposable
 {
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
 
-    private static ChosenSpellParams Choose() =>
-        new(ModeIndex: null, X: null,
-            Targets: Array.Empty<IReadOnlyList<object>>(),
-            Mana: PaymentPlan.Empty);
-
-    private static void Resolve(SpellDefinition spell)
+    private async Task CastAsync()
     {
-        foreach (var fx in spell.EffectFactory(Choose()))
-        {
-            fx.Execute();
-        }
+        _game.AddMana(_alice, "BBB");
+        Assert.True(await _game.CastAsync(_alice, _game.Place(_alice, "Buried Alive", ZoneType.Hand)));
+        await _game.ResolveAsync();
     }
+
+    public void Dispose() => _game.Dispose();
 
     [Fact]
     public void BuriedAlive_Identity()
@@ -63,17 +53,19 @@ public class BuriedAliveFactoryTests
     }
 
     [Fact]
-    public void BuriedAlive_Resolve_TutorsUpToThreeCreaturesIntoGraveyard()
+    public async Task BuriedAlive_Resolve_TutorsUpToThreeCreaturesIntoGraveyard()
     {
-        // Library has 4 creatures + 1 instant. No agent → deterministic
-        // first-three creature picks.
+        // Four creatures are eligible, but the search can take no more than three.
         var bear = AddLibraryCard(new Creature("Grizzly Bears", "{1}{G}", 2, 2));
         var giant = AddLibraryCard(new Creature("Hill Giant", "{3}{R}", 3, 3));
         var ornithopter = AddLibraryCard(new Creature("Ornithopter", "{0}", 0, 2));
         var skipped = AddLibraryCard(new Creature("Goblin Guide", "{R}", 2, 2));
         var bolt = AddLibraryCard(new Instant("Lightning Bolt", "{R}"));
 
-        Resolve(BuriedAliveFactory.BuildSpellDefinition(_alice));
+        _game.Script(_alice).QueueLibraryPick(cards => cards.Single(card => card == bear));
+        _game.Script(_alice).QueueLibraryPick(cards => cards.Single(card => card == giant));
+        _game.Script(_alice).QueueLibraryPick(cards => cards.Single(card => card == ornithopter));
+        await CastAsync();
 
         _alice.Zones.Graveyard.GetCards().Should().Contain(new ICard[] { bear, giant, ornithopter },
             "the first three creature cards (in library order) are milled");
@@ -87,36 +79,31 @@ public class BuriedAliveFactoryTests
     }
 
     [Fact]
-    public void BuriedAlive_Resolve_LibraryHasFewerThanThreeCreatures_PicksWhatItCan()
+    public async Task BuriedAlive_Resolve_LibraryHasFewerThanThreeCreatures_PicksWhatItCan()
     {
         var bear = AddLibraryCard(new Creature("Grizzly Bears", "{1}{G}", 2, 2));
         var bolt = AddLibraryCard(new Instant("Lightning Bolt", "{R}"));
 
-        var act = () => Resolve(BuriedAliveFactory.BuildSpellDefinition(_alice));
-
-        act.Should().NotThrow("fewer-than-three creatures → resolve picks what it can");
+        _game.Script(_alice).QueueLibraryPick(cards => Assert.Single(cards));
+        await CastAsync();
         _alice.Zones.Graveyard.GetCards().Should().Contain(bear);
         bear.Zone.Should().Be(ZoneType.Graveyard);
         bolt.Zone.Should().Be(ZoneType.Library, "instants are never picked");
     }
 
     [Fact]
-    public void BuriedAlive_Resolve_NoCreaturesInLibrary_IsCleanNoOp()
+    public async Task BuriedAlive_Resolve_NoCreaturesInLibrary_IsCleanNoOp()
     {
         AddLibraryCard(new Instant("Lightning Bolt", "{R}"));
 
-        var act = () => Resolve(BuriedAliveFactory.BuildSpellDefinition(_alice));
-
-        act.Should().NotThrow();
-        _alice.Zones.Graveyard.GetCards().Should().BeEmpty(
-            "no creature cards in library → nothing milled");
+        await CastAsync();
+        _alice.Zones.Graveyard.GetCards().Should().ContainSingle(card => card.Name == "Buried Alive");
     }
 
     [Fact]
-    public void BuriedAlive_Resolve_RoutesThroughZoneService_PublishesCardMovedEvents()
+    public async Task BuriedAlive_Resolve_RoutesThroughZoneService_PublishesCardMovedEvents()
     {
         var bus = _game.Services.EventBus;
-        var zones = _game.Services.Zones;
 
         var movedEvents = new List<CardMovedEvent>();
         bus.Subscribe<CardMovedEvent>(movedEvents.Add);
@@ -124,7 +111,9 @@ public class BuriedAliveFactoryTests
         var bear = AddLibraryCard(new Creature("Grizzly Bears", "{1}{G}", 2, 2));
         var giant = AddLibraryCard(new Creature("Hill Giant", "{3}{R}", 3, 3));
 
-        Resolve(BuriedAliveFactory.BuildSpellDefinition(_alice, zones));
+        _game.Script(_alice).QueueLibraryPick(cards => cards.Single(card => card == bear));
+        _game.Script(_alice).QueueLibraryPick(cards => Assert.Single(cards));
+        await CastAsync();
 
         movedEvents
             .Where(e => e.FromZone == ZoneType.Library && e.ToZone == ZoneType.Graveyard)

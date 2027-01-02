@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deadeye Quartermaster	hash	d3a56ee6afc17c22	
+Deadeye Quartermaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Pirate 2/2
+Deadeye Quartermaster	1	family:triggered(watched-event;When ~ enters^ you may search your library for an Equipment or Vehicle card^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for an Equipment or Vehicle card, reveal it, put it into your hand, then shuffle.
