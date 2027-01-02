@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "HornOfTheMark", "name": "Horn of the Mark",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DeclaredGroup", "form": "YourCreaturesAttackPlayer",
+        "with": {"$type": "HasCardType", "type": "Creature"},
+        "atLeast": 2
+      },
+      "effect": {"$type": "LookAndTakeToHand", "count": 5, "what": {"$type": "Type", "value": "Creature"}}
+    }]
+  }]}
+}

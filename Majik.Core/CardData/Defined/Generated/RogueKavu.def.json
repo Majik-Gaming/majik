@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "RogueKavu", "name": "Rogue Kavu",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Kavu"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksAlone",
+        "subject": {"what": {"$type": "HasCardType", "type": "Creature"}},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "it"},
+        "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

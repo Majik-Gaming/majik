@@ -65,18 +65,25 @@ internal sealed partial record TokenWords(string? Name, int Count, int Power, in
 
 internal sealed partial record PrintedActivation
 {
-    private static (TokenWords? Creatures, CountedWords? Amount, string? Predefined) ReadTokenBatch(string instruction)
+    private static (TokenWords? Creatures, CountedWords? Amount, string? Predefined, int Each) ReadTokenBatch(string instruction)
     {
+        if (TokenBatchWords.Read(instruction) is { Count: { } count } batch)
+        {
+            if (TokenWords.Of("Create three " + batch.Body) is { } creature)
+                return (creature, count, null, batch.Each);
+            if (PredefinedTokenWords.Read("Create three " + batch.Body) is { Tapped: false } predefined)
+                return (null, count, predefined.Name, batch.Each);
+        }
         const string prefix = "Create X ";
-        if (!instruction.StartsWith(prefix, StringComparison.Ordinal)) return (TokenWords.Of(instruction), null, null);
+        if (!instruction.StartsWith(prefix, StringComparison.Ordinal)) return (TokenWords.Of(instruction), null, null, 1);
         const string where = ", where X is ";
         var at = instruction.IndexOf(where, StringComparison.Ordinal);
         var amount = at < 0 ? null : CountedWords.Of("draw cards equal to " + instruction[(at + where.Length)..])
             ?? throw new ArgumentException($"The game needs a count for '{instruction}'.", nameof(instruction));
         var body = instruction[prefix.Length..(at < 0 ? instruction.Length : at)];
         return body.Contains(" creature tokens", StringComparison.Ordinal)
-            ? (TokenWords.Of("Create three " + body), amount, null)
-            : (null, amount, body[..^" tokens".Length] + " Token");
+            ? (TokenWords.Of("Create three " + body), amount, null, 1)
+            : (null, amount, body[..^" tokens".Length] + " Token", 1);
     }
 }
 
@@ -87,7 +94,9 @@ internal sealed partial class SimpleActivationGame
     private int _batchSize;
 
     internal void ReadBatchSize() =>
-        _batchSize = _printed.TokenCount?.Count(_game, _you, _source) ?? _printed.Tokens?.Count ?? 3;
+        _batchSize = _printed.TokenCount is { } count
+            ? count.Count(_game, _you, _source) * _printed.TokensPerMatch
+            : _printed.Tokens?.Count ?? 3;
 
     private void RememberPermanents()
     {

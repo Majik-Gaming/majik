@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MakeshiftBattalion", "name": "Makeshift Battalion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DeclaredGroup", "form": "SourceAndOthers", "atLeast": 2,
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "word": "Battalion"
+    }]
+  }]}
+}

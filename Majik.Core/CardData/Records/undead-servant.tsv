@@ -1,0 +1,4 @@
+card	line	proved by	text
+Undead Servant	hash	aafdfb1b3907c8c4	
+Undead Servant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Zombie 3/2
+Undead Servant	1	family:triggered(watched-event;When ~ enters^ create a 2/2 black Zombie creature token for each card named Undead Servant in your graveyard.)	When this creature enters, create a 2/2 black Zombie creature token for each card named Undead Servant in your graveyard.

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SokkaLateralStrategist", "name": "Sokka, Lateral Strategist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W/U}{W/U}", "types": ["Creature"], "subtypes": ["Human", "Warrior", "Ally"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DeclaredGroup", "form": "SourceAndOthers", "printedReference": "Sokka"},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Incite War	hash	16de581e30dd8f3c	
+Incite War	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Incite War	1	HeldCombatCardsInAGameTests.EntwinedInciteWarAppliesBothModesToTheLiveGroups, ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Creatures target player controls attack this turn if able|spell-instruction~Creatures you control gain first strike until end of turn)	Choose one — • Creatures target player controls attack this turn if able. • Creatures you control gain first strike until end of turn.
+Incite War	2	HeldCombatCardsInAGameTests.EntwinedInciteWarAppliesBothModesToTheLiveGroups, family:optional-cast-price(Entwine {2})	Entwine {2}

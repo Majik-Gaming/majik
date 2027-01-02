@@ -94,12 +94,12 @@ public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAt
 
     // The plural noun of the attackers, read as the group of a sweep is. Whose they are is said by the event, so a noun that
     // names a controller is not one.
-    private static ObjectFilter? Attackers(string noun) =>
+    internal static ObjectFilter? Attackers(string noun) =>
         AffectedGroupFamily.ReadSweepGroup(All + noun) is { ManaValue: null, Filter: ZoneSelector { Filter: var filter } }
             && Noun(filter) == noun
             && !noun.Contains(" control", StringComparison.Ordinal) ? filter : null;
 
-    private static string? Noun(ObjectFilter filter) =>
+    internal static string? Noun(ObjectFilter filter) =>
         AffectedGroupFamily.PrintSweepGroup(new Affected.Each(Selector.Permanents(filter))) is { } printed
             && printed.StartsWith(All, StringComparison.Ordinal) ? printed[All.Length..] : null;
 }

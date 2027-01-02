@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reckless Ogre	hash	4263ef8cb3c69a9f	
+Reckless Ogre	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Ogre 3/2
+Reckless Ogre	1	family:triggered(watched-event;Whenever ~ attacks alone^ it gets +3/+0 until end of turn.)	Whenever this creature attacks alone, it gets +3/+0 until end of turn.

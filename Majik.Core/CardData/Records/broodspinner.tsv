@@ -1,0 +1,6 @@
+card	line	proved by	text
+Broodspinner	hash	27f64fe930529bb8	
+Broodspinner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Creature — Spider 2/3
+Broodspinner	1	family:combat-keyword(reach)	Reach
+Broodspinner	2	family:surveil(you;2;this enters)	When this creature enters, surveil 2.
+Broodspinner	3	family:simple-activation(creature-token;{4}{B}{G}%2C {T}%2C Sacrifice this creature: Create a number of 1/1 black and green Insect creature tokens with flying equal to the number of card types among cards in your graveyard.)	{4}{B}{G}, {T}, Sacrifice this creature: Create a number of 1/1 black and green Insect creature tokens with flying equal to the number of card types among cards in your graveyard.

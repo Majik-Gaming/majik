@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sokka, Lateral Strategist	hash	63ea9e4fe5a3d0f0	
+Sokka, Lateral Strategist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W/U}{W/U} Legendary Creature — Human Warrior Ally 2/4
+Sokka, Lateral Strategist	1	family:combat-keyword(vigilance)	Vigilance
+Sokka, Lateral Strategist	2	family:triggered(watched-event;Whenever ~ and at least one other creature attack^ draw a card.)	Whenever Sokka and at least one other creature attack, draw a card.

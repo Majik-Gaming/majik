@@ -13,26 +13,29 @@ namespace Majik.Core.Tests.Multiplayer;
 
 public sealed class ThreeSeatDeclarationRequirementTests
 {
-    [Fact]
-    [ThreeSeatProof("Alluring Siren", 1, OpponentWordings.AnOpponent)]
-    public async Task SirenOffersBothOpponentsAndRequiresOnlyTheChosenCreatureToAttack()
+    [Theory]
+    [ThreeSeatCase("Alluring Siren", 1, OpponentWordings.AnOpponent, "")]
+    [ThreeSeatCase("Shipwreck Singer", 2, OpponentWordings.AnOpponent, "CU")]
+    public async Task SirenOffersBothOpponentsAndRequiresOnlyTheChosenCreatureToAttack(string name, string mana)
     {
         using var game = new TestGame(carol: new());
-        var siren = (Permanent)game.Place(game.Alice, "Alluring Siren");
+        var siren = (Permanent)game.Place(game.Alice, name);
         var own = ReadyBear(game, game.Alice);
         var other = ReadyBear(game, game.Bob);
         var chosen = ReadyBear(game, game.Carol);
         siren.ClearSummoningSickness();
         game.SetTurn(game.Carol);
 
-        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(siren.Abilities.OfType<IActivatedAbility>()), chosen));
+        if (mana.Length > 0) game.AddMana(game.Alice, mana);
+        Assert.True(await game.ActivateAsync(game.Alice, siren.Abilities.OfType<IActivatedAbility>().First(), chosen));
         await game.ResolveAsync();
         var targets = Assert.Single(game.Script(game.Alice).TargetRequestsSeen).LegalCandidates;
         Assert.Contains(other, targets);
         Assert.Contains(chosen, targets);
         Assert.DoesNotContain(own, targets);
         Assert.Equal(1, AttackOffer(game, game.Carol).RequirementsObeyed(chosen, game.Alice));
-        Assert.Equal(0, AttackOffer(game, game.Carol).RequirementsObeyed(chosen, game.Bob));
+        Assert.Equal(name == "Shipwreck Singer" ? 1 : 0,
+            AttackOffer(game, game.Carol).RequirementsObeyed(chosen, game.Bob));
         Assert.Equal(0, AttackOffer(game, game.Bob).RequirementsObeyed(other, game.Alice));
     }
 

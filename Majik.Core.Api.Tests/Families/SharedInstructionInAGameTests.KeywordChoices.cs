@@ -166,7 +166,7 @@ public sealed partial class SharedInstructionInAGameTests
     [InlineData("{4}, {T}: Proliferate, then roll a die.")]
     [InlineData("{3}, {T}: That player investigates.")]
     [InlineData("{T}: Each opponent creates a Treasure token.")]
-    [InlineData("{T}: Create a Treasure token for each creature you control.")]
+    [InlineData("{T}: Create a Treasure token for each creature you control with flying.")]
     [InlineData("{T}: Create a Treasure token, then roll a die.")]
     public void SharedInstructionsRefuseUnprovedSubjectsAndRiders(string words)
     {

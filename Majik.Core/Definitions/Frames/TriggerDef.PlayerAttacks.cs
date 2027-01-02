@@ -1,12 +1,10 @@
-using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
-using Majik.Core.Targeting;
-using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
@@ -75,36 +73,15 @@ public abstract partial record TriggerDef
                 if (!ByAnyPlayer && !ReferenceEquals(declaration.Combat.AttackingPlayer, you)) return false;
                 if (Goaded && !declaration.HasGoadedAttacker) return false;
                 if (qualifies is not null && (ability is not TriggeredAbility firingWhile || !qualifies(firingWhile))) return false;
-                if (ability is TriggeredAbility { Definition.Effect: { } effect } grouped
-                    && TurnChangeRows.Of(effect)?.Who is Affected.DeclaredAttackers)
-                {
-                    var cohort = declaration.DeclaredObjects;
-                    if (Goaded)
-                        cohort = cohort.Where(item => item.OnTheBattlefield is { } permanent
-                            && Game.Game.GoadersOf(permanent) != 0).ToImmutableArray();
-                    else if (With is { } what)
-                    {
-                        var watched = new WatchedSubject(what, TriggerPlayer.APlayer, false, null);
-                        var source = grouped.Source as Permanent;
-                        cohort = cohort.Where(item => item.OnTheBattlefield is { } permanent
-                            && watched.Matches(permanent, source, you, atDeclaration: true)).ToImmutableArray();
-                    }
-                    if (cohort.Count < AtLeast) return false;
-                    grouped.SetTriggeringObjects(cohort);
-                    return true;
-                }
-                if (Goaded || With is not { } filter) return true;
+                var firingAttack = ability as TriggeredAbility;
+                var effect = firingAttack?.Definition?.Effect;
+                var collect = effect is not null && DeclaredAttackCount.NamesCohort(effect);
+                var amount = effect is not null && (effect.EventAmountNeeds & TriggerOffer.AttackersAmount) != 0;
+                if (!collect && !amount && (Goaded || With is null)) return true;
 
-                var bearer = (ability as TriggeredAbility)?.Source as Cards.Permanent;
-                var matched = 0;
-                foreach (var attacker in declaration.Combat.AttackingCreatures())
-                {
-                    var scope = new LiveScope(bearer, you, bearer?.ActiveEffects ?? attacker.ActiveEffects) { AtDeclaration = true };
-                    if (LiveDefinition.Matches(filter, scope, attacker)) matched++;
-                }
-                if (matched < AtLeast) return false;
-                if (ability is TriggeredAbility attack) attack.SetTriggeringAmount(matched);
-                return true;
+                var watched = With is { } filter ? new WatchedSubject(filter, TriggerPlayer.APlayer, false, null) : (WatchedSubject?)null;
+                return new DeclaredAttackCount(AtLeast, watched, Goaded: Goaded).TryBind(declaration.DeclaredObjects,
+                    ability.Source as Permanent, you, required: null, firingAttack, collect, amount: amount || !collect && With is not null && !Goaded);
             });
         }
     }

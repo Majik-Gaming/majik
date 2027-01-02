@@ -195,6 +195,7 @@ internal sealed partial record PrintedActivation(
     /// <summary>The creature tokens the line creates.</summary>
     internal TokenWords? Tokens { get; init; }
     internal CountedWords? TokenCount { get; init; }
+    internal int TokensPerMatch { get; init; } = 1;
     internal string? PredefinedBatch { get; init; }
 
     internal bool PhasesOut { get; init; }
@@ -277,7 +278,7 @@ internal sealed partial record PrintedActivation(
         var gainsPaidToughness = instruction == "You gain life equal to the sacrificed creature's toughness";
         var gainsSourcePower = instruction is "You gain life equal to this creature's power" or "You gain life equal to its power";
         var opponentsLosePaidPower = instruction == "Each opponent loses life equal to the sacrificed creature's power";
-        var (tokens, tokenCount, predefined) = ReadTokenBatch(instruction);
+        var (tokens, tokenCount, predefined, tokensPerMatch) = ReadTokenBatch(instruction);
         var putting = PuttingFromHand().Match(instruction);
         (string, bool)? fromHand = putting.Success
             ? (putting.Groups["noun"].Value + putting.Groups["size"].Value, putting.Groups["tapped"].Success) : null;
@@ -358,6 +359,7 @@ internal sealed partial record PrintedActivation(
             Copies = CopyWords.Of(instruction),
             Tokens = tokens,
             TokenCount = tokenCount,
+            TokensPerMatch = tokensPerMatch,
             PredefinedBatch = predefined,
             Reduction = ReadReduction(effect),
             EachPlayerDraws = draws > 0 && instruction.StartsWith("Each player draws ", StringComparison.Ordinal),

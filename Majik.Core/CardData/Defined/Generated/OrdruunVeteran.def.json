@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "OrdruunVeteran", "name": "Ordruun Veteran",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{W}", "types": ["Creature"], "subtypes": ["Minotaur", "Soldier"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DeclaredGroup", "form": "SourceAndOthers", "atLeast": 2,
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "keywords": [{"name": "Double strike"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "word": "Battalion"
+    }]
+  }]}
+}

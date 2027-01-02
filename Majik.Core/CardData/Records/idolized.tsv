@@ -1,0 +1,5 @@
+card	line	proved by	text
+Idolized	hash	726b6aed8947ef9c	
+Idolized	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Idolized	1	family:enchant-creature(creature)	Enchant creature
+Idolized	2	family:static-grant(Enchanted creature;;;Whenever this creature attacks alone%2C it gets +X/+X until end of turn%2C where X is the number of nonland permanents you control.)	Enchanted creature has "Whenever this creature attacks alone, it gets +X/+X until end of turn, where X is the number of nonland permanents you control."

@@ -38,6 +38,9 @@ public class CreatureAttacksEvent : GameEvent, IAttackOrBlockDeclaration
 
     internal int DeclaredCount { get; init; }
 
+    // Only declarations directly at this player count (CR 508.1b, 508.3a).
+    internal int DirectDeclaredCount { get; init; }
+
     internal bool FirstDeclarationOfTurn { get; init; }
 
     /// <summary>The total power of the creatures declared as attackers with this one, as the declaration stood (CR 508.1k-m,

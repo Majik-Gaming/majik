@@ -7,6 +7,7 @@ namespace Majik.Core.Players.Agents;
 internal record struct CombatForecastTally(int LifeCost, int DefenderPressure, int SubjectDamage, bool Deathtouch)
 {
     internal int InstructionValue { get; set; }
+    internal HashSet<Permanent>? UntappedAttackers { get; set; }
     /// <summary>The part of <see cref="InstructionValue"/> that depends on who is attacked, so it chooses the player.</summary>
     internal int AimValue { get; set; }
 
