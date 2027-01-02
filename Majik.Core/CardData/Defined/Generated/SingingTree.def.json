@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SingingTree", "name": "Singing Tree",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Plant"], "power": 0, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "power": 0,
+        "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0}
+      },
+      "targets": [{
+        "description": "target attacking creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }]
+  }]}
+}

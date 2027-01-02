@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Decisions;
 using Majik.Core.Game;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
@@ -53,7 +54,8 @@ public static class InstructionWorth
     {
         // A size that is set is a change only of a creature: nothing is known of it before one is named.
         if (SizeSetBy(effect) is { } set)
-            return (target ?? (set.Subject is null ? source : null)) is { } creature ? Resized(set, creature) : null;
+            return (target ?? (set.Subject is null ? source : null)) is { } creature
+                ? Resized(set, creature, chooser: you) : null;
         if (effect is null || (TurnChangeRows.Of(effect) ?? OrderedSteps.TurnChangeOf(effect)) is not { } change) return null;
         if (change.Amount is not { } amount) return change;
         var forecast = (target is null ? null : amount.ForecastOnTarget(target))
@@ -80,17 +82,67 @@ public static class InstructionWorth
     }
 
     internal static TurnChange? Resized(EffectDef.BecomeForm set, Permanent creature,
-        CharacteristicsView? basis = null, int? x = null)
+        CharacteristicsView? basis = null, int? x = null, Player? chooser = null, EffectContext? context = null)
     {
-        if (Amount(set.Power) is not { } power || Amount(set.Toughness) is not { } toughness
+        var power = Amount(set.Power);
+        var toughness = Amount(set.Toughness);
+        if (set.Power is not null && power is null || set.Toughness is not null && toughness is null
             || creature.Controller?.Game is not { } game) return null;
         var row = (basis ?? SizeBasis(game))[creature.Ref];
-        var p = power - (row.Power ?? 0);
-        var t = toughness - (row.Toughness ?? 0);
+        var p = power is { } pSet ? pSet - (row.Power ?? 0) : 0;
+        var t = toughness is { } tSet ? tSet - (row.Toughness ?? 0) : 0;
+        if (set.ChooseSizeValue && chooser is not null)
+        {
+            if (PrefersToughness(creature, chooser, p, t)) p = 0;
+            else t = 0;
+        }
         if (creature.ActiveEffects?.Compute(creature) is CreatureCharacteristics { Switched: true }) (p, t) = (t, p);
         return new(set.Who, p, t, [.. set.Keywords]);
 
-        int? Amount(QuantityDef? amount) => amount?.Printed ?? (amount == QuantityDef.AnnouncedX ? x : null);
+        int? Amount(QuantityDef? amount) => amount is null ? null : context is not null ? amount.Evaluate(context)
+            : amount.Printed ?? (amount == QuantityDef.AnnouncedX ? x
+                : chooser is not null && set.Who is Affected.ThisObject
+                    ? AmountForecast.For(amount, chooser, source: creature) : null);
+    }
+
+    // CR 608.2d: evaluate the two printed options only for the agent making the choice.
+    internal sealed record SizeChoice(Permanent Target, int Power, int Toughness)
+        : DecisionContext(DecisionReason.Modes, $"Set the base power or base toughness of {Target.Name}?")
+    {
+        internal IReadOnlyList<int> Choose(Player chooser)
+        {
+            var basis = chooser.Game is { } game ? SizeBasis(game)[Target.Ref] : null;
+            return [basis is not null && PrefersToughness(Target, chooser,
+                Power - (basis.Power ?? 0), Toughness - (basis.Toughness ?? 0)) ? 1 : 0];
+        }
+    }
+
+    private static bool PrefersToughness(Permanent creature, Player chooser, int powerDelta, int toughnessDelta)
+    {
+        var switched = creature.ActiveEffects?.Compute(creature) is CreatureCharacteristics { Switched: true };
+        var powerChoice = SizeValue(creature, chooser, switched ? 0 : powerDelta, switched ? powerDelta : 0);
+        var toughnessChoice = SizeValue(creature, chooser, switched ? toughnessDelta : 0, switched ? 0 : toughnessDelta);
+        return toughnessChoice > powerChoice;
+    }
+
+    private static int SizeValue(Permanent creature, Player chooser, int power, int toughness)
+    {
+        var own = creature.Controller == chooser;
+        if (TurnChangePolicy.Dies(creature, toughness)) return own ? int.MinValue : int.MaxValue;
+        if (own && toughness < 0 && TurnChangePolicy.LosesCombatAfterShrink(creature, chooser, toughness))
+            return int.MinValue;
+        var change = (long)power + toughness;
+        return (int)Math.Clamp(own ? change : -change, int.MinValue + 1L, int.MaxValue - 1L);
+    }
+
+    internal static BotIntent SizeOffer(EffectDef.BecomeForm set, EffectContext context)
+    {
+        foreach (var affected in set.Who.Resolve(context))
+            if (Affecting.Permanent(affected, set.Who) is { } creature
+                && Resized(set, creature, context: context) is { } change
+                && SizeValue(creature, context.Controller, change.Power, change.Toughness) > 0)
+                return BotIntent.Buff;
+        return BotIntent.NoBenefit;
     }
 
     internal static int? DamageAmount(EffectDef? effect, Player you, Card? spell = null, Permanent? source = null,

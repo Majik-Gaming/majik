@@ -1,0 +1,4 @@
+card	line	proved by	text
+Turtle-Duck	hash	847bc1169e56c413	
+Turtle-Duck	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Turtle Bird 0/4
+Turtle-Duck	1	family:simple-activation(become-form;{3}: Until end of turn%2C this creature has base power 4 and gains trample.)	{3}: Until end of turn, this creature has base power 4 and gains trample.

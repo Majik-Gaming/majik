@@ -60,7 +60,12 @@ public class AttackingCreatureTargetsTests
     public async Task RestlessVinestalk_OffersAnOpponentsCreature_AndSetsItsBase()
     {
         using var game = new TestGame();
-        var land = Animated(game, "Restless Vinestalk");
+        game.SetTurn(game.Alice);
+        var land = (Permanent)game.Place(game.Alice, "Restless Vinestalk");
+        game.AddMana(game.Alice, "{3}{G}{U}");
+        (await game.ActivateAsync(game.Alice, land.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        await game.ResolveAsync();
+        land.IsEffectivelyCreature().Should().BeTrue();
         var theirs = (Permanent)game.Place(game.Bob, "Serra Angel");
 
         await Attack(game, land, theirs);

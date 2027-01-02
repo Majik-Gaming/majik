@@ -118,6 +118,11 @@ public sealed partial class SpellBesideLinesInAGameTests
                 await ReboundKeywordProofTests.PlayAtSeats(name, seats);
             else if (FamilyRegistry.Reader<DevoidFamily>().Read(row, line) is not null)
                 await DevoidInAGameTests.PlayAtSeats(name, seats);
+            else if (FamilyRegistry.Reader<ChangelingFamily>().Read(row, line) is not null)
+            {
+                using var floor = TestGame.AtLeastSeats(seats);
+                await ChangelingInAGameTests.Plays(name, NodePilot.Variant.Plain);
+            }
             else if (DemonstrateInAGameTests.ReadsDemonstrate(row, line))
                 await DemonstrateInAGameTests.PlayBothCopies(name, seats);
             else if (Cycling().Match(line.Text) is { Success: true } cycling)

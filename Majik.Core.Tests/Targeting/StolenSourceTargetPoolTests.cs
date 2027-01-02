@@ -93,13 +93,15 @@ public sealed class StolenSourceTargetPoolTests
     }
 
     [Fact]
-    public void RestlessVinestalk_DoesNotOfferItselfAsTheOtherCreature()
+    public async Task RestlessVinestalk_DoesNotOfferItselfAsTheOtherCreature()
     {
         using var game = new TestGame();
+        game.SetTurn(game.Alice);
         var land = (Permanent)game.Place(game.Alice, "Restless Vinestalk");
         var bear = game.Place(game.Alice, "Grizzly Bears");
-        foreach (var effect in land.Abilities.OfType<ActivatedAbility>()
-                     .Single().Effects) effect.Execute();
+        game.AddMana(game.Alice, "{3}{G}{U}");
+        (await game.ActivateAsync(game.Alice, land.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        await game.ResolveAsync();
         land.IsEffectivelyCreature().Should().BeTrue();
         var request = land.Abilities.OfType<TriggeredAbility>().Single().TargetRequests.Single();
 

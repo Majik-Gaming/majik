@@ -1,0 +1,4 @@
+card	line	proved by	text
+Riptide Mangler	hash	f434cf2b38ba0d75	
+Riptide Mangler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Beast 0/3
+Riptide Mangler	1	family:simple-activation(become-form;{1}{U}: This creature's base power becomes equal to target creature's power.)	{1}{U}: This creature's base power becomes equal to target creature's power.

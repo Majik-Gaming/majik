@@ -1,0 +1,5 @@
+card	line	proved by	text
+Belligerent Yearling	hash	aab534eaffbcfc38	
+Belligerent Yearling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Dinosaur 3/2
+Belligerent Yearling	1	family:combat-keyword(trample)	Trample
+Belligerent Yearling	2	family:triggered(watched-event;Whenever another Dinosaur you control enters^ you may have ~'s base power become equal to that creature's power until end of turn.)	Whenever another Dinosaur you control enters, you may have this creature's base power become equal to that creature's power until end of turn.
