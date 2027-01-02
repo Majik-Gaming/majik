@@ -17,7 +17,7 @@ internal sealed class SwitchPowerAndToughnessRow : TriggerInstructionRow
     private const string Possessive = "'s " + Values;
     private const string Its = "its " + Values;
     private const string EndOfTurn = " until end of turn";
-    private const InstructionHost Hosts = InstructionHost.Spell | InstructionHost.Trigger;
+    private const InstructionHost Hosts = InstructionHost.Spell | InstructionHost.Trigger | InstructionHost.Activation;
 
     internal override string Id => Partition;
     internal override InstructionExposure Exposure { get; } =
