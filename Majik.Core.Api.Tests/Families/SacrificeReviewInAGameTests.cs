@@ -430,6 +430,33 @@ public sealed class SacrificeReviewInAGameTests
         Assert.Equal(1, obliterator.MarkedDamage);
     }
 
+    // CR 510.2, 603.3. A 1/1 trades for the attacker under Death Pits, even at the price of one land.
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task BotsCountDestructionAfterDamageWhenWeighingASacrifice(bool client, int seats)
+    {
+        foreach (var name in new[] { "Hollowhenge Beast", "Phyrexian Obliterator" })
+        {
+            using var game = Table(seats);
+            var blocker = (Permanent)game.Place(game.Alice, "Eager Cadet");
+            game.Place(game.Alice, "Forest");
+            var attacker = (Permanent)game.Place(game.Bob, name);
+            var agent = Bot(game, client);
+            game.SetTurn(game.Bob, StepStateType.DeclareBlockers);
+            LiveAttack.Declare(game.Bob, game.Alice, attacker);
+
+            var ordinary = await agent.DeclareBlockersAsync(game.Context(game.Alice), [attacker], [blocker]);
+            Assert.Empty(ordinary.Blockers);
+
+            game.Place(game.Bob, "Death Pits of Rath");
+            var trade = await agent.DeclareBlockersAsync(game.Context(game.Alice), [attacker], [blocker]);
+            Assert.Same(blocker, Assert.Single(trade.Blockers).Blocker);
+        }
+    }
+
     private static TestGame Table(int seats, ImmutableDictionary<int, int>? teams = null)
     {
         var seat = new TestSeat(Deck: Enumerable.Repeat("Forest", 12).ToArray());

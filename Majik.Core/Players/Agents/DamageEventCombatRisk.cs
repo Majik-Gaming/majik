@@ -197,20 +197,24 @@ internal static class DamageEventCombatRisk
         var killsAttacker = Fells(block, attacker);
         var dealt = OfHit(blocker, block, killsBlocker ? blocker : null);
         var taken = OfHit(attacker, attack, killsAttacker ? attacker : null);
-        var boardGain = (killsBlocker ? SacrificeTradePolicy.Value(blocker) : 0)
-            - (killsAttacker ? SacrificeTradePolicy.Value(attacker) : 0);
+        // CR 510.2, 704.5g, 603.3. Lethal damage removes a creature before the triggers are stacked.
+        // A destruction trigger also changes the trade, but its victim can still be sacrificed in response.
+        var loseBlocker = killsBlocker || (taken.DestroysRecipient && attack?.Target == blocker);
+        var loseAttacker = killsAttacker || (dealt.DestroysRecipient && block?.Target == attacker);
+        var boardGain = (loseBlocker ? SacrificeTradePolicy.Value(blocker) : 0)
+            - (loseAttacker ? SacrificeTradePolicy.Value(attacker) : 0);
         var blockerGain = Math.Max(0, attacker.CombatDamagePower() - taken.Life) - boardGain;
         return (dealt.Life + taken.Life, dealt.Poison + taken.Poison, dealt.Sacrifice + taken.Sacrifice, boardGain, blockerGain);
 
         static bool Fells(DamageIntent? damage, Permanent target) => damage is { Amount: > 0 } hit && hit.Target == target
             && TargetedDamageActivationPolicy.Fells(target, hit.Amount, hit.SourceInfo?.Deathtouch == true);
 
-        (int Life, int Poison, int Sacrifice) OfHit(Permanent source, DamageIntent? damage, Permanent? casualty)
+        (int Life, int Poison, int Sacrifice, bool DestroysRecipient) OfHit(Permanent source, DamageIntent? damage, Permanent? casualty)
         {
             if (damage is not { Amount: > 0 } hit) return default;
             var watched = WatchedDamageValue.For(you, hit, casualty);
             return (ForArrival(you, source, hit.Target, hit.Amount) + watched.Life,
-                MovedPoison(you, source, hit.Target, hit.Amount) + watched.Poison, watched.Sacrifice);
+                MovedPoison(you, source, hit.Target, hit.Amount) + watched.Poison, watched.Sacrifice, watched.DestroysRecipient);
         }
     }
 
