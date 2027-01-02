@@ -112,7 +112,7 @@ public sealed class DelayedBoostJudgmentInAGameTests
     [InlineData(true)]
     public void TheCostGrowsWithTheBoard(bool client)
     {
-        long Bytes(int pairs)
+        AllocationMeasurement.Samples Measure(int pairs)
         {
             using var game = Table.New(deck: ["Forest"], atLeast: 4);
             Ready(game, game.Alice, "Mogg Cannon");
@@ -123,12 +123,12 @@ public sealed class DelayedBoostJudgmentInAGameTests
             game.SetTurn(game.Alice, StepStateType.DeclareBlockers, turn: 3);
             var bot = Bot(game, client);
             using var scope = game.Game.EnterScope();
-            return AllocationMeasurement.MinimumBytes(() =>
+            return AllocationMeasurement.MeasureBytes(() =>
                 Assert.IsType<PriorityAction.PassAction>(bot.ChoosePriorityActionAsync(game.Context(game.Alice)).GetAwaiter().GetResult()));
         }
 
-        var (small, large) = (Bytes(10), Bytes(40));
-        Assert.True(large <= small * 5, $"{small:N0} bytes for 20 creatures, {large:N0} for 80");
+        var small = Measure(10).ForGrowthBaseline();
+        Measure(40).AtMost(small * 5, $"80 creatures, where 20 take {small:N0} bytes");
     }
 
     private static IPlayerAgent Bot(TestGame game, bool client)
