@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Cards;
 using Majik.Core.Players;
@@ -17,6 +18,9 @@ public enum DiscardAmount
     AnnouncedX,
     Hand,
     AllCardsInHand,
+    ForEach,
+    DefinedX,
+    PaidPower,
 }
 
 public abstract partial record EffectDef
@@ -25,11 +29,15 @@ public abstract partial record EffectDef
     /// order, and the cards leave together (CR 101.4, 603.2c). <paramref name="UnlessKind"/> is "unless they discard a [kind]
     /// card" (CR 608.2d), only where two or more are to be discarded.</summary>
     public sealed record PlayersDiscard(Drawers Who, int Count, ObjectFilter? UnlessKind = null,
-        DiscardAmount Amount = DiscardAmount.Fixed, bool AtRandom = false) : EffectDef
+        DiscardAmount Amount = DiscardAmount.Fixed, bool AtRandom = false, QuantityDef? Quantity = null) : EffectDef
     {
+        internal override Drawers? JoinedPlayerSubject => Who;
+
         internal override int? TargetPlayerSlot => Who is Drawers.Target target ? target.Slot : null;
 
         internal override EffectDef? AboutTargetPlayer(int slot) => Who is Drawers.Target ? this with { Who = new Drawers.Target(slot) } : null;
+
+        internal override EffectDef? AtJoinedTarget(int slot) => AboutTargetPlayer(slot);
 
         public int Count { get; } = Count >= 1 && (Amount == DiscardAmount.Fixed || Count == 1)
             ? Count : throw new ArgumentOutOfRangeException(nameof(Count));
@@ -38,11 +46,22 @@ public abstract partial record EffectDef
             ? StandsInFor(Count, UnlessKind) : throw new ArgumentException("The alternate discard needs a fixed choice.", nameof(UnlessKind));
 
         public DiscardAmount Amount { get; } = Amount is DiscardAmount.Fixed or DiscardAmount.AnnouncedX
-            || !AtRandom && Amount is (DiscardAmount.Hand or DiscardAmount.AllCardsInHand)
+            || !AtRandom && Amount is (DiscardAmount.Hand or DiscardAmount.AllCardsInHand
+                or DiscardAmount.ForEach or DiscardAmount.DefinedX or DiscardAmount.PaidPower)
             ? Amount : throw new ArgumentOutOfRangeException(nameof(Amount));
+
+        public QuantityDef? Quantity { get; } = (Amount switch
+        {
+            DiscardAmount.ForEach => Quantity is QuantityDef.Scaled,
+            DiscardAmount.DefinedX => Quantity is not null,
+            DiscardAmount.PaidPower => Quantity is QuantityDef.SacrificedPower,
+            _ => Quantity is null,
+        }) ? Quantity : throw new ArgumentException("The amount must match the printed discard.", nameof(Quantity));
 
         internal bool IsWholeHand => Amount is DiscardAmount.Hand or DiscardAmount.AllCardsInHand;
         internal override bool ReadsAnnouncedX => Amount == DiscardAmount.AnnouncedX;
+        internal override Payments.PaymentPreference? PaymentWish => Quantity?.PaymentWish;
+        internal override TriggerOffer EventAmountNeeds => NamedPlayerWords.Needs(Who) | (Quantity?.EventAmountOffer ?? default);
         internal override BotIntent Intent => Who is Drawers.You ? BotIntent.None : BotIntent.Discard;
 
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets)
@@ -58,7 +77,12 @@ public abstract partial record EffectDef
         }
 
         internal override bool HasInstructionValue => UnlessKind is null;
-        internal int EstimatedCount => IsWholeHand || ReadsAnnouncedX ? int.MaxValue : Count;
+        internal int EstimatedCount => IsWholeHand || ReadsAnnouncedX || Quantity is not null ? int.MaxValue : Count;
+
+        internal int ForecastCount(Player actor, ICard? source) => Quantity is { CanReadForPlayer: true } count
+            ? Math.Max(0, source is Card spell ? count.ForCast(actor, spell) : count.For(actor)) : EstimatedCount;
+
+        internal override void ProjectSequenceWorth(ref SequenceWorth worth) => worth.Add(this);
 
         internal override int AttackInstructionValue(in AttackInstructionWorth worth) =>
             HasInstructionValue && worth.Recipient(Who) is { } recipient
@@ -82,7 +106,7 @@ public abstract partial record EffectDef
 
         // One card of the kind may do instead (CR 608.2d), so only that one is sure to go.
         public override int HandOfTargetAfter(int cards) =>
-            Who is not Drawers.Target || ReadsAnnouncedX ? cards
+            Who is not Drawers.Target || ReadsAnnouncedX || Quantity is not null ? cards
                 : IsWholeHand ? 0 : Math.Max(0, cards - (UnlessKind is null ? Count : 1));
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
@@ -91,12 +115,16 @@ public abstract partial record EffectDef
             var start = $"new EffectDef.PlayersDiscard({who}, {DefinitionLiterals.Number(Count)}";
             if (UnlessKind is not null) return writer.Filter(UnlessKind) is { } kind ? $"{start}, {kind})" : null;
             var amount = Amount == DiscardAmount.Fixed ? "" : $", Amount: DiscardAmount.{Amount}";
+            if (Quantity is not null)
+                return Quantity.SourceIn(writer) is { } quantity ? $"{start}{amount}, Quantity: {quantity})" : null;
             return $"{start}{amount}{(AtRandom ? ", AtRandom: true" : "")})";
         }
 
-        internal override async ValueTask Resolve(EffectContext context)
+        internal override ValueTask Resolve(EffectContext context) => Resolve(context, joined: false);
+
+        internal async ValueTask Resolve(EffectContext context, bool joined)
         {
-            var count = ReadsAnnouncedX ? context.X : Count;
+            var count = Quantity?.Evaluate(context) ?? (Amount == DiscardAmount.AnnouncedX ? context.X : Count);
             if (count <= 0) return;
             var rc = context.Resolution;
             var players = Who.Resolve(context);
@@ -106,7 +134,8 @@ public abstract partial record EffectDef
                     eventBus: ResolvingGame.EventBus(rc, null), source: context.SourceCard);
                 return;
             }
-            var rule = AtRandom ? new DiscardRule(count) { AtRandom = true } : RuleOf(count, UnlessKind);
+            var rule = RuleOf(count, UnlessKind) with
+                { AtRandom = AtRandom, PickTogether = joined || Quantity is not null, DiscardSource = context.SourceCard };
             await DiscardChoice.EachAsync(rc, players, rule).ConfigureAwait(false);
         }
     }

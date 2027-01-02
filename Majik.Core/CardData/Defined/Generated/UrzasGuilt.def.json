@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "UrzasGuilt", "name": "Urza's Guilt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 2}},
+      {
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Each"}, "count": 3},
+        "join": "CommaThen", "subject": "Shared"
+      },
+      {
+        "effect": {"$type": "LoseLife", "who": "EachPlayer", "amount": 4},
+        "join": "CommaThen", "subject": "Shared"
+      }
+    ]}}
+  }]}
+}

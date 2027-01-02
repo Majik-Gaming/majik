@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bad Deal	hash	d4f6f1fadae837c5	
+Bad Deal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Sorcery
+Bad Deal	1	family:ordered-steps-spell(you draw two cards and each opponent discards two cards. Each player loses 2 life)	You draw two cards and each opponent discards two cards. Each player loses 2 life.

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TormentedThoughts", "name": "Tormented Thoughts",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Creature"},
+      "count": 1, "noun": "a creature"
+    }]}],
+    "spell": {
+      "effect": {"$type": "PlayersDiscard",
+        "who": {"$type": "Target", "slot": 0},
+        "count": 1, "amount": "PaidPower", "quantity": "SacrificedPower"
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

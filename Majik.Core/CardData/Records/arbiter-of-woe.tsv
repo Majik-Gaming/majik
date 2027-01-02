@@ -1,0 +1,6 @@
+card	line	proved by	text
+Arbiter of Woe	hash	fda3ec3997c8b580	
+Arbiter of Woe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Demon 5/4
+Arbiter of Woe	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Arbiter of Woe	2	family:combat-keyword(flying)	Flying
+Arbiter of Woe	3	family:triggered(watched-event;When ~ enters^ each opponent discards a card and loses 2 life. You draw a card and gain 2 life.)	When this creature enters, each opponent discards a card and loses 2 life. You draw a card and gain 2 life.

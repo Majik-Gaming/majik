@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
@@ -37,15 +38,17 @@ internal sealed class DiscardWorth() : CastHold(86, 86)
         var players = discard.Who is Drawers.Target && definition.TargetRequests is [var target]
             ? TargetEvaluator.Candidates(target.Spec, game, new TargetChooser(game.Self, source, SourceIsSpell: true)).OfType<Player>()
             : discard.Who is Drawers.Each ? ContextOpponents.Of(game.AllPlayers, game.Self) : [];
-        return players.Select(player => For(game.Self, player, discard.EstimatedCount)).DefaultIfEmpty(0).Max();
+        var count = discard.ForecastCount(game.Self, source);
+        return players.Select(player => For(game.Self, player, count)).DefaultIfEmpty(0).Max();
     }
 
     internal static bool HoldsSpell(SpellDefinition definition, ICard source, GameContext game, IAlternativeCost? alternative = null)
     {
         if (HoldsRevealedHandSpell(definition, source, game)) return true;
+        if (JoinedSpellValue(definition, source, game) is { } joined) return joined <= 0;
         if (definition.Effect is not EffectDef.PlayersDiscard { UnlessKind: null } discard) return false;
         if (ChooseX(game, source, definition, alternative) is { } x) return x == 0;
-        var count = discard.EstimatedCount;
+        var count = discard.ForecastCount(game.Self, source);
         if (discard.Who is Drawers.Target && definition.TargetRequests is [_])
             return MostTaken(definition, discard, source, game) <= 0;
         if (discard.Who is not Drawers.Each group) return discard.Who is Drawers.You;
@@ -53,6 +56,19 @@ internal sealed class DiscardWorth() : CastHold(86, 86)
         if (group.Group == DamagedPlayers.Each && source.Zone == ZoneType.Hand && game.Self.Zones.Hand.Count <= count)
             benefit++;
         return benefit <= 0;
+    }
+
+    internal static int? JoinedSpellValue(SpellDefinition? definition, ICard source, GameContext game)
+    {
+        if (definition?.Effect is not EffectDef.Instructions { HasNamedDiscard: true } joined
+            || !SequenceWorth.Supports(joined)) return null;
+        if (definition.TargetRequests.Count == 0) return SequenceWorth.Of(joined, game, source, null);
+        if (definition.TargetRequests is not [var target]) return null;
+        var best = target.MinTargets == 0 ? SequenceWorth.Of(joined, game, source, null) : 0;
+        var chooser = new TargetChooser(game.Self, source, SourceIsSpell: true);
+        foreach (var candidate in TargetEvaluator.Candidates(target.Spec, game, chooser))
+            best = Math.Max(best, SequenceWorth.Of(joined, game, source, candidate));
+        return best;
     }
 
     // CR 402.3, 115.6: a revealed-hand spell can take a card only from a nonempty hand. An optional benefit
@@ -96,6 +112,26 @@ internal sealed class DiscardWorth() : CastHold(86, 86)
         }
     }
 
-    internal override bool Holds(ref CastHoldQuestion cast) =>
-        cast.Definition is { } definition && HoldsSpell(definition, cast.Card, cast.Game, cast.Alternative);
+    // CR 603.2, 704.5b: a mandatory draw can lose the game before the player gets priority again.
+    // Count draws in either order with the discard, even when the player has no hand to discard.
+    internal static int GroupDraw(EffectDef? effect)
+    {
+        if (effect is not EffectDef.Instructions { HasNamedDiscard: true } joined) return 0;
+        var draws = 0;
+        for (var i = 0; i < joined.Steps.Count; i++)
+            if (joined.Steps[i] is EffectDef.PlayersDraw { Who: Drawers.Each { Group: DamagedPlayers.Each },
+                MayDraw: false, Count: QuantityDef.Fixed count }) draws += count.Value;
+        return draws;
+    }
+
+    internal override bool Holds(ref CastHoldQuestion cast)
+    {
+        if (cast.Definition is { } definition && HoldsSpell(definition, cast.Card, cast.Game, cast.Alternative)) return true;
+        var abilities = cast.Card.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is TriggeredAbility { MandatoryEntryEffect: { } entry, Definition.If: null }
+                && GroupDraw(entry) is > 0 and var draws
+                && CombatHitValue.DrawWorth(cast.Self, cast.Self, draws, optional: false) < 0) return true;
+        return false;
+    }
 }

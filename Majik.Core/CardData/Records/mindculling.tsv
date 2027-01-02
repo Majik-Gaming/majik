@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mindculling	hash	fe0c02f79da4e9a9	
+Mindculling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Sorcery
+Mindculling	1	family:ordered-steps-spell(you draw two cards and target opponent discards two cards)	You draw two cards and target opponent discards two cards.

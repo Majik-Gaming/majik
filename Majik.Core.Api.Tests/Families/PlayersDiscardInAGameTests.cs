@@ -10,6 +10,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("private hands and answers during grouped and replayed discards")]
 public sealed partial class PlayersDiscardInAGameTests
 {
     [Theory]

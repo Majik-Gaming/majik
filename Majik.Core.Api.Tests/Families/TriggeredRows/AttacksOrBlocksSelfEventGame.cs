@@ -60,7 +60,7 @@ internal sealed class AttacksOrBlocksSelfEventGame : TriggerEventGame
         Assert.True(looked, "priority comes back once the block ability has resolved");
     }
 
-    private static void ArrangeCrew(TestGame game, Player you, Permanent source)
+    internal static void ArrangeCrew(TestGame game, Player you, Permanent source)
     {
         if (!source.HasSubtype(CardSubtype.Vehicle)) return;
 

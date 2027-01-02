@@ -3,6 +3,7 @@ using Majik.Core.Players;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Zones;
+using Majik.Core.Stack;
 
 namespace Majik.Core.Definitions;
 
@@ -47,6 +48,7 @@ public abstract partial record EffectDef
         internal override IEnumerable<LinkDef> Links => First.Links.Concat(Rider.Links);
         internal override string? SelfWords => First.SelfWords ?? Rider.SelfWords;
         internal override bool ReadsAnnouncedX => First.ReadsAnnouncedX || Rider.ReadsAnnouncedX;
+        internal override StackTargetOperations StackOperationsAt(int slot) => First.StackOperationsAt(slot);
         internal override bool ReadsCastSpellPower => First.ReadsCastSpellPower || Rider.ReadsCastSpellPower;
         internal override IEnumerable<EffectDef> InnerEffects => [First, Rider];
 
@@ -69,7 +71,22 @@ public abstract partial record EffectDef
 
         internal override async ValueTask Resolve(EffectContext context)
         {
-            if (context.Target(Slot) is not Permanent { IsPresentOnBattlefield: true } target) return;
+            var aimed = context.Target(Slot);
+            if (aimed is IStackObject stackTarget)
+            {
+                var caster = stackTarget.Controller;
+                await First.Resolve(context).ConfigureAwait(false);
+                await Rider.Resolve(context.ForTargetlessPlayer(caster)).ConfigureAwait(false);
+                return;
+            }
+            if (aimed is not Permanent { IsPresentOnBattlefield: true } target) return;
+            if (First is ReturnToOwnersHand)
+            {
+                var owner = target.Owner;
+                await First.Resolve(context).ConfigureAwait(false);
+                if (owner is not null) await Rider.Resolve(context.ForTargetlessPlayer(owner)).ConfigureAwait(false);
+                return;
+            }
 
             var reference = target.Ref;
             var before = target.Controller;

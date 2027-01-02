@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "MagusOfTheWheel", "name": "Magus of the Wheel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{R}"},
+        "TapSelf",
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayersDiscard",
+          "who": {"$type": "Each", "group": "Each"},
+          "count": 1, "amount": "Hand"
+        }},
+        {
+          "effect": {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 7},
+          "join": "CommaThen", "subject": "Shared"
+        }
+      ]}
+    }]
+  }]}
+}
