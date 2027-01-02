@@ -140,8 +140,6 @@ Enduring Tenacity	TriggerManager	Factory:owner/name/args	-	-
 Enduring Tenacity	ZoneService	Factory:owner/name/args	-	-
 Esper Sentinel	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Etched Oracle	ReplacementBus	Factory:owner/name/args	-	-
-Experimental Synthesizer	TriggerManager	Factory:owner/name/args	-	-
-Experimental Synthesizer	ZoneService	Factory:owner/name/args	-	-
 Exquisite Blood	TriggerManager	Factory:owner/name/args	-	-
 Fable of the Mirror-Breaker	TriggerManager	FrontFactory:owner/name/args	BorosEnergy	-
 Fable of the Mirror-Breaker	ZoneService	FrontFactory:owner/name/args	BorosEnergy	-

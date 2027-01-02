@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raving Oni-Slave	hash	050bf20930aaede1	
+Raving Oni-Slave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Ogre Warrior 3/3
+Raving Oni-Slave	1	RavingOniSlaveInAGameTests.EntryAndDepartureCheckForADemonAtResolution, family:triggered(watched-event;When ~ enters or leaves the battlefield^ you lose 3 life if you don't control a Demon.)	When this creature enters or leaves the battlefield, you lose 3 life if you don't control a Demon.

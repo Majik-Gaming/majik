@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BrandywineFarmer", "name": "Brandywine Farmer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Halfling", "Peasant"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrLeavesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+    }]
+  }]}
+}

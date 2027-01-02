@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brandywine Farmer	hash	3f69b1ea69d51cf6	
+Brandywine Farmer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Halfling Peasant 1/1
+Brandywine Farmer	1	family:triggered(watched-event;When ~ enters or leaves the battlefield^ create a Food token.)	When this creature enters or leaves the battlefield, create a Food token.

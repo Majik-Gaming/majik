@@ -9,6 +9,7 @@ using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -177,6 +178,41 @@ public sealed class ExilePlayInAGameTests
 
         next.Zone.Should().Be(ZoneType.Exile);
         Offered(game, game.Alice).Should().Contain(next.InstanceId);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Synthesizer_SacrificeMakesAVigilantSamuraiAndExilesTheNextCard(int seats)
+    {
+        using var game = seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
+        var you = game.Alice;
+        game.Place(you, "Forest", ZoneType.Library);
+        game.Place(you, "Plains", ZoneType.Library);
+        var synthesizer = (Permanent)await game.EnterAsync(you, "Experimental Synthesizer");
+        await game.ResolveAsync();
+        var next = Assert.Single(you.Zones.Library.CardsView);
+
+        await game.EnterAsync(game.Bob, "Ornithopter");
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Library, next.Zone);
+
+        var create = Assert.Single(synthesizer.Abilities.OfType<Majik.Core.Abilities.ActivatedAbility>());
+        game.AddMana(you, "CCR");
+        game.SetTurn(you, StepStateType.Upkeep);
+        Assert.False(await game.ActivateAsync(you, create));
+        game.SetTurn(you);
+        Assert.True(await game.ActivateAsync(you, create));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, synthesizer.Zone);
+        Assert.Equal(ZoneType.Exile, next.Zone);
+        Assert.Contains(next.InstanceId, Offered(game, you));
+        var samurai = Assert.Single(you.Zones.Battlefield.CardsView.OfType<Creature>(), card => card.IsToken);
+        Assert.True(samurai.HasSubtype(CardSubtype.Samurai));
+        Assert.True(samurai.HasEffectiveKeyword("Vigilance"));
+        Assert.Equal(ManaColor.White, Assert.Single(CardColors.GetColors(samurai)));
+        Assert.Equal((2, 2), (samurai.GetEffectivePower(), samurai.GetEffectiveToughness()));
     }
 
     // ── "Until your next end step" (CR 513.1, 514.2) ────────────────────

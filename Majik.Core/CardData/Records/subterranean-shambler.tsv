@@ -1,0 +1,5 @@
+card	line	proved by	text
+Subterranean Shambler	hash	d7869fe8402d26f5	
+Subterranean Shambler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Elemental 2/3
+Subterranean Shambler	1	family:echo({3}{R})	Echo {3}{R}
+Subterranean Shambler	2	family:triggered(watched-event;When ~ enters or leaves the battlefield^ it deals 1 damage to each creature without flying.)	When this creature enters or leaves the battlefield, it deals 1 damage to each creature without flying.

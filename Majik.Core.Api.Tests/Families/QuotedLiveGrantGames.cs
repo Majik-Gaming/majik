@@ -276,6 +276,19 @@ internal static class QuotedLiveGrantGames
             Assert.Equal(ZoneType.Graveyard, oneToughness.Zone);
             Assert.False(mine.IsTapped);
         }
+        else if (quote == "When this creature enters or leaves the battlefield, draw a card.")
+        {
+            // CR 603.6a, 603.6c, 603.10a. The granted ability follows the commander's controller on both moves.
+            var before = user.Zones.Library.Count;
+            game.Script(table.You).QueueYesNo(false);
+            game.Leave(mine, ZoneType.Exile);
+            await game.ResolveAsync();
+            Assert.Equal(before - 1, user.Zones.Library.Count);
+
+            game.MoveOntoBattlefield(user, mine);
+            await game.ResolveAsync();
+            Assert.Equal(before - 2, user.Zones.Library.Count);
+        }
         else if (parts.Subject == Commander)
         {
             var offer = Assert.Single(mine.Abilities.OfType<IActivatedAbility>());

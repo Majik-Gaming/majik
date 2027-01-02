@@ -1,5 +1,5 @@
 card	line	proved by	text
 Experimental Synthesizer	hash	b0a668cff4884e33	
-Experimental Synthesizer	0	-	{R} Artifact
-Experimental Synthesizer	1	-	When this artifact enters or leaves the battlefield, exile the top card of your library. Until end of turn, you may play that card.
-Experimental Synthesizer	2	-	{2}{R}, Sacrifice this artifact: Create a 2/2 white Samurai creature token with vigilance. Activate only as a sorcery.
+Experimental Synthesizer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Artifact
+Experimental Synthesizer	1	ExilePlayInAGameTests.Synthesizer_LeavingUnderAnotherPlayer_GivesThePermissionToThatPlayer, family:triggered(watched-event;When ~ enters or leaves the battlefield^ exile the top card of your library. Until end of turn^ you may play that card.)	When this artifact enters or leaves the battlefield, exile the top card of your library. Until end of turn, you may play that card.
+Experimental Synthesizer	2	ExilePlayInAGameTests.Synthesizer_SacrificeMakesAVigilantSamuraiAndExilesTheNextCard, family:simple-activation(creature-token;{2}{R}%2C Sacrifice this artifact: Create a 2/2 white Samurai creature token with vigilance. Activate only as a sorcery.)	{2}{R}, Sacrifice this artifact: Create a 2/2 white Samurai creature token with vigilance. Activate only as a sorcery.
