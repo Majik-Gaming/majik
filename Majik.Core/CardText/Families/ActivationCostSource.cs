@@ -55,7 +55,8 @@ internal static class ActivationCostSource
             return $"new CostDef.Discard({count}, {discarded})";
         }
         if (cost is CostDef.ReturnPermanents returned)
-            return $"new CostDef.ReturnPermanents({DefinitionLiterals.Number(returned.Count)}, {DefinitionLiterals.Literal(returned.Noun)})";
+            return $"new CostDef.ReturnPermanents({DefinitionLiterals.Number(returned.Count)}, {DefinitionLiterals.Literal(returned.Noun)}"
+                + (returned.YouControl ? ")" : ", false)");
         if (cost is not CostDef.Sacrifice other || !other.ResolutionPrice().Supported
             || TargetSpecSource.WriteFilter(other.Filter) is not { } filter) return null;
         namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", .. TargetSpecSource.NamespacesOf(filter)]);

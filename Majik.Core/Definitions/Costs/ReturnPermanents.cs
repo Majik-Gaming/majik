@@ -1,3 +1,4 @@
+using Majik.Core.Cards;
 using Majik.Core.Costs;
 
 namespace Majik.Core.Definitions;
@@ -9,23 +10,33 @@ public abstract partial record CostDef
     /// <see cref="Noun"/> is the printed phrase before "you control" ("a land", "three lands").</summary>
     public sealed record ReturnPermanents : CostDef
     {
-        public ReturnPermanents(int count, string noun)
+        public ReturnPermanents(int count, string noun, bool youControl = true)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(noun);
             ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
             ArgumentOutOfRangeException.ThrowIfGreaterThan(count, TapPermanents.CountWords.Length);
-            if (Named(count, noun) is null)
+            if (Named(count, noun) is null
+                || !youControl && (count != 1 || noun != "an enchantment"))
                 throw new ArgumentException($"'{noun}' does not name {count} permanent(s).", nameof(noun));
             Count = count;
             Noun = noun;
+            YouControl = youControl;
         }
 
         public int Count { get; }
 
         public string Noun { get; }
 
+        public bool YouControl { get; }
+
+        internal bool ExcludesSource => Noun.StartsWith("another ", StringComparison.Ordinal);
+
+        internal bool Untapped => Noun.StartsWith("an untapped ", StringComparison.Ordinal);
+
+        internal bool OrdinaryPrice => YouControl && !ExcludesSource && !Untapped && !Noun.Contains('-');
+
         /// <summary>What follows "Return" on the card.</summary>
-        internal string Object => $"{Noun} you control to {(Count == 1 ? "its" : "their")} owner's hand";
+        internal string Object => $"{Noun}{(YouControl ? " you control" : "")} to {(Count == 1 ? "its" : "their")} owner's hand";
 
         /// <summary>The permanents <paramref name="noun"/> names when it says <paramref name="count"/> of them ("a land",
         /// "an Elf", "two snow lands"), else null.</summary>
@@ -34,7 +45,9 @@ public abstract partial record CostDef
             var space = noun.IndexOf(' ', StringComparison.Ordinal);
             if (space < 0) return null;
             var (amount, rest) = (noun[..space], noun[(space + 1)..]);
-            var counted = count == 1 ? amount is "a" or "an" : amount == TapPermanents.CountWords[count - 1];
+            var counted = count == 1 ? amount is "a" or "an" or "another" : amount == TapPermanents.CountWords[count - 1];
+            if (amount == "an" && rest.StartsWith("untapped ", StringComparison.Ordinal))
+                rest = rest["untapped ".Length..];
             return counted && PermanentNoun.Parse(rest) is { } read && read.AgreesWith(count) ? read : null;
         }
 
@@ -47,7 +60,7 @@ public abstract partial record CostDef
             && question.Effect is EffectDef.ReturnFromGraveyard { Who: Affected.Target, To: ReturnTo.Battlefield }
             && question.Ability.Costs.OfType<ManaCostCost>().Any(cost => cost.Cost.CheapestTotal > 0);
 
-        internal override string? RequiredCastWords() => Count == 1 ? $"return {Object}" : null;
+        internal override string? RequiredCastWords() => Count == 1 && OrdinaryPrice ? $"return {Object}" : null;
 
         internal override int KickerPaymentPoints(Players.Player payer, int times) =>
             Count == 1 && AsAdditionalCost() is IChooseCardsCost cost
@@ -62,7 +75,18 @@ public abstract partial record CostDef
             _ => base.AsAdditionalCost(),
         };
 
-        internal override ICost Bind(CostContext context) =>
-            new ReturnPermanentYouControlCost(Noun, Named(Count, Noun)!.Matches, Count);
+        internal override (bool Supported, ValueObjects.ManaCost? Mana) ResolutionPrice() => (true, null);
+
+        internal override ICost Bind(CostContext context)
+        {
+            var kind = Named(Count, Noun)!;
+            if (!context.Resolving)
+                return new ReturnPermanentYouControlCost(Noun, kind.Matches, Count);
+            ObjectRef? excluded = ExcludesSource && !context.SourceHasLeft && context.Card is Permanent source
+                ? source.Ref : null;
+            return new ReturnPermanentYouControlCost(Noun,
+                permanent => (!Untapped || !permanent.IsTapped) && permanent.Ref != excluded && kind.Matches(permanent),
+                Count, YouControl, resolving: true);
+        }
     }
 }

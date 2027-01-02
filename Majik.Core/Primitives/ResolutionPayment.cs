@@ -93,7 +93,8 @@ public static class ResolutionPayment
                 ?? ctx.SourceCard ?? ctx.Source;
             var context = PaymentContext.For(payer);
             // These parts can meet a choice between replacement effects (CR 616.1), which is awaited.
-            if (offer.OtherCosts is [SacrificeFilteredCost { Resolving: true } or MinusCounterOnCreatureAdditionalCost { Blights: true }])
+            if (offer.OtherCosts is [SacrificeFilteredCost { Resolving: true } or ReturnPermanentYouControlCost { Resolving: true }
+                or MinusCounterOnCreatureAdditionalCost { Blights: true }])
                 context = context with { Resolution = ctx };
             // CR 106.4 — neither a spell's cost nor an ability's: mana with a
             // spend restriction does not pay it.

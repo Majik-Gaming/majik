@@ -69,6 +69,16 @@ public static class LandPlayPreference
                 } && new ManaAvailability(PaymentContext.For(player)).CanPayWithAnySource(ManaCost.Parse(price.Cost),
                     ManaSpendContext.None) == ManaAffordability.Impossible)
                 return false;
+        for (var i = 0; i < abilities.Count; i++)
+            if (land is Permanent permanent && abilities[i] is TriggeredAbility
+                {
+                    Definition:
+                    {
+                        When: TriggerDef.EntersSelf, If: null,
+                        Effect: EffectDef.MayPay { Who: null, Otherwise: EffectDef.SacrificeSource, Price: CostDef.ReturnPermanents returned },
+                    },
+                } && !ReturnPricePolicy.SurvivesEntry(permanent, player, returned))
+                return false;
         var expiring = false;
         for (var i = 0; i < abilities.Count && !expiring; i++)
             expiring = land is Permanent entrant && abilities[i] is TriggeredAbility

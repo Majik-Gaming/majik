@@ -92,11 +92,18 @@ public static class PaymentOfferPolicy
                 if (onlyDiscards) return hand > discards && lost >= 3;
                 return !nonLife && lost >= 4;
 
+            case UnpaidConsequence.ReturnPermanent:
+                return life > 0 && !LifePayment.IsLethal(offer.Payer, life)
+                    && offer.AtStake is IReadOnlyList<ICard> { Count: > 0 } choices && choices[0] is Permanent cheapest
+                    && ReturnPricePolicy.GivingUp(cheapest, offer.Payer) > (LowAfterLoss(offer.Payer, life) ? 4 : 1);
+
             case UnpaidConsequence.ForgoBenefit:
             default:
                 if (mana == 0 && offer.OtherCosts is [MinusCounterOnCreatureAdditionalCost { Blights: true } offeredBlight])
                     return BlightReward(offer) > CheapestBlight(offer.Payer, offeredBlight.Count, cost: true,
                         fallback: double.PositiveInfinity);
+                if (mana == 0 && offer.OtherCosts is [ReturnPermanentYouControlCost { Resolving: true } returned])
+                    return ReturnPricePolicy.BuysBenefit(offer, returned);
                 // An optional behold keeps the object but may disclose a hand card.
                 // Ask for a benefit the bot understands.
                 if (hasOther && (mana != 0 || offer.OtherCosts switch

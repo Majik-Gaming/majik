@@ -12,6 +12,8 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class ReturnChosenInstructionGame : TriggerInstructionGame
 {
     private const int Spares = 4;
+    private const string NamedLand = "that player returns a land they control to its owner's hand";
+    private const string NamedCreature = "that player returns a creature they control to its owner's hand";
 
     private readonly PerGame<Permanent[]> _victims = new();
 
@@ -24,10 +26,31 @@ internal sealed class ReturnChosenInstructionGame : TriggerInstructionGame
         "return another permanent you control to its owner's hand",
         "return two artifacts you control to their owner's hand",
         "return up to two artifacts you control to their owner's hand",
+        "return three creatures you control to their owner's hand",
+        NamedLand, NamedCreature,
     ];
+
+    internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) => words switch
+    {
+        NamedLand when at is YourCastEventGame => ["Whenever a player casts a spell"],
+        NamedCreature when at is EachStepEventGame => [EachStepEventGame.EachPlayersUpkeep],
+        NamedLand or NamedCreature => [],
+        _ => base.HeadsFor(at, words),
+    };
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (words is NamedLand or NamedCreature)
+        {
+            var chooser = game.Players.Last(player => player != you);
+            var noun = words == NamedLand ? "Forest" : "Grizzly Bears";
+            game.Place(you, noun);
+            var returned = Enumerable.Range(0, Spares).Select(_ => (Permanent)game.Place(chooser, noun)).ToArray();
+            foreach (var card in returned) game.Script(chooser).QueueChoice(options =>
+                [Assert.Single(options, option => ReferenceEquals(option, card))]);
+            _victims[game] = returned;
+            return;
+        }
         var creature = words.Contains("creature", StringComparison.Ordinal);
         var victims = Enumerable.Range(0, Spares * Number(words)).Select(_ => creature
             ? TriggerEventGame.Creature(game, you) : DestroyTargetInstructionGame.Trinket(game, you)).ToArray();

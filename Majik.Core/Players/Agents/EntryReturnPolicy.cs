@@ -165,9 +165,14 @@ public static class EntryReturnPolicy
     // "When this creature enters, sacrifice it unless you sacrifice a Forest" (CR 118.12a): with nothing it can give up, or
     // only what is worth more, the bot would answer no and lose the card for nothing.
     private static bool LosesItselfToItsPrice(EffectDef effect, ICard card, Player self) =>
-        effect is EffectDef.MayPay { Who: null, Price: CostDef.Sacrifice price, Otherwise: EffectDef.SacrificeSource }
-        && card is Permanent entrant && !SacrificeTradePolicy.KeepsPermanent(self, entrant,
-            (Costs.SacrificeFilteredCost)price.Bind(new CostContext(card, self) { Resolving = true }));
+        effect is EffectDef.MayPay { Who: null, Otherwise: EffectDef.SacrificeSource } offer && card is Permanent entrant
+        && offer.Price switch
+        {
+            CostDef.Sacrifice price => !SacrificeTradePolicy.KeepsPermanent(self, entrant,
+                (Costs.SacrificeFilteredCost)price.Bind(new CostContext(card, self) { Resolving = true })),
+            CostDef.ReturnPermanents price => !ReturnPricePolicy.SurvivesEntry(entrant, self, price),
+            _ => false,
+        };
 
     // "At the beginning of your end step, you lose 3 life" (CR 603.2b, 704.5a): its next firing would lose the game.
     private static bool TakesTheLastLifeEachTurn(IAbility ability, ICard card, Player self) =>

@@ -38,7 +38,7 @@ internal sealed class YourCastEventGame : TriggerEventGame
     internal override IReadOnlyList<string> Heads =>
         [.. CastSpells.Kinds.Keys.Where(kind => kind != "an Aura").Select(kind => $"Whenever you cast {kind} spell"),
             "Whenever an opponent casts a creature spell", "Whenever an opponent casts a spell",
-            "Whenever a player casts a noncreature spell",
+            "Whenever a player casts a noncreature spell", "Whenever a player casts a spell",
             "When you cast a spell", "When you cast a creature spell", "When an opponent casts a creature spell",
             CastWithTargetsInAGameTests.Head, "Whenever you cast an instant or sorcery spell that targets a creature",
             CopyTriggeringCastInAGameTests.Head,

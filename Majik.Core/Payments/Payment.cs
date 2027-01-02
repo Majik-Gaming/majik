@@ -158,6 +158,9 @@ public static partial class Payment
                 if (sacrifice.Sacrificed is null)
                     return receipt with { Paid = false, Failure = $"Could not {sacrifice.Description}." };
             }
+            else if (deferred is ReturnPermanentYouControlCost returned
+                && !await returned.PayOnResolutionAsync(context.Payer, context.Resolution!).ConfigureAwait(false))
+                return receipt with { Paid = false, Failure = $"Could not {returned.Description}." };
             else if (deferred is MinusCounterOnCreatureAdditionalCost blight
                 && !await blight.PayOnResolutionAsync(context.Payer, context.Resolution!).ConfigureAwait(false))
                 return receipt with { Paid = false, Failure = $"Could not {blight.Description}." };
@@ -226,7 +229,8 @@ public static partial class Payment
             // CR 701.21 — a cost that announces itself (a sacrifice, life
             // paid) does so on the game's bus.
             if (awaitParts && context.Resolution is not null
-                && part is SacrificeFilteredCost { Resolving: true } or MinusCounterOnCreatureAdditionalCost { Blights: true })
+                && part is SacrificeFilteredCost { Resolving: true } or ReturnPermanentYouControlCost { Resolving: true }
+                    or MinusCounterOnCreatureAdditionalCost { Blights: true })
             {
                 yield return part;
                 RememberObjects(part, index);
