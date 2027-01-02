@@ -204,27 +204,26 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
                 && PartitionOfRider(then.Rider) is not null
                 && AcceptsAmount(CountedAmountRow.AmountOf(then.Rider), target));
 
-    private static bool AcceptsBatch(EffectDef.ThenForTargetController then, TargetSpec target, QuantityDef count) =>
-        then.ForCaster && then.Noun == TargetNoun.Its
-        && then.Rider is (EffectDef.CreateCreatureTokens
-            or EffectDef.CreatePredefinedTokens { Creator: null, Investigate: false, ExplicitYou: false })
-        && (count switch
-        {
-            QuantityDef.TargetSpellManaValue { Slot: 0 } => target.Filter is SpellSelector
-                && then.First is EffectDef.CounterSpell { Slot: 0, Destination: ZoneType.Graveyard },
-            QuantityDef.TargetPermanentManaValue { Slot: 0 } permanent =>
-                target.Filter is ZoneSelector { Zone: ZoneType.Battlefield, Filter: var filter }
-                && (Removes(then.First) || then.First is EffectDef.ReturnToOwnersHand { Who: Affected.Target { Slot: 0 } })
-                && (permanent.Noun switch
-                {
-                    TargetNoun.Its => true,
-                    TargetNoun.Artifact => RequiresType(filter, CardType.Artifact),
-                    TargetNoun.Creature => RequiresType(filter, CardType.Creature),
-                    TargetNoun.Enchantment => RequiresType(filter, CardType.Enchantment),
-                    _ => false,
-                }),
-            _ => false,
-        });
+    private static bool AcceptsBatch(EffectDef.ThenForTargetController then, TargetSpec target, QuantityDef count)
+    {
+        if (!then.ForCaster || then.Noun != TargetNoun.Its
+            || then.Rider is not (EffectDef.CreateCreatureTokens
+                or EffectDef.CreatePredefinedTokens { Creator: null, Investigate: false, ExplicitYou: false }))
+            return false;
+        if (count is QuantityDef.TargetSpellManaValue { Slot: 0 })
+            return target.Filter is SpellSelector && then.First is EffectDef.CounterSpell { Slot: 0, Destination: ZoneType.Graveyard };
+        return count is QuantityDef.TargetPermanentManaValue { Slot: 0 } permanent
+            && target.Filter is ZoneSelector { Zone: ZoneType.Battlefield, Filter: var filter }
+            && (Removes(then.First) || then.First is EffectDef.ReturnToOwnersHand { Who: Affected.Target { Slot: 0 } })
+            && permanent.Noun switch
+            {
+                TargetNoun.Its => true,
+                TargetNoun.Artifact => RequiresType(filter, CardType.Artifact),
+                TargetNoun.Creature => RequiresType(filter, CardType.Creature),
+                TargetNoun.Enchantment => RequiresType(filter, CardType.Enchantment),
+                _ => false,
+            };
+    }
 
     private static bool AcceptsAmount(QuantityDef? amount, TargetSpec target) =>
         amount?.RequiresCreatureTarget != true

@@ -91,13 +91,8 @@ internal static class TokenBatchCount
         return new(each.Amount, before ? CountedTokenWording.ForEachBefore : CountedTokenWording.ForEachAfter, explicitYou);
     }
 
-    internal static string? CountedWords(QuantityDef count) => count switch
-    {
-        QuantityDef.SacrificedPower or QuantityDef.SacrificedManaValue { Creature: true }
-            or QuantityDef.TargetPermanentManaValue or QuantityDef.TargetSpellManaValue
-            => ObjectAmountWords.Print(count),
-        _ => CountQuantityFamily.CountedWords(count),
-    };
+    internal static string? CountedWords(QuantityDef count) =>
+        count.TokenBatchObjectWords ?? CountQuantityFamily.CountedWords(count);
 
     private static bool CanRead(QuantityDef count, Phrase phrase) =>
         (!count.NeedsCastValues || phrase.ReadsTokenSpellPayment)

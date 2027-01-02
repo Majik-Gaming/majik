@@ -70,21 +70,10 @@ public abstract partial record EffectDef
                     + (ForCaster ? " { ForCaster = true }" : Noun == TargetNoun.Its ? "" : $" {{ Noun = TargetNoun.{Noun} }}")
                 : null;
 
-        private static QuantityDef? TokenCount(EffectDef rider) => rider switch
-        {
-            CreateCreatureTokens creature => creature.Count,
-            CreatePredefinedTokens predefined => predefined.Count,
-            _ => null,
-        };
+        internal QuantityDef? TargetTokenCount() => Rider.TargetTokenQuantity;
 
-        internal QuantityDef? TargetTokenCount() => TokenCount(Rider) is { ReadsTargetSlot: true } count ? count : null;
-
-        private EffectDef FixedRider(int value) => Rider switch
-        {
-            CreateCreatureTokens creature => creature with { Count = QuantityDef.Of(value) },
-            CreatePredefinedTokens predefined => predefined with { Count = QuantityDef.Of(value) },
-            _ => Rider.WithFixedLifeQuantity(value),
-        };
+        private EffectDef FixedRider(int value) =>
+            Rider.TargetTokenQuantity is null ? Rider.WithFixedLifeQuantity(value) : Rider.WithResolvedTokenCount(value);
 
         internal override async ValueTask Resolve(EffectContext context)
         {

@@ -80,6 +80,10 @@ public abstract partial record EffectDef
 
         internal override bool IsVariableTokenBatch => Creator is null && !Investigate && TokenBatchCount.IsVariable(Count);
 
+        internal override QuantityDef? TargetTokenQuantity => Count.ReadsTargetSlot ? Count : null;
+
+        internal override EffectDef WithResolvedTokenCount(int value) => this with { Count = QuantityDef.Of(value) };
+
         internal override bool OnlyMakesAnnouncedTokens => Count is QuantityDef.X;
 
         internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>

@@ -137,14 +137,16 @@ internal static class TargetControllerSpellGame
     }
 
     /// <summary>The controller got exactly what the words say, <paramref name="counted"/> being measured on the original target, and each other player got nothing.</summary>
-    internal static void Paid(TestGame game, Before before, Debt debt, Player recipient, int counted)
+    internal static void Paid(TestGame game, Before before, Debt debt, Player recipient, int counted,
+        Player? otherCreator = null, int otherCount = 0)
     {
         foreach (var player in game.Players)
         {
-            var owed = ReferenceEquals(player, recipient);
-            before.Gained(player).Should().Be(owed ? debt.LifeChange(counted) : 0, $"{player.Name}'s life");
+            var owed = ReferenceEquals(player, recipient) || ReferenceEquals(player, otherCreator);
+            var amount = ReferenceEquals(player, otherCreator) ? otherCount : counted;
+            before.Gained(player).Should().Be(owed ? debt.LifeChange(amount) : 0, $"{player.Name}'s life");
             var entered = before.NewFor(player);
-            var tokens = debt.TokensOwed(counted);
+            var tokens = debt.TokensOwed(amount);
             entered.Should().HaveCount(owed ? tokens + (debt.SearchesTapped is null ? 0 : 1) : 0,
                 $"{player.Name}'s new permanents");
             if (!owed) continue;

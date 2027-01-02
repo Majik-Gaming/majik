@@ -1,5 +1,4 @@
 using Majik.Bot;
-using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
@@ -12,7 +11,6 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-[OwnCardRows("seeded games cast the cards with both bots and use the sacrificed creature's power")]
 public sealed class ObjectTokenBatchBotGames
 {
     [Theory]

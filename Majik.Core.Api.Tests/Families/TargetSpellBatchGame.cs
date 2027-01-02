@@ -51,17 +51,22 @@ internal static class TargetSpellBatchGame
         await CastCounter(game, row, caster, variant == Variant.ControlChange ? table.Owner : caster);
         var before = new TargetControllerSpellGame.Before(game);
         var debt = TargetControllerSpellGame.Owed(paragraph);
+        Card? newTarget = null;
         if (variant == Variant.Copy)
         {
             var original = game.Services.Stack.GetAll().Single(entry => entry != originalTarget);
+            newTarget = await ScenarioKit.Cast(game, foe, "Opt", "U");
+            var retarget = game.Services.Stack.Top!;
             game.Script(table.You).QueueTargets([original]);
-            game.Script(table.You).QueueTargets([originalTarget]);
+            game.Script(table.You).QueueTargets([retarget]);
             await ScenarioKit.Cast(game, table.You, ScenarioKit.SpellCopier, "RR");
         }
         await game.ResolveAsync();
 
         target.Zone.Should().Be(ZoneType.Graveyard);
-        TargetControllerSpellGame.Paid(game, before, debt, variant == Variant.Copy ? table.You : caster, 3);
+        if (newTarget is not null) newTarget.Zone.Should().Be(ZoneType.Graveyard);
+        TargetControllerSpellGame.Paid(game, before, debt, caster, 3, otherCreator: newTarget is null ? null : table.You,
+            otherCount: newTarget is null ? 0 : 1);
     }
 
     internal static async Task TargetCountered(TestGame game, CardEntity row)

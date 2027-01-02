@@ -12,6 +12,8 @@ public abstract partial record QuantityDef
 
         internal override string? PrintedObjectAmount => Creature ? ObjectAmountWords.SacrificedCreatureManaValue : null;
 
+        internal override string? TokenBatchObjectWords => PrintedObjectAmount;
+
         internal override int? ForecastOnPayment(Cards.Permanent payment) => payment.GetEffectiveManaValue();
 
         internal override int Evaluate(EffectContext context) => context.Resolution.FirstSacrificed?.ManaValue ?? 0;

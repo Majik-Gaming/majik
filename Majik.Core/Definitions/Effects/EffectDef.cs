@@ -171,6 +171,11 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>A single token batch with an announced or resolution-counted amount (CR 107.3, 608.2h).</summary>
     internal virtual bool IsVariableTokenBatch => false;
 
+    internal virtual QuantityDef? TargetTokenQuantity => null;
+
+    // CR 608.2h: a joined clause can bind a token count before losing access to the named target.
+    internal virtual EffectDef WithResolvedTokenCount(int value) => this;
+
     /// <summary>The instruction with a new fixed count of those same tokens (CR 608.2c).</summary>
     internal virtual EffectDef? WithFixedTokenCount(QuantityDef.Fixed count, Seq<Targeting.TargetSpec> targets) => null;
 

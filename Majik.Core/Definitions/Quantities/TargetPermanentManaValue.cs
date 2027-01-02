@@ -19,6 +19,8 @@ public abstract partial record QuantityDef
             ? $"that {Noun.ToString().ToLowerInvariant()}'s mana value"
             : SaysThatPermanent ? ObjectAmountWords.PermanentManaValue : ObjectAmountWords.ItsManaValue;
 
+        internal override string TokenBatchObjectWords => PrintedObjectAmount;
+
         internal override int? ForecastOnTarget(Permanent target) => target.GetEffectiveManaValue();
 
         internal override int? FromLastTargetView(ObjectSnapshot last) => last.DamageCharacteristics?.ManaValue;
