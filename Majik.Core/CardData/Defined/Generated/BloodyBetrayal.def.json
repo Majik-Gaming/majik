@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "BloodyBetrayal", "name": "Bloody Betrayal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GainControl",
+          "who": {"$type": "Target", "slot": 0},
+          "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+          "join": "Sentence", "subject": "ThatCreature"
+        },
+        {
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "Haste"}],
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence", "subject": "It"
+        },
+        {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Blood"}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

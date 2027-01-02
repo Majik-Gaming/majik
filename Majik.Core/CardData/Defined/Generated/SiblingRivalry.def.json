@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "SiblingRivalry", "name": "Sibling Rivalry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GainControl",
+          "who": {"$type": "Target", "slot": 0},
+          "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+          "join": "Sentence", "subject": "It"
+        },
+        {
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "Haste"}],
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence", "subject": "It"
+        },
+        {
+          "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Powerstone", "tapped": true},
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target artifact or creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

@@ -12,6 +12,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Rules;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 
 namespace Majik.Bot.Tests.FullGameGate;
@@ -26,6 +27,15 @@ public sealed record GateGame(string DeckA, string DeckB, int Seed, string Chaos
     public override string ToString() =>
         $"{string.Join(" vs ", new[] { DeckA, DeckB }.Concat(AdditionalDecks))} seed {Seed}" +
         (Chaos.Length > 0 ? $" chaos {Chaos}" : "");
+}
+
+/// <summary>The battlefield crossed the bot game's permanent limit.</summary>
+public sealed record BoardGrowth(string Card, int Turn, long Events, int Permanents)
+{
+    /// <summary>The failure of a game whose board held less than a tenth of the limit as that turn began.</summary>
+    public const string WithinOneTurn = "Growth|WithinOneTurn";
+
+    public string Outcome => $"Grown|{Card}";
 }
 
 /// <summary>The outcome of one gate game: the distinct failure signatures it
@@ -51,6 +61,7 @@ public sealed record GateGameResult(GateGame Game, IReadOnlyDictionary<string, s
     /// <summary>Events the game published: with the winner and turns, the
     /// game's fingerprint for replay checks.</summary>
     public long Events { get; init; }
+    public BoardGrowth? Growth { get; init; }
 
     /// <summary>Per signature, the turn it first appeared on and the last spell cast before it.</summary>
     public IReadOnlyDictionary<string, (int Turn, string? LastSpell)> FirstSeen { get; init; } =
@@ -204,10 +215,11 @@ public static class FullGameGateRunner
     /// that judges what it found asks for one (the gate for the games
     /// <see cref="FullGameGateTests.IsShadowed"/> names, the invariant soak for all).</param>
     public static Task<GateGameResult> RunAsync(GateGame game, int maxTurns, TimeSpan timeout,
-        Action<GameFacade>? configure = null, Func<LayerShadow?>? shadow = null)
+        Action<GameFacade>? configure = null, Func<LayerShadow?>? shadow = null, int? permanentLimit = null,
+        TimeProvider? clock = null)
     {
         string[] decks = [game.DeckA, game.DeckB];
-        return RunAsync(game, maxTurns, timeout, Setup, CreateSeat, configure, shadow);
+        return RunAsync(game, maxTurns, timeout, Setup, CreateSeat, configure, shadow, permanentLimit: permanentLimit, clock: clock);
 
         GameFacade Setup(GameOptions options)
         {
@@ -232,7 +244,7 @@ public static class FullGameGateRunner
     /// Every deck must pass the admission check at that seat count.</summary>
     internal static Task<GateGameResult> RunDecksAsync(IReadOnlyList<CommanderGateDeck> decks,
         GameFormat format, int seed, int maxTurns, TimeSpan timeout,
-        Func<IPlayerAgent, IPlayerAgent>? wrap = null, Action<GameFacade>? configure = null)
+        Func<IPlayerAgent, IPlayerAgent>? wrap = null, Action<GameFacade>? configure = null, int? permanentLimit = null)
     {
         if (decks.Count is < GameFacade.MinSeats or > GameFacade.MaxSeats)
             throw new ArgumentOutOfRangeException(nameof(decks), decks.Count, "Unsupported seat count.");
@@ -250,7 +262,7 @@ public static class FullGameGateRunner
         };
         return RunAsync(game, maxTurns, timeout, Setup,
             (_, player, i) => wrap?.Invoke(CreateAgent(player, decks[i].Name, seed)) ?? CreateAgent(player, decks[i].Name, seed),
-            configure, recordCommanderStanding: format == GameFormat.Commander);
+            configure, recordCommanderStanding: format == GameFormat.Commander, permanentLimit: permanentLimit);
 
         GameFacade Setup(GameOptions options) => GameFacade.Create(new GameSetup(
             decks.Select((deck, i) => SeatSetup.FromDeckList($"{deck.Name}-{SeatLetter(i)}", deck.List, Repo)).ToArray(),
@@ -259,7 +271,8 @@ public static class FullGameGateRunner
 
     private static async Task<GateGameResult> RunAsync(GateGame game, int maxTurns, TimeSpan timeout,
         Func<GameOptions, GameFacade> setup, Func<GameFacade, Player, int, IPlayerAgent> createSeat,
-        Action<GameFacade>? configure = null, Func<LayerShadow?>? shadow = null, bool recordCommanderStanding = false)
+        Action<GameFacade>? configure = null, Func<LayerShadow?>? shadow = null, bool recordCommanderStanding = false,
+        int? permanentLimit = null, TimeProvider? clock = null)
     {
         var sigs = new ConcurrentDictionary<string, string>();
         CurrentGame.Value = sigs;
@@ -271,6 +284,7 @@ public static class FullGameGateRunner
         var starter = "none";
         IReadOnlyList<CommanderStandingRow> standing = Array.Empty<CommanderStandingRow>();
         long eventCount = 0;
+        BoardGrowth? growth = null;
         NoChangeDetector? noChange = null;
         var played = new HashSet<string>(StringComparer.Ordinal);
         var firstSeen = new Dictionary<string, (int Turn, string? LastSpell)>(StringComparer.Ordinal);
@@ -308,6 +322,9 @@ public static class FullGameGateRunner
             string lastEvent = "";
             int lastTurn = 0;
             string lastDetail = "";
+            var atTurnStart = 0;
+            using var timeoutStop = new CancellationTokenSource(timeout, clock ?? TimeProvider.System);
+            using var gameStop = CancellationTokenSource.CreateLinkedTokenSource(timeoutStop.Token);
             facade.EventBus.SubscribeAll(e =>
             {
                 eventCount++;
@@ -315,7 +332,11 @@ public static class FullGameGateRunner
                 if (e is Majik.Core.Domain.DomainEvents.StateBasedActionExecutedEvent sba) lastDetail = sba.ActionDescription;
                 // Stamped before this event is read: what led to a new signature.
                 Stamp();
-                if (e is TurnStartedEvent ts) lastTurn = reachedTurn = ts.TurnNumber;
+                if (e is TurnStartedEvent ts)
+                {
+                    lastTurn = reachedTurn = ts.TurnNumber;
+                    atTurnStart = Battlefield();
+                }
                 if (e is Majik.Core.Domain.DomainEvents.SpellCastEvent cast)
                 {
                     lastSpell = cast.Spell.Card.Name;
@@ -326,16 +347,44 @@ public static class FullGameGateRunner
                         FromZone: Majik.Core.Zones.ZoneType.Hand, ToZone: Majik.Core.Zones.ZoneType.Battlefield,
                     } moved)
                     played.Add(moved.Card.Name);
+                if (permanentLimit is { } limit && growth is null && !timeoutStop.IsCancellationRequested
+                    && (e is CardMovedEvent { ToZone: ZoneType.Battlefield, FromZone: not ZoneType.Battlefield }
+                        || e is PermanentPhasedInEvent))
+                {
+                    // A simultaneous move commits the complete batch before publishing its moves.
+                    var count = Battlefield();
+                    if (count > limit)
+                    {
+                        var most = players.SelectMany(player => player.Zones.Battlefield.CardsView).OfType<Permanent>()
+                            .GroupBy(permanent => permanent.GetEffectiveName(), StringComparer.Ordinal)
+                            .Select(group => (Card: group.Key, Count: group.Count()))
+                            .OrderByDescending(group => group.Count).ThenBy(group => group.Card, StringComparer.Ordinal)
+                            .First();
+                        growth = new BoardGrowth(most.Card, lastTurn, eventCount, count);
+                        // CR 104.4b. A board that doubles takes turns to get here. From next to nothing within one
+                        // turn is a loop that makes permanents: a finding, however rare it is.
+                        if (atTurnStart * 10L < limit)
+                            sigs.TryAdd(BoardGrowth.WithinOneTurn,
+                                $"{game}: {most.Card}, {atTurnStart} to {count} permanents on turn {lastTurn}");
+                        gameStop.Cancel();
+                    }
+                }
                 if (e is not StepStartedEvent) return;
                 foreach (var d in ZoneIntegrity.FindDuplicates(players))
                     sigs.TryAdd(d.Signature, $"{d.FirstZone} and {d.SecondZone}");
             });
 
-            using var cts = new CancellationTokenSource(timeout);
+            int Battlefield()
+            {
+                var count = 0;
+                foreach (var player in players) count += player.Zones.Battlefield.Count;
+                return count;
+            }
+
             try
             {
                 await facade.StartFullGameAsync(firstPlayerSlot: GameFacade.FirstPlayerSlot(game.Seed, players.Length), maxTurns: maxTurns,
-                    ct: cts.Token, rng: new GameRandom(game.Seed)).ConfigureAwait(false);
+                    ct: gameStop.Token, rng: new GameRandom(game.Seed)).ConfigureAwait(false);
                 var result = await facade.FullGameTask!.ConfigureAwait(false);
                 turns = result.TurnsPlayed;
                 winner = result.Winner is null ? "draw" : Label(result.Winner);
@@ -345,17 +394,18 @@ public static class FullGameGateRunner
                         new CommanderStandingRow(Label(row.Player), row.Place, row.Left, row.LeftOnTurn)).ToArray();
                 // The engine can absorb the cancellation and end the game with
                 // a normal result; a game that needed the timeout is still a hang.
-                if (cts.IsCancellationRequested) sigs.TryAdd($"Timeout|{lastEvent}", $"{game} exceeded {timeout.TotalSeconds:F0}s on turn {lastTurn} after {eventCount} events; last: {lastDetail}");
             }
-            catch (OperationCanceledException) when (cts.IsCancellationRequested)
+            catch (OperationCanceledException) when (gameStop.IsCancellationRequested)
             {
-                sigs.TryAdd($"Timeout|{lastEvent}", $"{game} exceeded {timeout.TotalSeconds:F0}s on turn {lastTurn} after {eventCount} events; last: {lastDetail}");
+                // Both observed growth and the timeout can end a game through cancellation.
             }
             catch (Exception ex)
             {
                 // (a) the game task faulted.
                 sigs.TryAdd(Signature("GameFault", ex), ex.Message);
             }
+            if (growth is null && timeoutStop.IsCancellationRequested)
+                sigs.TryAdd($"Timeout|{lastEvent}", $"{game} exceeded {timeout.TotalSeconds:F0}s on turn {lastTurn} after {eventCount} events; last: {lastDetail}");
             foreach (var d in ZoneIntegrity.FindDuplicates(players))
                 sigs.TryAdd(d.Signature, $"{d.FirstZone} and {d.SecondZone}");
             // A game that timed out may still be running: leave its state alone.
@@ -387,7 +437,7 @@ public static class FullGameGateRunner
         }
         Stamp();
         sw.Stop();
-        return new GateGameResult(game, new Dictionary<string, string>(sigs), sw.Elapsed, turns)
+        return new GateGameResult(game, new Dictionary<string, string>(sigs), sw.Elapsed, growth?.Turn ?? turns)
         {
             NoChange = noChange?.Counts ?? new Dictionary<string, int>(),
             NoChangeBySeat = noChange?.SeatCounts ?? new Dictionary<string, int>(),
@@ -396,6 +446,7 @@ public static class FullGameGateRunner
             CommanderStanding = standing,
             LastPrompt = invariants?.LastPrompt,
             Events = eventCount,
+            Growth = growth,
             Played = played,
             FirstSeen = firstSeen,
             Violations = invariants?.Violations ?? Array.Empty<InvariantViolation>(),

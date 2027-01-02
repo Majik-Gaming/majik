@@ -77,7 +77,6 @@ public sealed partial class CombatKeywordLinesInAGameTests
         ["Mossborn Hydra"] = "#4964 placed, it has no toughness: it enters with its counter only when cast",
         ["Primeval Titan"] = "#4964 another line of the card asks a yes/no",
         ["Reveillark"] = "#4964 another line of the card asks for targets",
-        ["Zealous Conscripts"] = "#4964 another line of the card asks for targets",
     };
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("combat-keyword");
@@ -202,7 +201,7 @@ public sealed partial class CombatKeywordLinesInAGameTests
         // A card whose other line targets as these games go (CR 603.3d): none when it may be none, else the
         // subject itself; a line that wants another creature takes one that could already attack, so a creature
         // that arrived this turn is not given haste.
-        internal static void AnswerOtherLines(TestGame game, Permanent subject)
+        internal static void AnswerOtherLines(TestGame game, Permanent subject, bool provePrintedHaste = false)
         {
             OtherLines.SilenceOwnEvents(game);
             game.Services.Triggers.AddAbilitySuppression(subject, ability => ability is TriggeredAbility trigger
@@ -221,9 +220,15 @@ public sealed partial class CombatKeywordLinesInAGameTests
                 script.OtherDeclarativeYesNoAnswer = prompt => other?.Invoke(prompt) ?? false;
             }
 
+            // A control trigger may give its target haste (CR 702.10b). Give it another target so the subject can
+            // attack only because of its own printed haste.
+            var otherCreature = provePrintedHaste && subject.Definition?.Faces[0].Abilities.OfType<TriggeredAbilityDef>()
+                .Any(frame => frame.Effect.DescribeBorrowedTarget() is not null) == true
+                ? game.Place(You(game), "Memnite") : null;
             foreach (var player in game.Players)
                 game.Script(player).OtherTargets = request =>
                     request.MinTargets == 0 ? []
+                    : otherCreature is not null && request.LegalCandidates.Contains(otherCreature) ? [otherCreature]
                     : request.LegalCandidates.Contains(subject) ? [subject]
                     : request.LegalCandidates.OrderBy(c => c is Permanent { HasSummoningSickness: true })
                         .ThenBy(c => c is Permanent { Controller: { } controller } && Table.Of(game).Bystanders.Contains(controller))
@@ -498,7 +503,7 @@ public sealed partial class CombatKeywordLinesInAGameTests
             var table = Table.Of(g);
             var staged = table.Stage(subject.Name);
             SupplySetupCounter(staged);
-            CombatSubject.AnswerOtherLines(g, staged);
+            CombatSubject.AnswerOtherLines(g, staged, provePrintedHaste: true);
             CombatSubject.SpareForAnother(g, you, subject.Name);
             var stagedBears = table.Stage("Grizzly Bears");
             var mine = new List<Permanent>();
@@ -545,7 +550,7 @@ public sealed partial class CombatKeywordLinesInAGameTests
         foreach (var marker in card.Abilities.OfType<KeywordAbility>().Where(UnleashReplacement.IsMarker))
             g.Script(you).QueueYesNo(false);
         if (row is not null) OtherLines.Answer(g, row, you, Foe(g));
-        CombatSubject.AnswerOtherLines(g, card);
+        CombatSubject.AnswerOtherLines(g, card, provePrintedHaste: true);
         CombatSubject.SpareForAnother(g, you, subject.Name);
         var arrived = g.Record<Majik.Core.Events.CardMovedEvent>();
         g.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ => new PriorityAction.CastSpell(card, []));

@@ -8,11 +8,14 @@ namespace Majik.Core.CardText.Families;
 internal sealed class DeathGainControlPartition : TriggeredLinePartition
 {
     internal const string Name = "death-gain-control";
-    internal const string Prefix = "gain control of ";
+    internal const string Prefix = GainControlRow.Prefix;
 
     internal override string Id => Name;
     internal override bool RequiresCreature => true;
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.GainControl { Duration: null };
+    internal override bool Owns(TriggeredAbilityDef frame) => Reserves(frame);
+
+    internal static bool Reserves(TriggeredAbilityDef frame) =>
+        frame is { When: TriggerDef.DiesSelf, Effect: EffectDef.GainControl { Duration: null } };
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 
     private static bool Matches(TriggeredAbilityDef frame) => frame is
@@ -26,8 +29,10 @@ internal sealed class DeathGainControlPartition : TriggeredLinePartition
     internal static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? Read(
         TriggerDef trigger, string effect, string? word, ConditionDef? condition)
     {
-        if (effect != Prefix + "target creature") return null;
-        var node = new TriggeredAbilityDef(trigger, new EffectDef.GainControl(0), Seq.Of(TargetSpec.CreaturePermanent))
+        if (trigger is not TriggerDef.DiesSelf || effect != GainControlRow.Prefix + "target creature") return null;
+        var grammar = Grammar.Engine.Start();
+        if (GainControlRow.ReadControl(new Phrase(effect), grammar) is not { } gain) return null;
+        var node = new TriggeredAbilityDef(trigger, gain, new Seq<TargetSpec>(grammar.Targets))
         {
             Word = word,
             If = condition,

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Portent of Betrayal	hash	d16978df4a755af5	
+Portent of Betrayal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Portent of Betrayal	1	family:ordered-steps-spell(gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. Scry 1)	Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. Scry 1.

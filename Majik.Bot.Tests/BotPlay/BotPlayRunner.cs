@@ -23,6 +23,8 @@ public sealed record BotPlayRun(
 /// <summary>Deals the decks into games and plays them.</summary>
 public static class BotPlayRunner
 {
+    private const int PermanentLimit = 2_000;
+
     /// <summary>The last turn of a dealt game in a test of something else than its cards. Every released card deals other
     /// decks, and a board that doubles at each upkeep takes minutes to the format's own last turn.</summary>
     public const int ShortGameTurns = 12;
@@ -74,7 +76,7 @@ public static class BotPlayRunner
             {
                 recorder?.Attach(facade);
                 configure?.Invoke(facade);
-            }).ConfigureAwait(false);
+            }, permanentLimit: PermanentLimit).ConfigureAwait(false);
         return result with { Coverage = recorder };
     }
 

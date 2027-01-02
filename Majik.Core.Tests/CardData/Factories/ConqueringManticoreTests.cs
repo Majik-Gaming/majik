@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -11,25 +12,7 @@ using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
-/// <summary>
-/// Conquering Manticore (Born of the Gods, Creature — Manticore {4}{R}{R}, 5/5,
-/// Flying) — the ETB-Threaten family member that the now-generic ability-path
-/// <c>gain_control</c> verb unblocks.
-///
-/// Oracle text (verified against Scryfall):
-///   "Flying
-///    When this creature enters, gain control of target creature an opponent
-///    controls until end of turn. Untap that creature. It gains haste until end
-///    of turn."
-///
-/// <para>Mirrors Zealous Conscripts' ETB steal (PR #2203 / #2395 — the
-/// <see cref="GainControlEffectDef"/> on an <c>etb_self</c> trigger registers a
-/// CR 613.2 / CR 514.2 <see cref="TemporaryControlChangeEffect"/> + untap + haste
-/// rider against the live per-game <see cref="ContinuousEffectsService"/>) but
-/// scopes the target to "a creature an opponent controls" (CR 109.5 — the
-/// declarative <c>creature_you_dont_control</c> filter) rather than ANY
-/// permanent.</para>
-/// </summary>
+/// <summary>Conquering Manticore's printed entry trigger takes an opponent's creature through cleanup (CR 514.2).</summary>
 public class ConqueringManticoreTests
 {
     private readonly EventBus _bus = new();
@@ -56,22 +39,22 @@ public class ConqueringManticoreTests
     }
 
     [Fact]
-    public void Factory_BuildsFiveFiveFlyingManticore()
+    public void Definition_BuildsFiveFiveFlyingManticore()
     {
-        var manticore = Majik.Core.CardData.Factories.ConqueringManticoreFactory.Create(_alice);
+        var manticore = (Permanent)NamedCardFactory.Create("Conquering Manticore", _alice);
 
         manticore.Name.Should().Be("Conquering Manticore");
-        manticore.Power.Should().Be(5);
-        manticore.Toughness.Should().Be(5);
+        manticore.GetEffectivePower().Should().Be(5);
+        manticore.GetEffectiveToughness().Should().Be(5);
         manticore.HasSubtype(Majik.Core.Cards.Types.CardSubtype.Manticore).Should().BeTrue();
         Majik.Core.Combat.CombatAbilities.HasFlying(manticore).Should()
             .BeTrue("Conquering Manticore has Flying (CR 702.9)");
     }
 
     [Fact]
-    public void Factory_PureShape_NoServiceNoThrow()
+    public void Definition_PureShape_NoServiceNoThrow()
     {
-        var manticore = Majik.Core.CardData.Factories.ConqueringManticoreFactory.Create(_alice);
+        var manticore = (Permanent)NamedCardFactory.Create("Conquering Manticore", _alice);
         manticore.Should().NotBeNull();
         manticore.Abilities.OfType<TriggeredAbility>().Should().ContainSingle();
     }
@@ -80,8 +63,7 @@ public class ConqueringManticoreTests
     public async Task EtbSteal_TakesOpponentCreature_UntapsAndGrantsHaste()
     {
         var continuous = new ContinuousEffectsService(_bus);
-        var manticore = Majik.Core.CardData.Factories.ConqueringManticoreFactory
-            .Create(_alice, continuous);
+        var manticore = (Permanent)NamedCardFactory.Create("Conquering Manticore", _alice);
 
         var ability = manticore.Abilities.OfType<TriggeredAbility>().Single();
         ability.TargetRequests.Should().HaveCount(1);
@@ -104,8 +86,7 @@ public class ConqueringManticoreTests
     public async Task EtbSteal_RevertsToOwner_AtEndOfTurnCleanup()
     {
         var continuous = new ContinuousEffectsService(_bus);
-        var manticore = Majik.Core.CardData.Factories.ConqueringManticoreFactory
-            .Create(_alice, continuous);
+        var manticore = (Permanent)NamedCardFactory.Create("Conquering Manticore", _alice);
         var ability = manticore.Abilities.OfType<TriggeredAbility>().Single();
 
         var bear = OnBattlefield(new Creature("Grizzly Bears", "{1}{G}", 2, 2), _bob);

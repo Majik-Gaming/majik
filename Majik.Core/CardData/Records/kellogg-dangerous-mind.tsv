@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kellogg, Dangerous Mind	hash	482b7fd229453181	
+Kellogg, Dangerous Mind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Legendary Creature — Human Mercenary 3/2
+Kellogg, Dangerous Mind	1	family:combat-keyword(first strike;haste)	First strike, haste
+Kellogg, Dangerous Mind	2	family:triggered(watched-event;Whenever ~ attacks^ create a Treasure token.)	Whenever Kellogg attacks, create a Treasure token.
+Kellogg, Dangerous Mind	3	family:simple-activation(gain-control;Sacrifice five Treasures: Gain control of target creature for as long as you control Kellogg. Activate only as a sorcery.)	Sacrifice five Treasures: Gain control of target creature for as long as you control Kellogg. Activate only as a sorcery.

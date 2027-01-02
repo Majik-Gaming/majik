@@ -1,0 +1,50 @@
+{
+  "version": 1, "classKey": "EriettesTemptingApple", "name": "Eriette's Tempting Apple",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"], "subtypes": ["Food"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Eriette's Tempting Apple"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GainControl",
+            "who": {"$type": "Target", "slot": 0},
+            "duration": "UntilEndOfTurnDuration"
+          }},
+          {
+            "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+            "join": "Sentence", "subject": "ThatCreature"
+          },
+          {
+            "effect": {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 0},
+              "keywords": [{"name": "Haste"}],
+              "duration": "UntilEndOfTurnDuration"
+            },
+            "join": "Sentence", "subject": "It"
+          }
+        ]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "Eriette's Tempting Apple"}
+        ],
+        "effect": {"$type": "GainLife", "amount": 3}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "Eriette's Tempting Apple"}
+        ],
+        "effect": {"$type": "LoseLife", "who": "Target", "amount": 3},
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

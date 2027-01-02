@@ -72,6 +72,13 @@ public sealed partial class SpellParagraphsInAGameTests
 
     internal static bool CreatesQuotedLandfallTokenAfterDamage(string name) => Composes(name) && LandfallAfterDamage(name) is not null;
 
+    internal static bool BorrowsThenCastsFromHand(string name) => Composes(name)
+        && Lines(name).Select(line => line.Text).ToArray() is
+        [
+            "Gain control of target creature or Vehicle until end of turn. Untap it. It gains haste until end of turn.",
+            "You may cast a spell with mana value 2 or less from your hand without paying its mana cost.",
+        ];
+
     private static (QuotedTokenEvidence Evidence, int Power, int Toughness)? LandfallAfterDamage(string name)
     {
         if (Lines(name).Select(line => line.Text).ToArray() is not [var damage, var creation]
@@ -114,6 +121,11 @@ public sealed partial class SpellParagraphsInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryPrintedLineHasItsEffect_InPrintedOrder(string name, int seats)
     {
+        if (BorrowsThenCastsFromHand(name))
+        {
+            await PlayBorrowThenCast(name, seats);
+            return;
+        }
         if (RoleAndIncubateInstructionInAGameTests.HasComposedRole(name))
         {
             await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, seats);
@@ -441,6 +453,46 @@ public sealed partial class SpellParagraphsInAGameTests
 
     // CR 608.2c, 608.2g: the tokens are made, then the caster is asked, and what they cast waits on the stack until the
     // spell has finished.
+    internal static async Task PlayBorrowThenCast(string name, int seats)
+    {
+        foreach (var leaves in new[] { false, true })
+        {
+            using var game = Game(seats, name);
+            var you = game.Alice;
+            var foe = game.Players[^1];
+            var target = (Permanent)game.Place(foe, "Smuggler's Copter");
+            var eligible = game.Place(you, "Grizzly Bears", ZoneType.Hand);
+            var tooExpensive = game.Place(you, "Hill Giant", ZoneType.Hand);
+            var land = game.Place(you, "Forest", ZoneType.Hand);
+            var spell = InHand(game, name);
+            target.Tap();
+            var asked = false;
+            game.Script(you).QueueFromHand(candidates =>
+            {
+                asked = true;
+                Assert.Equal(eligible, Assert.Single(candidates));
+                Assert.Same(you, target.Controller);
+                Assert.False(target.IsTapped);
+                Assert.True(target.HasEffectiveKeyword("Haste"));
+                return eligible;
+            });
+
+            game.AddMana(you, SpellLines.Mana(Row(name).ManaCost));
+            Assert.True(await game.CastAsync(you, spell, [target]));
+            if (leaves) game.Leave(target, ZoneType.Exile);
+            await game.ResolveAsync();
+
+            Assert.Equal(!leaves, asked);
+            Assert.Equal(leaves ? ZoneType.Hand : ZoneType.Battlefield, eligible.Zone);
+            Assert.Equal(ZoneType.Hand, tooExpensive.Zone);
+            Assert.Equal(ZoneType.Hand, land.Zone);
+            Assert.Equal(ZoneType.Graveyard, spell.Zone);
+            if (leaves) continue;
+            game.Services.Effects.ExpireEndOfTurn();
+            Assert.Same(foe, target.Controller);
+        }
+    }
+
     private static async Task CreatesThenCastsFromHand(string name, int seats)
     {
         using var game = Game(seats, name);

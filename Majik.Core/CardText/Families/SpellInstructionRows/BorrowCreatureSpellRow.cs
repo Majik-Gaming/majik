@@ -30,9 +30,10 @@ internal sealed class BorrowCreatureSpellRow : SpellInstructionRow
         if (untap is null) return null;
         var rider = Riders.FirstOrDefault(row => tail.AsSpan(untap.Length).SequenceEqual(row.Words)).Effect;
         if (rider is null) return null;
-        if (RemovalPhrase.Read(words, text[Prefix.Length..end], grammar) is not { } who) return null;
+        if (GainControlRow.ReadControl(words with { Text = text[..(end + DurationWords.Length)] }, grammar)
+                is not { Who: Affected.Target who } control) return null;
         return new EffectDef.Instructions(Seq.Of<EffectDef>(
-            new EffectDef.GainControl(who.Slot) { Duration = UntilCleanup },
+            control,
             new EffectDef.Untap(who),
             rider.ChangeAbout(who)))
         {

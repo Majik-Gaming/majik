@@ -8,7 +8,8 @@ namespace Majik.Core.Effects;
 public sealed partial class ContinuousEffectsService
 {
     private (long Generation, Dictionary<(Player Player, CardType Type), int>? Counts,
-        Dictionary<Player, int>? LargestKinds, Dictionary<ObjectFilter.DeclarationBattlefieldCount, bool>? Battlefield)
+        Dictionary<Player, int>? LargestKinds, Dictionary<ObjectFilter.DeclarationBattlefieldCount, bool>? Battlefield,
+        Dictionary<(Player You, ObjectFilter Matching, int Cap), int>? ControlledTypes)
         _declarationCounts;
 
     // Rules read the settled board (CR 613.11). Each participating seat is counted once per generation,
@@ -19,7 +20,27 @@ public sealed partial class ContinuousEffectsService
         _declarationCounts.Counts?.Clear();
         _declarationCounts.LargestKinds?.Clear();
         _declarationCounts.Battlefield?.Clear();
+        _declarationCounts.ControlledTypes?.Clear();
         _declarationCounts.Generation = _generation;
+    }
+
+    // CR 109.5, 611.3a, 613.1d. A later layer can share a source-independent count of the
+    // controller's settled type lines. An early or re-entered pass can see incomplete types.
+    internal int CountControlledTypes(ObjectFilter matching, int cap, in LiveScope scope)
+    {
+        if (_readingTypeLayer || PassBelowTheResultIsRunning())
+            return LiveDefinition.CountControlled(matching, cap, scope, out _);
+
+        RefreshDeclarationCounts();
+        var generation = _generation;
+        var counts = _declarationCounts.ControlledTypes ??= [];
+        var key = (scope.You!, matching, cap);
+        if (counts.TryGetValue(key, out var count)) return count;
+
+        count = LiveDefinition.CountControlled(matching, cap, scope, out _);
+        if (generation == _generation && ReferenceEquals(_declarationCounts.ControlledTypes, counts))
+            counts[key] = count;
+        return count;
     }
 
     internal bool DeclarationBattlefieldMeets(ObjectFilter.DeclarationBattlefieldCount filter, in LiveScope scope)

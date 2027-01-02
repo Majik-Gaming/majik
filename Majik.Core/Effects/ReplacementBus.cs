@@ -278,8 +278,11 @@ public sealed partial class ReplacementBus
         AddRegistration(effect);
     }
 
+    internal long RegistrationVersion { get; private set; }
+
     private void AddRegistration(object effect)
     {
+        RegistrationVersion++;
         _effects.Add(effect);
         _hasMoveContributionClaims |= effect is IReplacementEffect<ZoneMoveIntent> { ExistingMoveContributionClaim: not null };
         _hasStandingDamageRegistration |= IsStandingDamagePrevention(effect);
@@ -299,7 +302,11 @@ public sealed partial class ReplacementBus
     public void Unregister<TIntent>(IReplacementEffect<TIntent> effect) where TIntent : class
     {
         if (effect == null) return;
-        if (_effects.Remove(effect)) _madeFor.Remove(effect);
+        if (_effects.Remove(effect))
+        {
+            RegistrationVersion++;
+            _madeFor.Remove(effect);
+        }
     }
 
     /// <summary>#4006 — every registered replacement, whatever its intent
@@ -329,7 +336,7 @@ public sealed partial class ReplacementBus
     /// <summary>#4006 — undo <see cref="RegisterAny"/>.</summary>
     internal void UnregisterAny(object effect)
     {
-        _effects.Remove(effect);
+        if (_effects.Remove(effect)) RegistrationVersion++;
         _staticOf.Remove(effect);
         _madeFor.Remove(effect);
     }
@@ -410,6 +417,7 @@ public sealed partial class ReplacementBus
         _effects.RemoveAll(e =>
         {
             if (e is not IEndOfTurnExpirable { ExpiresAtEndOfTurn: true }) return false;
+            RegistrationVersion++;
             _madeFor.Remove(e);
             return true;
         });
@@ -685,6 +693,7 @@ public sealed partial class ReplacementBus
         var index = _effects.IndexOf(effect);
         if (index < 0) return null;
         _effects.RemoveAt(index);
+        RegistrationVersion++;
         var recorded = _madeFor.Remove(effect, out var card);
         UsedSince?.Add(new Spent(effect, recorded, card));
         return new UsedUp(index, recorded, card);
@@ -741,6 +750,7 @@ public sealed partial class ReplacementBus
         {
             if (used is not { } back) return;
             bus._effects.Insert(Math.Min(back.Index, bus._effects.Count), Effect);
+            bus.RegistrationVersion++;
             if (back.Recorded) bus._madeFor[Effect] = back.Card;
             bus.UsedSince?.RemoveAll(spent => ReferenceEquals(spent.Effect, Effect));
         }

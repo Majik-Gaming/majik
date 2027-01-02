@@ -601,6 +601,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "exile-top-choose-play")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "named-exile-search")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = CoinActivationGame.Partition)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = GainControl)]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
 

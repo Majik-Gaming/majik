@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "RoilElemental", "name": "Roil Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "GainControl",
+          "who": {"$type": "Target", "slot": 0},
+          "duration": {"$type": "Conditional",
+            "conditions": [{"object": "Source", "state": "ControlledByYou"}],
+            "sourceWords": "this creature"
+          }
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "optional": true, "word": "Landfall"
+      }
+    ]
+  }]}
+}
