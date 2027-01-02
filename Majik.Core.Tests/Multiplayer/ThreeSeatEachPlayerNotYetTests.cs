@@ -55,7 +55,6 @@ public class ThreeSeatEachPlayerNotYetTests
     // ── Cards the engine refuses for another reason ─────────────────────
 
     [Theory]
-    [InlineData("Blasphemous Edict", "3BB", 4877)]
     [InlineData("Exhume", "1B", 4795)]
     [InlineData("Reforge the Soul", "3RR", 4405)]
     [InlineData("Show and Tell", "2U", 4795)]

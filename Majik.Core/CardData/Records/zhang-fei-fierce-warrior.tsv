@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zhang Fei, Fierce Warrior	hash	bb8bebd7c81a1c2e	
+Zhang Fei, Fierce Warrior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Legendary Creature — Human Soldier Warrior 4/4
+Zhang Fei, Fierce Warrior	1	family:combat-keyword(vigilance;horsemanship;separator=semicolon)	Vigilance; horsemanship

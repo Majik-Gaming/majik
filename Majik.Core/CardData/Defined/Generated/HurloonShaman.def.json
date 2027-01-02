@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "HurloonShaman", "name": "Hurloon Shaman",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Shaman"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Each", "group": "Each"},
+        "what": {"$type": "HasCardType", "type": "Land"}
+      }
+    }]
+  }]}
+}

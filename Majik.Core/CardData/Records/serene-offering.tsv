@@ -1,0 +1,4 @@
+card	line	proved by	text
+Serene Offering	hash	8690181956a95a66	
+Serene Offering	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Serene Offering	1	family:target-controller-spell(gains-life;destroy target enchantment. You gain life equal to its mana value)	Destroy target enchantment. You gain life equal to its mana value.

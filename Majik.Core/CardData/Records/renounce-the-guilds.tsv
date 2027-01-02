@@ -1,0 +1,4 @@
+card	line	proved by	text
+Renounce the Guilds	hash	1777e4331cf3ee8a	
+Renounce the Guilds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Renounce the Guilds	1	family:spell-instruction(player-sacrifices;each player sacrifices a multicolored permanent of their choice)	Each player sacrifices a multicolored permanent of their choice.

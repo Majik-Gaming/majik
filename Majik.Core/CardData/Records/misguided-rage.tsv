@@ -1,0 +1,4 @@
+card	line	proved by	text
+Misguided Rage	hash	3361bd2846f8a906	
+Misguided Rage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Misguided Rage	1	family:spell-instruction(player-sacrifices;target player sacrifices a permanent of their choice)	Target player sacrifices a permanent of their choice.

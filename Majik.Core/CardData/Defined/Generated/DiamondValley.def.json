@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DiamondValley", "name": "Diamond Valley",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }
+      ],
+      "effect": {"$type": "GainLife", "amount": "SacrificedToughness"}
+    }]
+  }]}
+}

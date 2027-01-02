@@ -61,7 +61,6 @@ namespace Majik.Core.CardData.Factories;
 /// …"), so this matches the card faithfully — there is no replacement
 /// shift involved.
 /// </summary>
-[CardName("Phyrexian Obliterator")]
 public static class PhyrexianObliteratorFactory
 {
     public const string CardName = "Phyrexian Obliterator";

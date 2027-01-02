@@ -53,8 +53,25 @@ public sealed class PyreswipeHawkWriterTests
         OracleTriggeredAbilityBinder.InstallsFrame(row, line).Should().BeTrue();
     }
 
+    [Fact]
+    public void AnAttackCanAddTheGreatestArtifactManaValueToBothStats()
+    {
+        var line = Attack.Replace("+X/+0", "+X/+X", StringComparison.Ordinal);
+        var row = Row(line);
+        var reading = Family.Read(row, line).Should().BeOfType<LineReading>().Which;
+        var frame = TriggeredLineFamily.Frame(reading)!;
+        frame.When.Should().Be(new TriggerDef.AttacksSelf("this creature"));
+        var binding = frame.Effect.Should().BeOfType<EffectDef.WhereX>().Which;
+        binding.Amount.Should().Be(new QuantityDef.InView(Quantity.GreatestManaValue(
+            Selector.Permanents(ObjectFilter.Is(CardType.Artifact) & ObjectFilter.YouControl))));
+        var pump = binding.Then.Should().BeOfType<EffectDef.ModifyPt>().Which;
+        pump.Power.Should().Be(QuantityDef.AnnouncedX);
+        pump.Toughness.Should().Be(QuantityDef.AnnouncedX);
+        Family.TryRender(reading).Should().Be(line);
+        OracleTriggeredAbilityBinder.InstallsFrame(row, line).Should().BeTrue();
+    }
+
     [Theory]
-    [InlineData(Attack, "+X/+0", "+X/+X")]
     [InlineData(Attack, "greatest mana value", "total mana value")]
     [InlineData(Attack, "artifacts you control", "artifacts an opponent controls")]
     [InlineData(Attack, "this creature attacks", "this creature enters")]

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Defiler of Souls	hash	c69bcb4e05852edd	
+Defiler of Souls	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B}{R} Creature — Demon 5/5
+Defiler of Souls	1	family:combat-keyword(flying)	Flying
+Defiler of Souls	2	family:triggered(watched-event;At the beginning of each player's upkeep^ that player sacrifices a monocolored creature of their choice.)	At the beginning of each player's upkeep, that player sacrifices a monocolored creature of their choice.

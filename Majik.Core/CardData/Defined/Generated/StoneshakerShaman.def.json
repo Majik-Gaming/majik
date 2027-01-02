@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "StoneshakerShaman", "name": "Stoneshaker Shaman",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachPlayerStep", "step": "End"},
+      "effect": {"$type": "PlayerSacrifices", "who": "TriggeringPlayer",
+        "what": {"$type": "And", "operands": [
+          {"$type": "Not", "a": "IsTappedNow"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}
+      }
+    }]
+  }]}
+}

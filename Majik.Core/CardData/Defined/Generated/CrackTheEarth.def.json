@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CrackTheEarth", "name": "Crack the Earth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"], "subtypes": ["Arcane"]},
+    "spell": {"effect": {"$type": "PlayerSacrifices",
+      "who": {"$type": "Each", "group": "Each"},
+      "what": "AnyObject"
+    }}
+  }]}
+}

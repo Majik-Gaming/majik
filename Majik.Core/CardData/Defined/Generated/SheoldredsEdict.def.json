@@ -6,21 +6,27 @@
       "modes": [
         {
           "text": "Each opponent sacrifices a nontoken creature of their choice.", "targets": [],
-          "effect": {"$type": "OpponentsSacrifice", "what": {"$type": "And", "operands": [
-            {"$type": "Not", "a": "IsAToken"},
-            {"$type": "HasCardType", "type": "Creature"}
-          ]}}
+          "effect": {"$type": "PlayerSacrifices",
+            "who": {"$type": "Each", "group": "Opponents"},
+            "what": {"$type": "And", "operands": [
+              {"$type": "Not", "a": "IsAToken"},
+              {"$type": "HasCardType", "type": "Creature"}
+            ]}
+          }
         },
         {
           "text": "Each opponent sacrifices a creature token of their choice.", "targets": [],
-          "effect": {"$type": "OpponentsSacrifice", "what": {"$type": "And", "operands": [
-            {"$type": "HasCardType", "type": "Creature"},
-            "IsAToken"
-          ]}}
+          "effect": {"$type": "PlayerSacrifices",
+            "who": {"$type": "Each", "group": "Opponents"},
+            "what": {"$type": "And", "operands": [{"$type": "HasCardType", "type": "Creature"}, "IsAToken"]}
+          }
         },
         {
           "text": "Each opponent sacrifices a planeswalker of their choice.", "targets": [],
-          "effect": {"$type": "OpponentsSacrifice", "what": {"$type": "HasCardType", "type": "Planeswalker"}}
+          "effect": {"$type": "PlayerSacrifices",
+            "who": {"$type": "Each", "group": "Opponents"},
+            "what": {"$type": "HasCardType", "type": "Planeswalker"}
+          }
         }
       ]
     }}

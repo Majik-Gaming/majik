@@ -273,6 +273,12 @@ public sealed class BloodthirstProofTests(ITestOutputHelper output)
         {
             CardImplementation.RefusalOf(playersGame.Game.CreateCard(playersGame.Alice, name)).Should().NotBeNull(name);
             var generation = DefinitionGenerator.Generate(Row(name));
+            if (name == "Gristleback")
+            {
+                // The activation now reads, and its printed game is still needed for admission.
+                generation.Card.Should().NotBeNull(name);
+                continue;
+            }
             generation.Card.Should().BeNull(name);
             generation.Refusals.Should().HaveCount(lines.Length, name);
             foreach (var line in lines) generation.Refusals.Should().Contain(r => r.StartsWith($"line {line}", StringComparison.Ordinal));

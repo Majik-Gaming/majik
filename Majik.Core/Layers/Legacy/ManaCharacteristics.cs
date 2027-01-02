@@ -283,7 +283,8 @@ internal sealed class ManaCharacteristics
         Quantity.DistinctOf q => SelectedFactsUnknown(q.Selector, source, you, q.MeasuredCharacteristics),
         Quantity.GreatestManaValueOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.ManaCost),
         Quantity.TotalManaValueOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.ManaCost),
-        Quantity.GreatestPowerOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.Types | CharacteristicSet.Power),
+        Quantity.GreatestPowerOf greatest => SelectedFactsUnknown(greatest.Selector, source, you, CharacteristicSet.Types
+            | (greatest.Toughness ? CharacteristicSet.Toughness : CharacteristicSet.Power)),
         Quantity.GreatestCommanderManaValueOfYou => View.Board.Objects.Any(obj => obj.Commander
             && (you is null || obj.Owner == you) && !IsKnown(obj.Ref, CharacteristicSet.ManaCost)),
         _ => (_uncertainAnywhere & quantity.Reads) != 0,

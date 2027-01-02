@@ -1,0 +1,4 @@
+card	line	proved by	text
+Infernal Reckoning	hash	d0655df8167b9cec	
+Infernal Reckoning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Infernal Reckoning	1	family:target-controller-spell(gains-life;exile target colorless creature. You gain life equal to its power)	Exile target colorless creature. You gain life equal to its power.

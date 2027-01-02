@@ -74,8 +74,15 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
 
     private static EffectDef.LoseLife? Counted(Phrase phrase, IGrammar grammar, string head, QuantityDef amount)
     {
+        if (amount is QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.RecipientsLifeLost } && head + " " != EachOpponent)
+            return null;
         if (head + " " == You) return new(LifeLosers.You, amount);
         if (head + " " == EachOpponent) return new(LifeLosers.EachOpponent, amount);
+        if (head + " " == EachPlayer) return new(LifeLosers.EachPlayer, amount);
+        if (head + " " is ItsController or ThatCreaturesController && phrase.Referent == Referent.TriggeringPermanent)
+            return new(head + " " == ItsController ? LifeLosers.ItsController : LifeLosers.ThatCreaturesController, amount);
+        if (head + " " is ThatPlayer or They && phrase.Referent == Referent.TriggeringPlayer)
+            return new(LifeLosers.ThatPlayer, amount, They: head + " " == They);
         const string verb = " loses";
         if (!head.StartsWith("target ", StringComparison.Ordinal) || !head.EndsWith(verb, StringComparison.Ordinal)
             || grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = head[..^verb.Length] }) is not { } target
@@ -90,12 +97,16 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
 
     public string Render(EffectDef.LoseLife node, IRenderer renderer)
     {
-        if (CountQuantityFamily.IsCounted(node.Amount))
+        if (CountedSentence.IsAmount(node.Amount))
         {
             var head = node.Who switch
             {
                 LifeLosers.You => You,
                 LifeLosers.EachOpponent => EachOpponent,
+                LifeLosers.EachPlayer => EachPlayer,
+                LifeLosers.ItsController => ItsController,
+                LifeLosers.ThatCreaturesController => ThatCreaturesController,
+                LifeLosers.ThatPlayer => node.They ? They : ThatPlayer,
                 _ => IsPlayer(renderer.Target(node.Slot))
                     ? $"{(renderer.Target(node.Slot) == TargetSpec.Opponent() ? "target opponent" : "target player")}{Loses}"
                     : throw new InvalidOperationException($"{Id} does not write {node}."),

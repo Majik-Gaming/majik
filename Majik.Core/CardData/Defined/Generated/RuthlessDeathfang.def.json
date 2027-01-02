@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "RuthlessDeathfang", "name": "Ruthless Deathfang",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{B}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Sacrifices", "what": {"$type": "HasCardType", "type": "Creature"}},
+        "effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "Target", "slot": 0},
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        },
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}
