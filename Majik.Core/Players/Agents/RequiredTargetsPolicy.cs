@@ -50,7 +50,7 @@ public static class RequiredTargetsPolicy
             return Worth(cycled.Effect, cycled.Targets.Count, slot => cycled.Targets[slot], atLeast: 2,
                 new TargetChooser(ctx.Self, (ICard)ability.Source), ctx, sorcery: true);
         // InstructionWorth scores these targets together with the change and its costs.
-        if (TapOrUntapActivation.NamesChoice(ability)) return true;
+        if (TapOrUntapWorth.NamesActivation(ability)) return true;
         if (ability is ActivatedAbility { Definition: ActivatedAbilityDef { Targets: [_], Effect: var effect } }
             && BorrowedCreaturePolicy.ControlOf(effect)?.TargetSlot is 0) return true;
         if (PairedDrawPolicy.Worth(ability, ctx) is { } pairedDraw) return pairedDraw;

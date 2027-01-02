@@ -91,7 +91,7 @@ public static class OptionalTriggerBinder
                 or EffectDef.MayPutFromHand or EffectDef.HandEntryWithEndStep
                 or EffectDef.OptionalBehold or EffectDef.PutOwnedCommander { Optional: true }
                 or EffectDef.RevealTopIf { Before: null, LookFirst: false } or EffectDef.RevealTopIf { MayLook: true }
-                or EffectDef.ReselectAttack or EffectDef.PermitPlay or EffectDef.MayPay or EffectDef.CastLesserSharedTypeFromHand,
+                or EffectDef.TapOrUntap or EffectDef.ReselectAttack or EffectDef.PermitPlay or EffectDef.MayPay or EffectDef.CastLesserSharedTypeFromHand,
         };
 
     /// <summary>True for a trigger built for a printed trigger line: not a

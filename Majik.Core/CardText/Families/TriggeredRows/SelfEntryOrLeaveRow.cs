@@ -8,7 +8,7 @@ internal sealed class SelfEntryOrLeaveRow : WatchedTriggerEventRow<TriggerDef.En
     internal override string Id => Name;
     internal override bool LooksBack => true;
     internal override bool ReservesRecords => true;
-    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source;
+    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.NewToken;
     internal override IEnumerable<TriggerDef> Examples => [new TriggerDef.EntersOrLeavesSelf("this artifact")];
     internal override string? PrintedReference(TriggerDef trigger) => ((TriggerDef.EntersOrLeavesSelf)trigger).PrintedReference;
     internal override string SourceReferenceParameter => nameof(TriggerDef.EntersOrLeavesSelf.PrintedReference);

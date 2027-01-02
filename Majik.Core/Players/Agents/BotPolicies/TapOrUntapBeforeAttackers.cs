@@ -38,8 +38,9 @@ internal sealed class TapOrUntapBeforeAttackers() : CastHold(0, beforeAttackers:
     {
         if (TapOrUntapCast.Worth(ref cast) is { } worth) return worth <= 0;
         if (cast.Card is not Permanent { Definition: { } definition } entrant) return true;
-        foreach (var ability in (definition.AnnouncedFace(entrant) ?? definition.Faces[0]).Abilities)
-            if (EntryChoice(ability) && ability is TriggeredAbilityDef { Targets: [var target] }
+        var abilities = (definition.AnnouncedFace(entrant) ?? definition.Faces[0]).Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (EntryChoice(abilities[i]) && abilities[i] is TriggeredAbilityDef { Targets: [var target] }
                 && TapOrUntapCast.Best(cast.Game, target, new TargetChooser(cast.Self, entrant)) > 0) return false;
         return true;
     }

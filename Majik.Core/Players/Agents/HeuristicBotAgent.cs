@@ -690,7 +690,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (sharedOnly) abilities = abilities.Where(static ability => ability is ActivatedAbility { AnyPlayerMayActivate: true });
         if (colorsOnly) abilities = abilities.Where(ColorChangeWorth.IsActivation);
         if (combatBoostOnly) abilities = abilities.Where(ActivationCheck.IsCombatBoost);
-        if (tapOrUntapOnly) abilities = abilities.Where(TapOrUntapActivation.NamesChoice);
+        if (tapOrUntapOnly) abilities = abilities.Where(TapOrUntapWorth.NamesActivation);
         // Between the main phases only the actions that this moment is for.
         if (groupTapWindow || attachmentCombatWindow || banWindow)
             abilities = abilities.Where(a => (groupTapWindow || banWindow) && PermanentBanWorth.BansThisTurn(a)

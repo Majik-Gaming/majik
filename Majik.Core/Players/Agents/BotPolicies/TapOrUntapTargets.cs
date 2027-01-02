@@ -19,8 +19,9 @@ internal sealed class TapOrUntapTargets() : TargetChoice(75, 55, 55, 70)
         var pending = TapOrUntapWorth.PendingTargets(game);
         Permanent? best = null;
         var score = int.MinValue;
-        foreach (var candidate in request.LegalCandidates.OfType<Permanent>())
+        for (var i = 0; i < request.LegalCandidates.Count; i++)
         {
+            if (request.LegalCandidates[i] is not Permanent candidate) continue;
             var value = pending?.Contains(candidate) == true ? 0 : TapOrUntapWorth.Aim(game, effect!, candidate, slot);
             if (value > score)
             {

@@ -438,6 +438,7 @@ internal sealed partial class SimpleActivationGame
     private Permanent? _blighted;
     private Permanent? _decoy;
     private Permanent[] _taps = [];
+    private Permanent[] _tapTypeWitnesses = [];
     private Permanent? _phasingHost;
     private Permanent? _activationHost;
     private ZoneType? _sourceZone;
@@ -665,7 +666,11 @@ internal sealed partial class SimpleActivationGame
             _instructionTarget = _game.Place(opponent, "Manalith");
         }
         if (_printed.Taps is { } words)
-            _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
+        {
+            var seat = words.SideOf(_game, _you);
+            _taps = words.Put(_game, seat, words.Count + 1);
+            if (_printed.TapOrUntap) _tapTypeWitnesses = TapVictims.PutTypeWitnesses(_game, seat);
+        }
         if (_printed.RequiredStep is { } step) _game.SetTurn(_you, step);
         else if (_printed.OnlyYourTurn || _printed.SorcerySpeed) _game.SetTurn(_you);
     }
@@ -1128,6 +1133,7 @@ internal sealed partial class SimpleActivationGame
             var offered = _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates;
             offered.Should().Contain(_taps[^1], _line);
             if (_printed.Taps!.Other) offered.Should().NotContain(_source, _line);
+            if (_printed.TapOrUntap) TapVictims.CheckTypes(_printed.Taps, _tapTypeWitnesses, offered);
         }
 
         if (_chosen is not null && _activated)

@@ -30,6 +30,12 @@ internal static class TapOrUntapWorth
         return false;
     }
 
+    internal static bool NamesActivation(IActivatedAbility ability) => ActivationFrame(ability) is not null;
+
+    internal static ActivatedAbilityDef? ActivationFrame(IActivatedAbility ability) =>
+        ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent }
+            && Affects(frame.Effect, 0) ? frame : null;
+
     internal static int Value(GameContext game, Permanent target, Permanent? spent = null, IReadOnlyList<ICost>? costs = null, int shrink = 0)
     {
         if (!target.IsPresentOnBattlefield || target.Controller is not { IsInGame: true } controller
@@ -77,7 +83,7 @@ internal static class TapOrUntapWorth
             if (attacker == spent || !BlockLegality.CanBlock(target, attacker, effects)) return;
             var power = attacker.CombatDamagePower();
             if (power > 0)
-                threat = Math.Max(threat, power + (power >= controller.LifeTotal ? 8 : 2) + target.CombatDamagePower());
+                threat = Math.Max(threat, power + (OpponentThreat.TakesTheLastLife(controller, power) ? 8 : 2) + target.CombatDamagePower());
         }
     }
 
@@ -87,7 +93,7 @@ internal static class TapOrUntapWorth
         if (power <= 0) return 0;
         var kills = blocker.CombatDamagePower() - shrink >= attacker.GetEffectiveToughness() - attacker.MarkedDamage;
         var survives = blocker.GetEffectiveToughness() - blocker.MarkedDamage - shrink > power;
-        var lethal = power >= blocker.Controller?.LifeTotal;
+        var lethal = blocker.Controller is { } controller && OpponentThreat.TakesTheLastLife(controller, power);
         return 2 + power + (kills ? 2 : 0) + (survives ? 3 : -3) + (lethal ? 8 : 0);
     }
 

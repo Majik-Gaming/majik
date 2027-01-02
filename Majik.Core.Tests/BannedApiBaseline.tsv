@@ -1716,7 +1716,7 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/KazuulsFuryFa
 new Player	CardData/Factories/KazuulsFuryFactoryTests.cs	2
 new ReplacementBus	CardData/Factories/KazuulsFuryFactoryTests.cs	1
 new Player	CardData/Factories/KazuulsFuryKazuulsCliffsFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/KeldonMaraudersFactoryTests.cs	3
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/KeldonMaraudersFactoryTests.cs	2
 new Player	CardData/Factories/KeldonMaraudersFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/KembaKhaRegentFactoryTests.cs	5
 new Player	CardData/Factories/KembaKhaRegentFactoryTests.cs	2

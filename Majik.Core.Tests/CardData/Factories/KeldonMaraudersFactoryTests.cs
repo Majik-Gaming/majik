@@ -8,6 +8,7 @@ using Majik.Core.Counters;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.Core.Tests.Helpers;
+using Majik.TestSupport;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 
@@ -17,7 +18,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Tests for <see cref="KeldonMaraudersFactory"/>.
 ///
 /// Keldon Marauders (Time Spiral + Modern Horizons reprint, {1}{R}):
-///   Creature — Human Warrior 3/1.
+///   Creature — Human Warrior 3/3.
 ///   "Vanishing 2 (This creature enters with two time counters on it. At
 ///    the beginning of your upkeep, remove a time counter from it. When the
 ///    last is removed, sacrifice it.)
@@ -25,17 +26,17 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    damage to target player or planeswalker."
 ///
 /// Covers:
-///   - Identity (Human Warrior 3/1, {1}{R}, owner/controller).
+///   - Identity (Human Warrior 3/3, {1}{R}, owner/controller).
 ///   - <see cref="NamedCardFactory"/> dispatch.
 ///   - Vanishing 2 — enters with two time counters.
 ///   - Upkeep tick removes a time counter; no sacrifice while counters
 ///     remain.
 ///   - Last upkeep tick removes the final counter and sacrifices the
 ///     creature (CR 702.63a).
-///   - Two damage triggers (enters + leaves), each a 1..1
+///   - One damage ability triggers on entry or departure, with one
 ///     "target player or planeswalker" request.
 ///   - Damage resolution: 1 to a player; 1 to a planeswalker routes through
-///     loyalty removal (CR 306.8); a creature target no-ops (CR 608.2b).
+///     loyalty removal (CR 306.8). Creatures are excluded from the prompt (CR 603.3d).
 /// </summary>
 [Trait("Color", "R")]
 public class KeldonMaraudersFactoryTests
@@ -142,22 +143,13 @@ public class KeldonMaraudersFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void KeldonMarauders_HasEntersAndLeavesDamageTriggers()
+    public void KeldonMarauders_HasOneDamageTriggerForBothEvents()
     {
         var km = KeldonMaraudersFactory.Create(_alice);
 
-        // Upkeep (no targets) + enters + leaves = 3 triggered abilities;
-        // two of them are 1..1 "target player or planeswalker" damage
-        // triggers.
-        var damageTriggers = km.Abilities.OfType<TriggeredAbility>()
-            .Where(t => t.TargetRequests.Count == 1
-                        && t.TargetRequests[0].Description.Contains("player or planeswalker"))
-            .ToList();
-
-        damageTriggers.Should().HaveCount(2,
-            "enters AND leaves the battlefield each deal 1 damage");
-        damageTriggers.Should().OnlyContain(t =>
-            t.TargetRequests[0].MinTargets == 1 && t.TargetRequests[0].MaxTargets == 1);
+        var trigger = DamageTrigger(km);
+        trigger.TargetRequests[0].MinTargets.Should().Be(1);
+        trigger.TargetRequests[0].MaxTargets.Should().Be(1);
     }
 
     // -----------------------------------------------------------------------
@@ -169,7 +161,7 @@ public class KeldonMaraudersFactoryTests
     {
         var km = EntersWithCountersHarness.Enter(KeldonMaraudersFactory.Create(_alice));
 
-        var trigger = DamageTriggers(km).First();
+        var trigger = DamageTrigger(km);
         trigger.SetChosenTargets(new IReadOnlyList<object>[]
         {
             new object[] { _bob },
@@ -194,7 +186,7 @@ public class KeldonMaraudersFactoryTests
 
         var km = EntersWithCountersHarness.Enter(KeldonMaraudersFactory.Create(_alice));
 
-        var trigger = DamageTriggers(km).First();
+        var trigger = DamageTrigger(km);
         trigger.SetChosenTargets(new IReadOnlyList<object>[]
         {
             new object[] { pw },
@@ -206,27 +198,20 @@ public class KeldonMaraudersFactoryTests
     }
 
     [Fact]
-    public void DamageTrigger_CreatureTarget_NoOps()
+    public async Task DamageTrigger_OffersPlayersAndPlaneswalkersOnly()
     {
-        // CR 608.2b — a creature is not a legal "player or planeswalker"
-        // target; if one is somehow resolved (redirect), the effect no-ops.
-        var bears = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        bears.SetOwner(_bob);
-        bears.SetController(_bob);
-        _bob.Zones.Battlefield.AddCard(bears);
-        bears.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var bears = game.Place(game.Bob, "Grizzly Bears");
+        var walker = game.Place(game.Bob, "Jace Beleren");
+        var script = game.Script(game.Alice);
 
-        var km = EntersWithCountersHarness.Enter(KeldonMaraudersFactory.Create(_alice));
+        script.QueueTargets([game.Bob]);
+        await game.EnterAsync(game.Alice, KeldonMaraudersFactory.CardName);
+        await game.ResolveAsync();
 
-        var trigger = DamageTriggers(km).First();
-        trigger.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { bears },
-        });
-
-        trigger.Resolve();
-
-        bears.Damage.Should().Be(0, "a creature is not a legal target — no damage");
+        var offered = Assert.Single(script.TargetRequestsSeen).LegalCandidates;
+        offered.Should().BeEquivalentTo(new object[] { game.Alice, game.Bob, walker });
+        offered.Should().NotContain(bears);
     }
 
     [Fact]
@@ -234,7 +219,7 @@ public class KeldonMaraudersFactoryTests
     {
         var km = EntersWithCountersHarness.Enter(KeldonMaraudersFactory.Create(_alice));
 
-        var trigger = DamageTriggers(km).First();
+        var trigger = DamageTrigger(km);
 
         // No targets set — resolution is a clean no-op (CR 608.2b).
         trigger.Resolve();
@@ -242,9 +227,8 @@ public class KeldonMaraudersFactoryTests
         _bob.LifeTotal.Should().Be(20);
     }
 
-    private static List<TriggeredAbility> DamageTriggers(Creature km) =>
+    private static TriggeredAbility DamageTrigger(Creature km) =>
         km.Abilities.OfType<TriggeredAbility>()
-            .Where(t => t.TargetRequests.Count == 1
-                        && t.TargetRequests[0].Description.Contains("player or planeswalker"))
-            .ToList();
+            .Single(t => t.TargetRequests.Count == 1
+                         && t.TargetRequests[0].Description.Contains("player or planeswalker"));
 }

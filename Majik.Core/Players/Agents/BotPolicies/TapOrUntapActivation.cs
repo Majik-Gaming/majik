@@ -9,8 +9,6 @@ namespace Majik.Core.Players.Agents.BotPolicies;
 
 internal sealed class TapOrUntapActivation() : ActivationCheck(350, 350)
 {
-    internal static bool NamesChoice(IActivatedAbility ability) => Frame(ability) is not null;
-
     internal override bool Allows(GameContext game, Player self, IActivatedAbility ability) =>
         Worth(game, ability) is null or > 0;
 
@@ -18,11 +16,7 @@ internal sealed class TapOrUntapActivation() : ActivationCheck(350, 350)
         Worth(game, ability) is > 0;
 
     internal static int? Worth(GameContext game, IActivatedAbility ability) =>
-        Frame(ability) is { } frame ? Best(game, (ActivatedAbility)ability, frame) : null;
-
-    private static ActivatedAbilityDef? Frame(IActivatedAbility ability) =>
-        ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent }
-            && TapOrUntapWorth.Affects(frame.Effect, 0) ? frame : null;
+        TapOrUntapWorth.ActivationFrame(ability) is { } frame ? Best(game, (ActivatedAbility)ability, frame) : null;
 
     private static int Best(GameContext game, ActivatedAbility ability, ActivatedAbilityDef frame)
     {
