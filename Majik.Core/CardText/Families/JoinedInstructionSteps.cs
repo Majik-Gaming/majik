@@ -11,6 +11,7 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
     internal static readonly JoinedInstructionSteps Trigger = new(InstructionHost.Trigger);
     internal static readonly JoinedInstructionSteps Spell = new(InstructionHost.Spell);
     public bool ReadsEarlierTargets => true;
+    public bool ReadsEarlierPlayers => true;
 
     private readonly InstructionHost _host = host;
     private readonly bool _trigger = host == InstructionHost.Trigger;
@@ -149,17 +150,16 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
                     || !joined.Steps.Any(step => OrderedSteps.ChangedPermanent(step) is Affected.ThisObject));
         var addressed = 0;
         var saidSource = false;
-        foreach (var step in joined.Steps)
+        for (var i = 0; i < joined.Steps.Count; i++)
         {
+            var step = joined.Steps[i];
             if (Row(step) is not { } row) return false;
             var local = JoinedTargets.Local(step);
             var needs = row.Needs(local, _host);
             if (saidSource) needs &= ~TriggerOffer.It;
             if ((needs & ~offers) != 0) return false;
             saidSource = OrderedSteps.Antecedent(step, saidSource ? Referent.Source : Referent.None) == Referent.Source;
-            if (row.TakesJoined(local, [])) continue;
-            if (addressed >= targets.Count || !TakesSlot(row, local, targets[addressed])) return false;
-            addressed++;
+            if (!JoinedTargets.FitsStep(joined, i, row, targets, ref addressed)) return false;
         }
         return addressed == targets.Count;
     }

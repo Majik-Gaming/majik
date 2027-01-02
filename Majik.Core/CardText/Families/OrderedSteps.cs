@@ -20,6 +20,10 @@ internal static partial class OrderedSteps
     private const string YouDraw = "you draw ";
     private const string You = "you ";
     private const string TargetPlayer = "target player";
+    private const string ThatPlayer = "that player ";
+    private const string EachPlayer = "each player ";
+    private const string EachOpponent = "each opponent ";
+    private const string EachOtherPlayer = "each other player ";
     private const string TargetCreature = "target creature";
 
     // The longer joiner first where one starts another.
@@ -134,14 +138,14 @@ internal static partial class OrderedSteps
                 // Only words about an earlier target read differently after another one, so only they are probed again.
                 var asked = (readsPermanents
                     && (Pronoun(words.Text) is not null || DeclarationRequirementRow.BlocksEarlierCreature(words.Text))
-                    || reader.ReadsEarlierPlayers && StartsWithABareVerb(words.Text)
+                    || reader.ReadsEarlierPlayers && (StartsWithABareVerb(words.Text) || DiscardForSameTarget(words.Text))
                     || DamageMatchPhrase.NamesThoseCreatures(words.Text))
-                    ? subject : subject with { Player = null, Permanent = null, Source = false, LegacySource = false, Returned = false };
+                    ? subject : subject with { Player = null, Group = null, Permanent = null, Source = false, LegacySource = false, Returned = false };
                 var key = (start, end, asked, words.Referent);
                 if (probes is null || !probes.TryGetValue(key, out var probe))
                 {
                     probe = ReadStep(words, Grammar.Engine.Start(card), asked, reader,
-                        AllowsConditional(start, end), readsPermanents)?.Step;
+                        AllowsConditional(start, end), readsPermanents, CanShareSubject(start))?.Step;
                     if (probes is not null) probes[key] = probe;
                 }
                 if (probe is null || probe is EffectDef.Conditional { Condition: ConditionDef.CountersPutThisWay count }
@@ -166,7 +170,7 @@ internal static partial class OrderedSteps
         {
             var said = WordsOf(from, to, named);
             var targetStart = grammar.Targets.Count;
-            if (ReadStep(said, grammar, earlier, reader, AllowsConditional(from, to), readsPermanents) is not { } read)
+            if (ReadStep(said, grammar, earlier, reader, AllowsConditional(from, to), readsPermanents, CanShareSubject(from)) is not { } read)
                 return null;
             if (!JoinedTargets.BindOther(grammar, targetStart)) return null;
             // A pronoun does not declare a target. The target on the whole line must still be singular (CR 608.2c).
@@ -197,6 +201,9 @@ internal static partial class OrderedSteps
             Subjects = subjects.All(subject => subject == EffectDef.StepSubject.Usual)
                 ? default : new Seq<EffectDef.StepSubject>(subjects),
         };
+
+        bool CanShareSubject(int start) => start > 0 && cuts[start - 1].Join is
+            EffectDef.StepJoin.And or EffectDef.StepJoin.Comma or EffectDef.StepJoin.CommaAnd or EffectDef.StepJoin.CommaThen;
 
         // A conditional governs the rest of its sentence. Splitting at an inner comma or "and" could
         // otherwise make its last clause unconditional (CR 608.2c).
@@ -244,7 +251,7 @@ internal static partial class OrderedSteps
     /// <summary>Whom a later step without words of its own for it is about (CR 608.2c): "you", the player of a target slot
     /// for a bare verb, and the permanent of a target slot for "it" and "that creature".</summary>
     private readonly record struct Subject(bool You, int? Player, int? Permanent, bool Source, bool LegacySource, bool Returned,
-        Affected.AttachedHost? Host = null)
+        Affected.AttachedHost? Host = null, string? Group = null)
     {
         public Subject After(EffectDef step, bool readsPermanents, bool readsReturnedCreature)
         {
@@ -256,8 +263,27 @@ internal static partial class OrderedSteps
                 ?? (readsPermanents && returned ? step.JoinedTargetSlot : carry ? Permanent : null);
             return new Subject(IsYours(step), player, permanent, change is Affected.ThisObject || carry && Source,
                 step is EffectDef.PutCounters { Who: Affected.ThisObject } || carry && LegacySource, returned,
-                step is EffectDef.RestrictCombat ? change as Affected.AttachedHost : null);
+                step is EffectDef.RestrictCombat ? change as Affected.AttachedHost : null, GroupLead(step));
         }
+    }
+
+    private static string? GroupLead(EffectDef step)
+    {
+        var who = step switch
+        {
+            EffectDef.PlayersDiscard discard => discard.Who,
+            EffectDef.PlayersDraw draw => draw.Who,
+            EffectDef.Mill mill => mill.Who,
+            _ => null,
+        };
+        return who switch
+        {
+            Drawers.Each { Group: DamagedPlayers.Each } => EachPlayer,
+            Drawers.Each { Group: DamagedPlayers.Opponents } => EachOpponent,
+            Drawers.EachOtherPlayer => EachOtherPlayer,
+            _ => step is EffectDef.LoseLife { Who: LifeLosers.EachPlayer } ? EachPlayer
+                : step is EffectDef.LoseLife { Who: LifeLosers.EachOpponent } ? EachOpponent : null,
+        };
     }
 
     /// <summary>Whether <paramref name="step"/> names no object, so that a later pronoun means what it meant before it.</summary>
@@ -273,7 +299,7 @@ internal static partial class OrderedSteps
     }
 
     private static (EffectDef Step, EffectDef.StepSubject Subject)? ReadStep(
-        Phrase phrase, IGrammar grammar, Subject earlier, IStepReader reader, bool allowsConditional, bool readsPermanents)
+        Phrase phrase, IGrammar grammar, Subject earlier, IStepReader reader, bool allowsConditional, bool readsPermanents, bool sharesSubject)
     {
         var piece = phrase.Text;
         if (allowsConditional && piece.StartsWith("if ", StringComparison.Ordinal)
@@ -309,9 +335,15 @@ internal static partial class OrderedSteps
         var subject = EffectDef.StepSubject.Usual;
         if (piece.StartsWith(YouDraw, StringComparison.Ordinal))
             (piece, subject) = (piece[You.Length..], EffectDef.StepSubject.Named);
-        else if (reader.ReadsEarlierPlayers && earlier.Player is { } player && StartsWithABareVerb(piece))
-            return About(phrase, TargetPlayer + " " + piece, reader, player) is { } theirs
+        else if (reader.ReadsEarlierPlayers && earlier.Player is { } player && DiscardForSameTarget(piece))
+            return About(phrase, TargetPlayer + " " + piece[ThatPlayer.Length..], reader, player) is { } discard
+                && reader.Joins(discard, grammar.Targets) ? (discard, EffectDef.StepSubject.ThatPlayer) : null;
+        else if (reader.ReadsEarlierPlayers && earlier.Player is { } slot && StartsWithABareVerb(piece))
+            return (sharesSubject || !piece.StartsWith("discards ", StringComparison.Ordinal))
+                && About(phrase, TargetPlayer + " " + piece, reader, slot) is { } theirs
                 && reader.Joins(theirs, grammar.Targets) ? (theirs, EffectDef.StepSubject.Shared) : null;
+        else if (reader.ReadsEarlierPlayers && sharesSubject && earlier.Group is { } group && StartsWithABareVerb(piece))
+            (piece, subject) = (group + piece, EffectDef.StepSubject.Shared);
         else if (piece.StartsWith("lose ", StringComparison.Ordinal) || piece.StartsWith("gain ", StringComparison.Ordinal))
         {
             if (!earlier.You) return null;
@@ -322,6 +354,8 @@ internal static partial class OrderedSteps
             || !reader.Joins(step, grammar.Targets)) return null;
         return (step, subject);
     }
+
+    private static bool DiscardForSameTarget(string piece) => piece.StartsWith("that player discards ", StringComparison.Ordinal);
 
     private static bool StartsWithABareVerb(string piece) => piece.StartsWith("loses ", StringComparison.Ordinal)
         || piece.StartsWith("gains ", StringComparison.Ordinal) || piece.StartsWith("draws ", StringComparison.Ordinal)
@@ -357,6 +391,8 @@ internal static partial class OrderedSteps
                 EffectDef.StepSubject.Named => You + words,
                 EffectDef.StepSubject.Shared when words.StartsWith(You, StringComparison.Ordinal) => words[You.Length..],
                 EffectDef.StepSubject.Shared when step.TargetPlayerSlot is { } slot => WithoutTarget(words, renderer, slot),
+                EffectDef.StepSubject.Shared when GroupLead(step) is { } group && words.StartsWith(group, StringComparison.Ordinal) => words[group.Length..],
+                EffectDef.StepSubject.ThatPlayer when step.TargetPlayerSlot is { } slot => ThatPlayer + WithoutTarget(words, renderer, slot),
                 EffectDef.StepSubject.It or EffectDef.StepSubject.ThatCreature when step.ChangedTargetSlot is { } slot =>
                     PronounWords(subject) + " " + WithoutTarget(words, renderer, slot),
                 EffectDef.StepSubject.It when ChangedPermanent(step) is Affected.ThisObject => words,

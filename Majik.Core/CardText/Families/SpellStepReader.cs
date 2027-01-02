@@ -14,8 +14,7 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 /// <param name="shieldsTurn">The paragraph prevents all of some damage this turn. Only then are a counted life gain
 /// and "untap any number of target creatures" steps here: the joined games play them beside the prevention.</param>
-/// <param name="joinsRole">The paragraph makes a Role. Only then are a creature card returned from a graveyard and an
-/// opponent's discard steps here: without the Role other readers own those lines, and a line keeps its one reader.</param>
+/// <param name="joinsRole">The paragraph makes a Role. It can return a creature card from a graveyard.</param>
 internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetSpec> targets, bool mayJoinTurnChanges = false,
     bool joinsRole = false, bool shieldsTurn = false) : IStepReader
 {
@@ -75,9 +74,6 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
                 && row.Read(words, grammar) is { } listed
                 // A "where X is" bound at the end of a sentence would take the steps after it as its own words.
                 && (row.JoinsSteps || mayJoinTurnChanges || listed is not EffectDef.WhereX)) return listed;
-        if (joinsRole && words.Text.StartsWith("target opponent discards ", StringComparison.Ordinal)
-            && InstructionRows.Read(words, grammar, InstructionHost.Spell, TriggerOffer.Source) is EffectDef.PlayersDiscard discard)
-            return discard;
         if (TargetDrawsSpellRow.ReadJoinedX(words.Text, grammar) is { } draw) return draw;
         if (words.Text is "you gain X life" or "you lose X life"
             && BoundXSteps.Counted.Read(words, grammar) is { } life) return life;
@@ -126,9 +122,6 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (step is EffectDef.Tap { Who: Affected.Target { Slot: > 0 } })
             return renderer.Render(NodeKind.Effect, step);
         if (JoinedInstructionSteps.Spell.Row(step)?.Render(step, renderer) is { } shared) return shared;
-        if (step is EffectDef.PlayersDiscard { Who: Drawers.Target opponent, Amount: DiscardAmount.Fixed, AtRandom: false }
-            && renderer.Target(opponent.Slot)?.Description == "target opponent" && InstructionRows.Render(step, renderer) is { } discard)
-            return discard;
         // The words a family writes the step as, then the grammar's.
         foreach (var family in Families.Value)
         {

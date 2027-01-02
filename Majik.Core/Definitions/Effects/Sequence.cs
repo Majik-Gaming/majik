@@ -299,7 +299,9 @@ public abstract partial record EffectDef
                 else
                 {
                     who = null;
-                    await step.Resolve(context).ConfigureAwait(false);
+                    if (joined is not null && step is PlayersDiscard discard)
+                        await discard.Resolve(context, joined: true).ConfigureAwait(false);
+                    else await step.Resolve(context).ConfigureAwait(false);
                 }
             }
         }
@@ -441,6 +443,7 @@ public abstract partial record EffectDef
         ThatCreature,
         ExplicitGroup,
         EachOfThoseCreatures,
+        ThatPlayer,
     }
 
     /// <summary>A continuous change to the objects its subject names (CR 611.2c).</summary>

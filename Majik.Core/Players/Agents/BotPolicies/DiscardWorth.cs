@@ -37,15 +37,26 @@ internal sealed class DiscardWorth() : CastHold(86, 86)
         var players = discard.Who is Drawers.Target && definition.TargetRequests is [var target]
             ? TargetEvaluator.Candidates(target.Spec, game, new TargetChooser(game.Self, source, SourceIsSpell: true)).OfType<Player>()
             : discard.Who is Drawers.Each ? ContextOpponents.Of(game.AllPlayers, game.Self) : [];
-        return players.Select(player => For(game.Self, player, discard.EstimatedCount)).DefaultIfEmpty(0).Max();
+        var count = discard.ForecastCount(game.Self, source);
+        return players.Select(player => For(game.Self, player, count)).DefaultIfEmpty(0).Max();
     }
 
     internal static bool HoldsSpell(SpellDefinition definition, ICard source, GameContext game, IAlternativeCost? alternative = null)
     {
         if (HoldsRevealedHandSpell(definition, source, game)) return true;
+        if (definition.Effect is EffectDef.Instructions joined
+            && joined.Steps.Any(step => step is EffectDef.PlayersDiscard)
+            && SequenceWorth.Supports(joined))
+        {
+            if (definition.TargetRequests.Count == 0) return SequenceWorth.Of(joined, game, source, null) <= 0;
+            if (definition.TargetRequests is not [var target]) return false;
+            var chooser = new TargetChooser(game.Self, source, SourceIsSpell: true);
+            return !TargetEvaluator.AnyCandidate(target.Spec, TargetEvaluator.Pool(target.Spec, game, chooser), chooser,
+                candidate => SequenceWorth.Of(joined, game, source, candidate) > 0);
+        }
         if (definition.Effect is not EffectDef.PlayersDiscard { UnlessKind: null } discard) return false;
         if (ChooseX(game, source, definition, alternative) is { } x) return x == 0;
-        var count = discard.EstimatedCount;
+        var count = discard.ForecastCount(game.Self, source);
         if (discard.Who is Drawers.Target && definition.TargetRequests is [_])
             return MostTaken(definition, discard, source, game) <= 0;
         if (discard.Who is not Drawers.Each group) return discard.Who is Drawers.You;

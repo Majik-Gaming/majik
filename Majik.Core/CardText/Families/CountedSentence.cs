@@ -22,7 +22,7 @@ internal static partial class CountedSentence
     [GeneratedRegex(@"^(?<head>.+?) life equal to (?<amount>the number of .+)$")]
     private static partial Regex LifeEqualTo();
 
-    [GeneratedRegex(@"^draw (?<n>a|two|three|four|five) card(?<s>s?) for each (?<noun>.+)$")]
+    [GeneratedRegex(@"^(?<n>a|two|three|four|five) card(?<s>s?) for each (?<noun>.+)$")]
     private static partial Regex CardsForEach();
 
     [GeneratedRegex(@"^draw cards equal to (?<amount>the number of .+)$")]
@@ -50,6 +50,14 @@ internal static partial class CountedSentence
     /// <summary>The counted number of cards of "draw ...", or null.</summary>
     internal static QuantityDef? Cards(Phrase phrase, IGrammar grammar)
     {
+        if (!phrase.Text.StartsWith("draw ", StringComparison.Ordinal)) return null;
+        return CardsForEach(phrase with { Text = phrase.Text[5..] }, grammar)
+            ?? (CardsEqualTo().Match(phrase.Text) is { Success: true } equal
+                ? Amount(phrase, grammar, equal.Groups["amount"].Value) : null);
+    }
+
+    internal static QuantityDef? CardsForEach(Phrase phrase, IGrammar grammar)
+    {
         if (CardsForEach().Match(phrase.Text) is { Success: true } each)
         {
             var n = each.Groups["n"].Value;
@@ -58,8 +66,7 @@ internal static partial class CountedSentence
                 ? Amount(phrase, grammar, count + ForEach + each.Groups["noun"].Value) : null;
         }
 
-        return CardsEqualTo().Match(phrase.Text) is { Success: true } equal
-            ? Amount(phrase, grammar, equal.Groups["amount"].Value) : null;
+        return null;
     }
 
     private static QuantityDef? Amount(Phrase phrase, IGrammar grammar, string words) =>
@@ -79,10 +86,15 @@ internal static partial class CountedSentence
     {
         var words = renderer.Render(NodeKind.Quantity, amount);
         if (amount is not QuantityDef.Scaled scaled) return $"{Draw} cards{EqualTo}{words}";
+        return $"{Draw} {PrintCardsForEach(scaled, words)}";
+    }
+
+    internal static string PrintCardsForEach(QuantityDef.Scaled scaled, string words)
+    {
         var at = words.IndexOf(ForEach, StringComparison.Ordinal);
         var cards = scaled.Multiplier == 1 ? "a card"
             : LineText.NumberWord(scaled.Multiplier) is { } word && scaled.Multiplier <= 5 ? $"{word} cards"
-            : throw new InvalidOperationException($"A draw of {scaled.Multiplier} cards for each has no words.");
-        return $"{Draw} {cards}{words[at..]}";
+            : throw new InvalidOperationException($"An instruction of {scaled.Multiplier} cards for each has no words.");
+        return $"{cards}{words[at..]}";
     }
 }

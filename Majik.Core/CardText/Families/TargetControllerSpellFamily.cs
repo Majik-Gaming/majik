@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Definitions;
+using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
@@ -35,6 +36,9 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
     /// <summary>"May search their library for a basic land card".</summary>
     public const string Search = "search";
 
+    public const string Discards = "discards";
+
+    private const string Discard = "discards ";
     private const string Its = "Its controller ";
     private const string ThatPlayer = "That player ";
     private const string Power = "gains life equal to its power";
@@ -47,19 +51,22 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
         {
             Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361693121",
             Form = ProofForm.Scenarios,
-            Partitions = [CreatureTokens, PredefinedTokens, GainsLife, LosesLife, Damage, Search],
+            Partitions = [CreatureTokens, PredefinedTokens, GainsLife, LosesLife, Damage, Search, Discards],
         };
 
     /// <summary>The partition of a reading.</summary>
     public static string PartitionOf(LineReading reading) => Head(reading);
 
-    protected override IReadOnlyList<string> RequiredWords { get; } = ["controller"];
+    protected override IReadOnlyList<string> RequiredWords { get; } = ["target "];
 
     private protected override bool Candidate(string paragraph) =>
         (paragraph.StartsWith("Destroy target ", StringComparison.Ordinal)
             || paragraph.StartsWith("Exile target ", StringComparison.Ordinal))
         && (paragraph.Contains(". Its controller ", StringComparison.Ordinal)
-            || paragraph.Contains("'s controller", StringComparison.Ordinal));
+            || paragraph.Contains("'s controller", StringComparison.Ordinal))
+        || paragraph.EndsWith(" discards a card.", StringComparison.Ordinal)
+            && (paragraph.StartsWith("Counter target ", StringComparison.Ordinal)
+                || paragraph.StartsWith("Return target ", StringComparison.Ordinal));
 
     [GeneratedRegex(@"^(?:Its|That (?<noun>artifact|creature|enchantment|land|permanent|planeswalker)'s) controller (?<does>.+)$")]
     private static partial Regex PlayerDoes();
@@ -72,13 +79,31 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
     internal static EffectDef.ThenForTargetController? ReadJoined(Phrase words, IGrammar grammar)
     {
         var text = words.Text;
+        // "Then" introduces the return rider without changing who owns the target (CR 400.3, 608.2c).
+        const string ownerRider = ". Then that player discards ";
+        if (text.StartsWith("return target ", StringComparison.Ordinal)
+            && text.IndexOf(ownerRider, StringComparison.Ordinal) is var ownerCut and >= 0
+            && PlayersDiscardRow.ReadCards(text.AsSpan(ownerCut + ownerRider.Length), new Drawers.You(), fixedOwn: true)
+                is { Amount: DiscardAmount.Fixed } ownDiscard
+            && grammar.Read<EffectDef>(NodeKind.Effect, words with { Text = text[..ownerCut] }) is EffectDef.ReturnToOwnersHand
+                { Who: Affected.Target { Slot: 0, Distributive: false } } returned)
+            return new EffectDef.ThenForTargetController(0, returned, ownDiscard) { Noun = TargetNoun.ThatPlayer };
         // The last sentence is the second instruction: "It can't be regenerated" stays with the removal.
         var cut = text.LastIndexOf(". ", StringComparison.Ordinal);
         if (cut < 0 || Second(text[(cut + 2)..], words) is not { } second) return null;
-        return grammar.Read<EffectDef>(NodeKind.Effect, words with { Text = text[..cut] }) is { } first && Removes(first)
+        var opening = words with { Text = text[..cut] };
+        if (second.Rider is EffectDef.PlayersDiscard && SpellStepReader.Claim(opening.Text, words.Card) is
+            { Targets: [var target], Effect: var counter } && CounterMatches(counter, second.Noun))
+            return new EffectDef.ThenForTargetController(grammar.DeclareTarget(target), counter, second.Rider) { Noun = second.Noun };
+        return grammar.Read<EffectDef>(NodeKind.Effect, opening) is { } first && Removes(first)
             ? new EffectDef.ThenForTargetController(0, first, second.Rider) { Noun = second.Noun }
             : null;
     }
+
+    private static bool CounterMatches(EffectDef effect, TargetNoun noun) => noun == TargetNoun.Its
+        ? effect is EffectDef.CounterSpell { Slot: 0 }
+        : noun == TargetNoun.ThatPlayer && effect is EffectDef.MayPay
+            { Who: Affected.StackTargetController { Slot: 0 }, Otherwise: EffectDef.CounterSpell { Slot: 0 }, Then: null };
 
     private static bool Removes(EffectDef first) => first is
         EffectDef.Destroy { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } }
@@ -95,9 +120,15 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
         if (sentence.StartsWith(ThatPlayer + MaySearch, StringComparison.Ordinal))
             return LandSearchEffectFamily.ReadLibrary(Searches + sentence[(ThatPlayer.Length + MaySearch.Length)..])
                 is { } matchedSearch ? (matchedSearch with { May = true }, TargetNoun.ThatPlayer) : null;
+        if (sentence.StartsWith(ThatPlayer + Discard, StringComparison.Ordinal))
+            return PlayersDiscardRow.ReadCards(sentence.AsSpan(ThatPlayer.Length + Discard.Length), new Drawers.You(), fixedOwn: true)
+                is { Amount: DiscardAmount.Fixed } targetDiscard ? (targetDiscard, TargetNoun.ThatPlayer) : null;
         if (PlayerDoes().Match(sentence) is not { Success: true } does) return null;
         var noun = NounOf(does);
         var what = does.Groups["does"].Value;
+        if (what.StartsWith(Discard, StringComparison.Ordinal))
+            return PlayersDiscardRow.ReadCards(what.AsSpan(Discard.Length), new Drawers.You(), fixedOwn: true)
+                is { Amount: DiscardAmount.Fixed } discard ? (discard, noun) : null;
         if (what == Power) return noun == TargetNoun.Its
             ? (new EffectDef.GainLife(new QuantityDef.TargetPower(0)), noun) : null;
 
@@ -125,6 +156,7 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
             ? PredefinedTokens
         : rider is EffectDef.GainLife { Amount: QuantityDef.Fixed or QuantityDef.TargetPower { Slot: 0 }, Who: null } ? GainsLife
         : rider is EffectDef.LoseLife { Amount: QuantityDef.Fixed, Who: LifeLosers.You } ? LosesLife
+        : rider is EffectDef.PlayersDiscard { Who: Drawers.You, Amount: DiscardAmount.Fixed } ? Discards
         : rider is EffectDef.DealDamage
             { Recipient: Affected.ChosenPlayer, Amount: QuantityDef.Fixed, Players: DamagedPlayers.None, Dealer: null } ? Damage
         : rider is EffectDef.SearchForLands { May: true, Count: 1, UntapFoundIf: null, Zones: Zones.SearchZones.Library } ? Search
@@ -132,7 +164,10 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
 
     private protected override bool Accepts(SpellDef spell) =>
         spell is { Targets: [{ Min: 1, Max: 1 }], Effect: EffectDef.ThenForTargetController { Slot: 0 } then }
-        && Removes(then.First) && PartitionOfRider(then.Rider) is not null;
+        && (Removes(then.First) || then.Rider is EffectDef.PlayersDiscard
+            && (CounterMatches(then.First, then.Noun)
+                || then.First is EffectDef.ReturnToOwnersHand && then.Noun == TargetNoun.ThatPlayer))
+        && PartitionOfRider(then.Rider) is not null;
 
     private protected override string PartitionOfFrame(SpellDef spell) =>
         PartitionOfRider(((EffectDef.ThenForTargetController)spell.Effect).Rider)!;
@@ -149,6 +184,11 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
         {
             var session = Grammar.Engine.Start();
             session.UseTargets([.. spell.Targets]);
+            if (CounterMatches(then.First, then.Noun) && Second(then, self) is { } rider)
+            {
+                var opening = new SpellStepReader(self, spell.Targets).Render(then.First, session);
+                return opening is null ? null : opening + ". " + rider;
+            }
             return RenderJoined(then, self, session);
         }
         catch (InvalidOperationException) { return null; }
@@ -159,6 +199,16 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
 
     private static string? Second(EffectDef.ThenForTargetController then, string self)
     {
+        if (then.Rider is EffectDef.PlayersDiscard discard && new PlayersDiscardRow().Render(discard, Grammar.Engine.Start()) is { } words)
+        {
+            var subject = then.Noun switch
+            {
+                TargetNoun.Its => Its,
+                TargetNoun.ThatPlayer => then.First is EffectDef.ReturnToOwnersHand ? "Then that player " : ThatPlayer,
+                _ => $"That {then.Noun.ToString().ToLowerInvariant()}'s controller ",
+            };
+            return subject + Discard + words["discard ".Length..];
+        }
         if (then.Noun == TargetNoun.ThatPlayer)
             return then.Rider is EffectDef.SearchForLands { May: true } searchRider
                 && LandSearchEffectFamily.Print(searchRider) is { } searchWords

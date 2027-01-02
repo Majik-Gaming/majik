@@ -49,6 +49,8 @@ public record DiscardRule(int Count)
 
     internal sealed record WithReceipt(int Count, List<DiscardReceipt> Receipt) : DiscardRule(Count);
     internal sealed record ForReflexive(int Count, EffectDef.WhenYouDo Frame, ICard Source) : DiscardRule(Count);
+    internal bool PickTogether { get; init; }
+    internal ICard? DiscardSource { get; init; }
 
     /// <summary>The wording of the question of <see cref="InsteadKind"/>.</summary>
     public string? InsteadPrompt { get; init; }
@@ -76,7 +78,7 @@ public record DiscardRule(int Count)
 /// simultaneous move (CR 603.2c, 603.10a; <c>ZoneService.Simultaneously</c>),
 /// and each is announced as discarded after all of them have left.</para>
 /// </summary>
-public static class DiscardChoice
+public static partial class DiscardChoice
 {
     /// <summary>
     /// The question that asks <paramref name="player"/> which card of their hand to
@@ -114,8 +116,17 @@ public static class DiscardChoice
     private static string PromptFor(int count) =>
         count == 1 ? "Choose a card to discard" : $"Choose a card to discard ({count} to go)";
 
-    private static List<ICard> Eligible(Player player, DiscardRule rule) =>
-        player.Zones.Hand.GetCards().Where(c => c.Zone == ZoneType.Hand && (rule.Kind is null || rule.Kind(c))).ToList();
+    private sealed class FrozenHand(Player player, DiscardRule rule)
+    {
+        private readonly Dictionary<ICard, ObjectRef?> _cards = player.Zones.Hand.GetCards()
+            .Where(card => card.Zone == ZoneType.Hand && (rule.Kind is null || rule.Kind(card)))
+            .ToDictionary(card => card, card => (card as Card)?.Ref, (IEqualityComparer<ICard>)ReferenceEqualityComparer.Instance);
+
+        internal bool StillHolds(ICard card) => ReferenceEquals(card.Owner, player) && card.Zone == ZoneType.Hand
+            && _cards.TryGetValue(card, out var expected) && (card as Card)?.Ref == expected;
+
+        internal List<ICard> Eligible() => _cards.Keys.Where(StillHolds).ToList();
+    }
 
     /// <summary>
     /// CR 701.9, 101.4 — each of <paramref name="players"/> discards as
@@ -140,50 +151,63 @@ public static class DiscardChoice
         var chosen = new List<Answered<ICard>>();
         if (rule.Count <= 0 || discarding.Count == 0) return chosen;
 
+        var view = rc.Game;
+        var ordered = ApnapOrdering.By(discarding, static seat => seat, view?.AllPlayers ?? discarding, view?.ActivePlayer).ToList();
+        var hands = new Dictionary<Player, FrozenHand>(ReferenceEqualityComparer.Instance);
+        foreach (var player in ordered) hands.TryAdd(player, new FrozenHand(player, rule));
+
+        IReadOnlyList<Answered<ICard>> Complete() => Carry(chosen, ResolvingGame.EventBus(rc, eventBus), rule.AsCost,
+            rule.DiscardSource, (rule as DiscardRule.WithReceipt)?.Receipt, hands);
+
         if (rule.AtRandom)
         {
-            // CR 701.9b — nobody chooses. The players in the order given: the
-            // caller gives APNAP order (EachPlayer.Of).
-            foreach (var player in discarding)
-                PickAtRandom(player, Eligible(player, rule), rule.Count, chosen);
-            return Carry(chosen, ResolvingGame.EventBus(rc, eventBus), rule.AsCost);
+            foreach (var player in ordered)
+                PickAtRandom(player, hands[player].Eligible(), rule.Count, chosen, rule.PickTogether);
+            return Complete();
         }
 
-        // "Unless they discard a [kind] card": first, who takes the way out.
-        var instead = new Dictionary<Player, ICard>(ReferenceEqualityComparer.Instance);
-        if (rule.InsteadKind is { } kind && rule.Count > 1)
+        if (rule.PickTogether && rule.Count > 1 && rule.InsteadKind is null)
         {
-            // A hand of one card goes whole either way (CR 609.3), so there is nothing to offer.
-            var offered = await EachPlayer.ChooseAsync<ICard?>(
-                rc,
-                discarding.Where(player => Eligible(player, rule).Count > 1).ToList(),
-                (player, _) => Decision(
-                    rc,
-                    player,
-                    rule.InsteadPrompt ?? "Choose a card to discard instead, or decline",
-                    Eligible(player, rule).Where(kind).ToList(),
-                    optional: true,
-                    suggested: Eligible(player, rule).FirstOrDefault(kind)),
-                through).ConfigureAwait(false);
-            foreach (var (player, pick) in offered)
+            var answers = await EachPlayer.ChooseAsync<IReadOnlyList<ICard>>(rc, ordered, (seat, _) =>
             {
-                if (pick is not null) instead[player] = pick;
+                var eligible = hands[seat].Eligible();
+                if (eligible.Count == 0 || !rule.UpTo && eligible.Count <= rule.Count) return null;
+                var max = Math.Min(rule.Count, eligible.Count);
+                var context = new DecisionContext(DecisionReason.FromHand, rule.Prompt
+                    ?? (rule.UpTo ? $"Choose up to {max} cards to discard" : $"Choose {max} cards to discard"))
+                {
+                    View = rc.Game?.AsSeenBy(seat),
+                    Intent = rule.Redraws ? BotIntent.Discard | BotIntent.Draw : BotIntent.Discard,
+                };
+                return new ChooseSome<ICard>(seat, context, eligible, rule.UpTo ? 0 : max, max);
+            }, through).ConfigureAwait(false);
+            var byPlayer = answers.ToDictionary(answer => answer.Player, answer => answer.Answer);
+            foreach (var player in ordered)
+            {
+                if (player.HasLost) continue;
+                if (!byPlayer.TryGetValue(player, out var picks))
+                {
+                    picks = hands[player].Eligible();
+                    if (rule.UpTo || picks.Count > rule.Count) continue;
+                }
+                foreach (var card in picks)
+                    chosen.Add(new Answered<ICard>(player, card));
             }
+            return Complete();
         }
 
+        var instead = await OfferAlternative(rc, ordered, hands, rule, through).ConfigureAwait(false);
         // CR 101.4: a player makes all of their choices before the next player in turn order starts.
         // They stay hidden (CR 101.4a) and nothing leaves a hand until every player has chosen.
-        var gameView = rc.Game;
-        foreach (var player in ApnapOrdering.By(discarding, static seat => seat,
-                     gameView?.AllPlayers ?? discarding, gameView?.ActivePlayer))
+        foreach (var player in ordered)
         {
             if (player.HasLost) continue;
-            if (instead.TryGetValue(player, out var other))
+            if (instead?.TryGetValue(player, out var other) == true)
             {
                 chosen.Add(new Answered<ICard>(player, other));
                 continue;
             }
-            var eligible = Eligible(player, rule);
+            var eligible = hands[player].Eligible();
             // No choice where every eligible card must go (CR 609.3): not asked.
             if (!rule.UpTo && eligible.Count <= rule.Count)
             {
@@ -195,7 +219,7 @@ public static class DiscardChoice
             {
                 var answers = await EachPlayer.ChooseAsync<ICard?>(rc, [player], (seat, _) =>
                 {
-                    var remaining = Eligible(seat, rule).Where(c => !picked.Contains(c)).ToList();
+                    var remaining = eligible.Where(c => hands[seat].StillHolds(c) && !picked.Contains(c)).ToList();
                     if (remaining.Count == 0) return null;
                     IReadOnlyList<ICard> options = rule is DiscardRule.WithReceipt
                         ? new Players.Agents.BotPolicies.CreatureActionChoices.Discards(remaining) : remaining;
@@ -212,8 +236,7 @@ public static class DiscardChoice
             }
             foreach (var card in picked) chosen.Add(new Answered<ICard>(player, card));
         }
-        return Carry(chosen, ResolvingGame.EventBus(rc, eventBus), rule.AsCost,
-            receipt: (rule as DiscardRule.WithReceipt)?.Receipt);
+        return Complete();
     }
 
     /// <summary>CR 701.9b, 601.2h. Pay the random part of a cast from the hand after other payments.</summary>
@@ -224,13 +247,20 @@ public static class DiscardChoice
         Carry(chosen, player.Bus, asCost: true, source);
     }
 
-    private static void PickAtRandom(Player player, List<ICard> hand, int count, List<Answered<ICard>> chosen)
+    private static void PickAtRandom(Player player, List<ICard> hand, int count, List<Answered<ICard>> chosen,
+        bool swap = false)
     {
         var random = Majik.Core.Random.GameRandomRegistry.ForChoice(player);
         for (var i = 0; i < count && hand.Count > 0; i++)
         {
             var index = random.Next(hand.Count);
             chosen.Add(new Answered<ICard>(player, hand[index]));
+            // Existing casts and costs retain their seeded choice order.
+            if (swap)
+            {
+                hand[index] = hand[^1];
+                index = hand.Count - 1;
+            }
             hand.RemoveAt(index);
         }
     }
@@ -290,7 +320,8 @@ public static class DiscardChoice
     /// the hand since they were chosen are not discarded.
     /// </summary>
     private static IReadOnlyList<Answered<ICard>> Carry(
-        List<Answered<ICard>> chosen, IEventBus? bus, bool asCost, ICard? source = null, List<DiscardReceipt>? receipt = null)
+        List<Answered<ICard>> chosen, IEventBus? bus, bool asCost, ICard? source = null, List<DiscardReceipt>? receipt = null,
+        Dictionary<Player, FrozenHand>? hands = null)
     {
         var tried = receipt is null ? new List<Answered<ICard>>() : null;
         if (chosen.Count == 0) return tried ?? [];
@@ -298,7 +329,7 @@ public static class DiscardChoice
         {
             foreach (var (player, card) in chosen)
             {
-                if (player.HasLost || card.Zone != ZoneType.Hand) continue;
+                if (player.HasLost || card.Zone != ZoneType.Hand || hands is not null && !hands[player].StillHolds(card)) continue;
                 Fx.DiscardCard(player, card, wasCost: asCost, bus, forCycling: false, source, receipt);
                 tried?.Add(new Answered<ICard>(player, card));
             }

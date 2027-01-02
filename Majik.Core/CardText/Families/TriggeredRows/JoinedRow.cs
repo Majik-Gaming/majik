@@ -122,13 +122,9 @@ internal sealed class JoinedRow : TriggerInstructionRow
 
         if (targets.Count > 1 && !JoinedTargets.Independent(joined, targets)) return false;
         var addressed = 0;
-        foreach (var step in joined.Steps)
-        {
-            var local = JoinedTargets.Local(step);
-            if (JoinedInstructionSteps.Trigger.Row(step) is not { } row || row.TakesJoined(local, [])) continue;
-            if (addressed >= targets.Count || !JoinedInstructionSteps.TakesSlot(row, local, targets[addressed])) return false;
-            addressed++;
-        }
+        for (var i = 0; i < joined.Steps.Count; i++)
+            if (JoinedInstructionSteps.Trigger.Row(joined.Steps[i]) is { } row
+                && !JoinedTargets.FitsStep(joined, i, row, targets, ref addressed)) return false;
         return addressed == targets.Count;
     }
 

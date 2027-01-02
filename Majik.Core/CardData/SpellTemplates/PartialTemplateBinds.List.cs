@@ -1299,7 +1299,6 @@ public static partial class PartialTemplateBinds
         @"Struggle for Skemfar",
         @"Study Break",
         @"Stun",
-        @"Stupor",
         @"Succumb to the Cold",
         @"Sudden Insight",
         @"Sudden Reclamation",

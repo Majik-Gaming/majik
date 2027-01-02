@@ -114,7 +114,7 @@ internal static class EmptySpellRule
             return XSweep.Worth(ctx, self, group, x, paysLife: XCastRule.PaysXLife(definition)) is not > 0;
         }
 
-        if (DiscardWorth.HoldsRevealedHandSpell(definition, card, ctx)) return true;
+        if (DiscardWorth.HoldsSpell(definition, card, ctx, alternative)) return true;
         if (definition.WouldChangeSomething is not null)
         {
             int? x = definition.HasVariableX
