@@ -6,11 +6,12 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>The subject and verb of an instruction that names players. Reading a target leaves its
 /// declaration to the caller, once the rest of the instruction has been read (CR 115.1, 603.3d).</summary>
-internal sealed class NamedPlayerWords(string verb, string thirdPerson)
+internal sealed class NamedPlayerWords(string verb, string thirdPerson, bool eachOther = false)
 {
     private const string Player = "target player ";
     private const string Opponent = "target opponent ";
     private const string EachPlayer = "each player ";
+    private const string EachOtherPlayer = "each other player ";
     private const string EachOpponent = "each opponent ";
     private const string EventPlayer = "that player ";
     private const string EventOpponent = "that opponent ";
@@ -26,6 +27,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
     private readonly string _player = Player + thirdPerson + " ";
     private readonly string _opponent = Opponent + thirdPerson + " ";
     private readonly string _eachPlayer = EachPlayer + thirdPerson + " ";
+    private readonly string _eachOtherPlayer = EachOtherPlayer + thirdPerson + " ";
     private readonly string _eachOpponent = EachOpponent + thirdPerson + " ";
     private readonly string _eventPlayer = EventPlayer + thirdPerson + " ";
     private readonly string _eventOpponent = EventOpponent + thirdPerson + " ";
@@ -43,10 +45,12 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
     private readonly string _self = verb + " ";
     private readonly string _infinitive = " " + verb + " ";
     private readonly string _conjugated = " " + thirdPerson + " ";
+    private readonly bool _eachOther = eachOther;
 
     internal ImmutableArray<string> Prefixes =>
-        [_player, _opponent, _eachPlayer, _eachOpponent, _eventPlayer, _eventOpponent, _defender, _itsController, _thatCreaturesController,
-            _thatPermanentsController, _sourceController, _spellController, _targetingController, _self];
+        [_player, _opponent, _eachPlayer, .. (_eachOther ? new[] { _eachOtherPlayer } : []), _eachOpponent,
+            _eventPlayer, _eventOpponent, _defender, _itsController, _thatCreaturesController, _thatPermanentsController,
+            _sourceController, _spellController, _targetingController, _self];
 
     internal (Drawers Who, TargetSpec? Target, int Offset)? Read(ReadOnlySpan<char> text, int targets)
     {
@@ -57,6 +61,8 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
         if (text.StartsWith(_optionalOpponent, StringComparison.Ordinal))
             return (new Drawers.Target(targets), TargetSpec.Opponent(), _optionalOpponent.Length);
         if (text.StartsWith(_eachPlayer, StringComparison.Ordinal)) return (new Drawers.Each(DamagedPlayers.Each), null, _eachPlayer.Length);
+        if (_eachOther && text.StartsWith(_eachOtherPlayer, StringComparison.Ordinal))
+            return (new Drawers.EachOtherPlayer(), null, _eachOtherPlayer.Length);
         if (text.StartsWith(_eachOpponent, StringComparison.Ordinal))
             return (new Drawers.Each(DamagedPlayers.Opponents), null, _eachOpponent.Length);
         if (targets == 0 && text.StartsWith(_sourceController, StringComparison.Ordinal))
@@ -90,6 +96,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
         Drawers.Target target when renderer.Target(target.Slot) == TargetSpec.Opponent() => _opponent,
         Drawers.Each { Group: DamagedPlayers.Each } => _eachPlayer,
         Drawers.Each => _eachOpponent,
+        Drawers.EachOtherPlayer when _eachOther => _eachOtherPlayer,
         Drawers.TriggeringPlayer { Wording: EventPlayerWording.DamageSourceController } => _sourceController,
         Drawers.TriggeringPlayer { Wording: EventPlayerWording.DamageSpellController } => _spellController,
         Drawers.TriggeringPlayer { Wording: EventPlayerWording.TargetingController } => _targetingController,

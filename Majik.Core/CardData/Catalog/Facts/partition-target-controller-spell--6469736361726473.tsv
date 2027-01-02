@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+target-controller-spell	discards	Baseline	passed	TargetControllerSpellProofTests.Baseline_EveryReadingPaysTheTargetsController	-
+target-controller-spell	discards	ControlChange	passed	TargetControllerSpellProofTests.ControlChange_EveryCard_TheControllerIsPaidNotTheOwner	-
+target-controller-spell	discards	LastKnownInformation	passed	TargetControllerSpellProofTests.LastKnownInformation_EveryCard_CounteredAndBlinked	-
+target-controller-spell	discards	ThreeSeats	passed	TargetControllerSpellProofTests.ThreeSeats_EveryCard	-
+target-controller-spell	discards	Replacement	passed	TargetControllerSpellProofTests.Replacement_TheDiscardStillHappens	-
+target-controller-spell	discards	Copy	passed	TargetControllerSpellProofTests.Copy_EveryCard_EachTargetsControllerIsPaid	-

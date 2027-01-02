@@ -328,7 +328,9 @@ public abstract partial record EffectDef
                         { Amount: QuantityDef.TargetPermanentManaValue value, Recipient: Affected.Target recipient }
                         && value.Slot != recipient.Slot && targets is not null
                         ? WithDepartedAmountTarget(context, targets, value.Slot) : context;
-                    await step.Resolve(resolving).ConfigureAwait(false);
+                    if (joined is not null && step is PlayersDiscard discard)
+                        await discard.Resolve(resolving, joined: true).ConfigureAwait(false);
+                    else await step.Resolve(resolving).ConfigureAwait(false);
                 }
             }
         }
@@ -367,6 +369,16 @@ public abstract partial record EffectDef
         public Instructions(Seq<EffectDef> steps)
             : base(steps)
         {
+        }
+
+        internal bool HasNamedDiscard
+        {
+            get
+            {
+                for (var index = 0; index < Steps.Count; index++)
+                    if (Steps[index] is PlayersDiscard) return true;
+                return false;
+            }
         }
 
         internal override double OpenHitReward => Steps.Sum(step => step.OpenHitReward);
@@ -488,6 +500,7 @@ public abstract partial record EffectDef
         They,
         ThoseCreatures,
         TheOtherControls,
+        ThatPlayer,
     }
 
     /// <summary>A continuous change to the objects its subject names (CR 611.2c).</summary>

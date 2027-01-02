@@ -25,12 +25,22 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
         && effect is EffectDef.PlayersDraw { Who: Drawers.Each { Group: DamagedPlayers.Each } };
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
         ReadEach(SliceInfo.Lower(phrase.Text));
-    internal override InstructionHost JoinedHosts => InstructionHost.Trigger;
+    internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation | InstructionHost.Spell;
+    internal override IReadOnlyList<string> JoinedWords { get; } = [EachPlayer, ChosenPlayer, "target opponent draws ", "draws "];
+
+    internal override bool MatchesJoined(EffectDef effect, InstructionHost host) => IsJoinedDraw(effect);
+    private static bool IsJoinedDraw(EffectDef effect) => effect is EffectDef.PlayersDraw
+        { Who: Drawers.Each { Group: DamagedPlayers.Each } or Drawers.Target { Slot: 0 },
+            Count: QuantityDef.Fixed, CountedByDrawer: false, Additional: false, MayDraw: false };
     internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.PlayersDraw
         { Who: Drawers.Target { Slot: 0 }, Count: QuantityDef.Fixed, CountedByDrawer: false, Additional: false };
     internal override bool TakesJoined(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        MatchesJoined(effect) ? targets is [var target] && target == TargetSpec.Opponent() : Takes(effect, targets);
-    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) => OpponentDraw.Read(phrase, grammar);
+        effect is EffectDef.PlayersDraw { Who: Drawers.Target } && IsJoinedDraw(effect)
+            ? targets is [var target] && LoseLifeEffectFamily.IsPlayer(target) : Takes(effect, targets);
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
+        ReadEach(phrase.Text)
+        ?? (grammar is Grammar.Session session && phrase.Text.StartsWith(ChosenPlayer, StringComparison.Ordinal)
+            ? Read(phrase, session) : OpponentDraw.Read(phrase, grammar));
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.PlayersDraw { Who: not Drawers.TriggeringPlayer };
 

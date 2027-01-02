@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mental Agony	hash	6fe4ffc34356231e	
+Mental Agony	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Mental Agony	1	family:ordered-steps-spell(target player discards two cards and loses 2 life)	Target player discards two cards and loses 2 life.

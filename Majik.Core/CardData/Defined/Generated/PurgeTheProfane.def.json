@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "PurgeTheProfane", "name": "Purge the Profane",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 2}},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+      ]},
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}
