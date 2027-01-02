@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Recoil", "name": "Recoil",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "PlayersDiscard", "who": "You", "count": 1},
+        "noun": "ThatPlayer"
+      },
+      "targets": [{
+        "description": "target permanent",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

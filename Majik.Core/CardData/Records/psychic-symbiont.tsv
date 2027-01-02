@@ -1,0 +1,5 @@
+card	line	proved by	text
+Psychic Symbiont	hash	4b18d5b2bba3b7f5	
+Psychic Symbiont	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{B} Creature — Nightmare Horror 3/3
+Psychic Symbiont	1	family:combat-keyword(flying)	Flying
+Psychic Symbiont	2	family:triggered(watched-event;When ~ enters^ target opponent discards a card and you draw a card.)	When this creature enters, target opponent discards a card and you draw a card.

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ViciousRumors", "name": "Vicious Rumors",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+        "printedSource": "Vicious Rumors"
+      }},
+      {
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Opponents"}, "count": 1},
+        "join": "Sentence"
+      },
+      {
+        "effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Opponents"}, "count": 1},
+        "join": "CommaThen", "subject": "Shared"
+      },
+      {"effect": {"$type": "GainLife", "amount": 1}, "join": "Sentence"}
+    ]}}
+  }]}
+}

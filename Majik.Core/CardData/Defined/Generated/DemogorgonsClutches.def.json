@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DemogorgonsClutches", "name": "Demogorgon's Clutches",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 2}},
+        {
+          "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 2},
+          "join": "Comma", "subject": "Shared"
+        },
+        {
+          "effect": {"$type": "LoseLife", "who": "Target", "amount": 2},
+          "join": "CommaAnd", "subject": "Shared"
+        }
+      ]},
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}

@@ -1,0 +1,38 @@
+# Players discard the printed number of cards at the right step in multi-part instructions.
+Arbiter of Woe
+Arcane Omens
+Assassin's Strike
+Bad Deal
+Basilica Bell-Haunt
+Cephalid Broker
+Cephalid Looter
+Davriel's Shadowfugue
+Demogorgon's Clutches
+Desecrated Earth
+Dimir Cutpurse
+Dismal Failure
+Dragon Mage
+Fill with Fright
+Frightful Delusion
+Horrifying Revelation
+Lore Broker
+Magus of the Wheel
+Mental Agony
+Mind Burst
+Mind Drain
+Mind Sludge
+Mindculling
+Noggle Ransacker
+Psychic Symbiont
+Purge the Profane
+Rakshasa's Secret
+Reckless Scholar
+Recoil
+Siren of the Silent Song
+Stupor
+Tendrils of Despair
+Tormented Thoughts
+Urza's Guilt
+Vicious Rumors
+Voices from the Void
+Wheel of Fate

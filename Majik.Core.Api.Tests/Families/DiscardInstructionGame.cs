@@ -60,7 +60,7 @@ internal sealed partial record DiscardInstructionGame(string Who, int Count, boo
             { Context.Reason: DecisionReason.FromHand } decision && decision.For == seat);
     }
 
-    internal Action<int> Watch(TestGame game, Player you, Player? named)
+    internal Action<int> Watch(TestGame game, Player you, Player? named, bool includesMyriadCopies = false)
     {
         var before = game.Players.Select(seat => (Seat: seat, Hand: seat.Zones.Hand.Count)).ToArray();
         var events = game.Record<DiscardedEvent>();
@@ -68,7 +68,8 @@ internal sealed partial record DiscardInstructionGame(string Who, int Count, boo
         {
             foreach (var (seat, hand) in before)
             {
-                var expected = Names(seat, you, named) ? Math.Min(hand, (long)Count * times) : 0;
+                var affected = Names(seat, you, named) || includesMyriadCopies && game.Game.AreOpponents(you.Id, seat.Id);
+                var expected = affected ? Math.Min(hand, (long)Count * times) : 0;
                 Assert.Equal(expected, events.Count(item => item.Player == seat));
             }
         };

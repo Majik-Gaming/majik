@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ArcaneOmens", "name": "Arcane Omens",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "PlayersDiscard",
+        "who": {"$type": "Target", "slot": 0},
+        "count": 1, "amount": "DefinedX", "quantity": "CastManaSpent.Colors"
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "RecklessScholar", "name": "Reckless Scholar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 1}},
+        {
+          "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 1},
+          "join": "CommaThen", "subject": "Shared"
+        }
+      ]},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}
