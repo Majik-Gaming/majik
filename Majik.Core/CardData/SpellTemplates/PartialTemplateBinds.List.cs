@@ -633,7 +633,6 @@ public static partial class PartialTemplateBinds
         @"In Thrall to the Pit",
         @"Incendiary Command",
         @"Incendiary Flow",
-        @"Increasing Ambition",
         @"Increasing Devotion",
         @"Increasing Savagery",
         @"Increasing Vengeance",
