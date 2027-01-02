@@ -1,0 +1,5 @@
+card	line	proved by	text
+Paladin of Atonement	hash	41330247a286a0df	
+Paladin of Atonement	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Vampire Knight 1/1
+Paladin of Atonement	1	family:triggered(watched-event;At the beginning of each upkeep^ if you lost life last turn^ put a +1/+1 counter on ~.)	At the beginning of each upkeep, if you lost life last turn, put a +1/+1 counter on this creature.
+Paladin of Atonement	2	family:triggered(dies;When ~ dies^ you gain life equal to its toughness.)	When this creature dies, you gain life equal to its toughness.

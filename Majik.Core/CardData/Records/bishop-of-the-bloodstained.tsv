@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bishop of the Bloodstained	hash	9e23f7a2b792db8c	
+Bishop of the Bloodstained	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Vampire Cleric 3/3
+Bishop of the Bloodstained	1	family:triggered(watched-event;When ~ enters^ target opponent loses 1 life for each Vampire you control.)	When this creature enters, target opponent loses 1 life for each Vampire you control.

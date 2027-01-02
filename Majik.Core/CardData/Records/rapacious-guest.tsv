@@ -1,0 +1,7 @@
+card	line	proved by	text
+Rapacious Guest	hash	558769e2099f3d54	
+Rapacious Guest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Halfling Citizen 2/2
+Rapacious Guest	1	family:combat-keyword(menace)	Menace
+Rapacious Guest	2	family:triggered(watched-event;Whenever one or more creatures you control deal combat damage to a player^ create a Food token.)	Whenever one or more creatures you control deal combat damage to a player, create a Food token.
+Rapacious Guest	3	family:triggered(watched-event;Whenever you sacrifice a Food^ put a +1/+1 counter on ~.)	Whenever you sacrifice a Food, put a +1/+1 counter on this creature.
+Rapacious Guest	4	family:triggered(watched-event;When ~ leaves the battlefield^ target opponent loses life equal to its power.)	When this creature leaves the battlefield, target opponent loses life equal to its power.
