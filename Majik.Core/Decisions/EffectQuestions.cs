@@ -427,13 +427,12 @@ internal static class EffectQuestions
     internal static Task<ICard?> FromRevealedAsync(
         this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<ICard> revealed,
         IReadOnlyList<ICard> eligible, bool optional, string label, Game.EffectCast? casting, CancellationToken ct) =>
-        decisions.Ask(
-            new ChooseOne<ICard>(
-                player, new DecisionContext(DecisionReason.FromRevealed, label) { View = view, Casting = casting }, eligible, optional)
-            {
-                Shown = revealed,
-            },
-            ct);
+        decisions.Ask(RevealedPick(player, revealed, eligible, optional,
+            new DecisionContext(DecisionReason.FromRevealed, label) { View = view, Casting = casting }), ct);
+
+    internal static ChooseOne<ICard> RevealedPick(Player player, IReadOnlyList<ICard> revealed,
+        IReadOnlyList<ICard> eligible, bool optional, DecisionContext information) =>
+        new(player, information, eligible, optional) { Shown = revealed };
 
     /// <summary>A card of a pile (a graveyard, the cards outside the game).</summary>
     public static Task<ICard?> FromPileAsync(
@@ -468,7 +467,7 @@ internal static class EffectQuestions
             candidates,
             optional);
 
-    private static ChooseOne<ICard> PileCard(
+    internal static ChooseOne<ICard> PileCard(
         Player player, IReadOnlyList<ICard> candidates, string label, BotIntent intent, bool optional) =>
         new(
             player,

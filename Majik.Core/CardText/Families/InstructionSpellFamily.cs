@@ -110,7 +110,8 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     // Only a row that takes the dependent clause together with its instruction may read it.
     private protected override bool ReadsLeaning(string paragraph)
     {
-        if (ParleyRow.IsSpell(paragraph) || LookAndTakePhrase.HasFallback(paragraph)) return true;
+        if (ParleyRow.IsSpell(paragraph) || LookAndTakePhrase.HasFallback(paragraph)
+            || MillThenTakeRow.NamesOwnMill(paragraph)) return true;
         foreach (var row in SpellInstructionRow.All)
             if (row.ReadsLeaning(paragraph)) return true;
         // These references name cards, a choice or the two ends of a redirected hit within this same printed paragraph
@@ -143,7 +144,8 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
 
     private protected override bool Accepts(SpellDef spell) => RowOf(spell, out var ambiguous) is not null || !ambiguous && Exposed(spell) is not null;
 
-    internal override bool ReferencesStayInParagraph(SpellDef spell) => RowOf(spell, out _)?.ReferencesStayInParagraph == true;
+    internal override bool ReferencesStayInParagraph(SpellDef spell) =>
+        spell.Effect is EffectDef.MillThenTake || RowOf(spell, out _)?.ReferencesStayInParagraph == true;
 
     private protected override string PartitionOfFrame(SpellDef spell) => RowOf(spell, out _)?.Id ?? Exposed(spell)!.Id;
 

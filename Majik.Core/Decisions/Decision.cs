@@ -191,6 +191,9 @@ public sealed record LibraryDistributionPick(bool Bottom, IReadOnlyList<ICard> P
     /// <summary>The best card for the player who picks: into the hand, or kept on top of their own library.</summary>
     internal bool ToHandFromTop { get; init; }
 
+    /// <summary>A public permanent that receives a counter if the optional hand choice is declined.</summary>
+    internal Permanent? CounterInstead { get; init; }
+
     /// <summary>The picked card leaves the top of its owner's library for good.</summary>
     internal bool TakesAway { get; init; }
 

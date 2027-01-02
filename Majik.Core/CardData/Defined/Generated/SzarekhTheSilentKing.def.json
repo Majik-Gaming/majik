@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "SzarekhTheSilentKing", "name": "Szarekh, the Silent King",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{B}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Necron"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Szarekh"},
+        "effect": {"$type": "MillThenTake", "count": 3,
+          "what": {"$type": "Either",
+            "left": {"$type": "Both",
+              "left": {"$type": "Type", "value": "Artifact"},
+              "right": {"$type": "Type", "value": "Creature"}
+            },
+            "right": {"$type": "Subtype", "value": "Vehicle"},
+            "usesAnd": false
+          },
+          "called": "CardsMilledThisWay", "nounStyle": "RepeatedNoun"
+        },
+        "word": "My Will Be Done"
+      }
+    ]
+  }]}
+}

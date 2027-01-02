@@ -1822,7 +1822,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (ctx?.LibraryDistribution is { ToTimedExile: true } timed)
             return Task.FromResult(BotPolicies.TopSelection.PickTimedExile(ctx.Self, eligible, timed));
         if (ctx?.LibraryDistribution?.ToHandFromTop == true)
-            return Task.FromResult(BotPolicies.TopSelection.Pick(ctx.Self, eligible));
+            return Task.FromResult(BotPolicies.MillHandPolicy.Pick(ctx, eligible));
         if (BattlefieldTopSelection.TryPickOne(ctx, eligible, optional, out var entrant))
             return Task.FromResult(entrant);
         if (eligible == null || eligible.Count == 0)

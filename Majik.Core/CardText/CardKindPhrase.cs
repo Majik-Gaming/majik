@@ -5,6 +5,9 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardText;
 
+/// <summary>Whether the kinds of a card share the noun and the article (CR 205.2b).</summary>
+public enum CardNounStyle { Shared, RepeatedNoun, RepeatedArticle }
+
 /// <summary>The kind of card before the word "card", with its article: "a land", "a creature or land", "a permanent", "an
 /// artifact, creature, or land". One or two kinds are <see cref="CostModifierFamily"/>'s words; a longer list prints with
 /// commas, which that reader does not write. A card of any listed kind qualifies (CR 205.2b).</summary>
@@ -125,6 +128,7 @@ internal static class CardKindPhrase
         CostSpellFilter.Both both
             when SourceIn(both.Left, writer) is { } left && SourceIn(both.Right, writer) is { } right =>
             $"new CostSpellFilter.Both({left}, {right})",
+        CostSpellFilter.ManaValueAtMost bound => $"new CostSpellFilter.ManaValueAtMost({DefinitionLiterals.Number(bound.Maximum)})",
         CostSpellFilter.PermanentCard => "new CostSpellFilter.PermanentCard()",
         CostSpellFilter.Multicolored => "new CostSpellFilter.Multicolored()",
         CostSpellFilter.Either { UsesAnd: false } either

@@ -52,7 +52,8 @@ internal sealed class OrderedLibraryPicksEffectGame : TriggeredEffectGame
         Snapshot was, Snapshot now, int firings) => Games.GetOrCreateValue(game).Happened!(firings);
 
     private static TriggerInstructionGame? Played(string effect) => TriggerInstructionGame.All.SingleOrDefault(game =>
-        game is MillThenTakeInstructionGame && (game.Words.Contains(effect) || Mills.Contains(effect))
+        game is MillThenTakeInstructionGame take && (take.Plays(effect) || Mills.Contains(effect))
+        || game is MillThenReturnInstructionGame && game.Words.Contains(effect)
         || game is RevealTopAndPlaceInstructionGame reveal && reveal.Plays(effect));
 
     // CR 121.1, 401.4: three drawn and two of the hand back on top, shown to nobody.

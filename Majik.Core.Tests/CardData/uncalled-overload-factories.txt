@@ -442,7 +442,6 @@ OverlordOfTheMistmoorsFactory
 PainfulQuandaryFactory
 PashalikMonsFactory
 PatchworkAutomatonFactory
-PatientNaturalistFactory
 PawpatchRecruitFactory
 PeltCollectorFactory
 PentadPrismFactory

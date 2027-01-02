@@ -143,6 +143,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ReturnHostRow.Partition)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = CoinActivationGame.Partition)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "become-form")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "mill-then-take")]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);
@@ -800,6 +801,19 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
 
         Assert.NotEqual(await Call(CoinFace.Heads), await Call(CoinFace.Tails));
     }
+
+    [Fact, ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "mill-then-take")]
+    public Task MillForHandUnderAnotherController() => Sweep("mill-then-take", Variant.ControlChange);
+
+    [Fact, ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "mill-then-take")]
+    public async Task MillForHandAtFourSeats()
+    {
+        using var floor = TestGame.AtLeastSeats(4);
+        await Sweep("mill-then-take", Variant.ThreeSeats);
+    }
+
+    [Fact, ProvesFamily(FamilyId, Scenario.Copy, Partition = "mill-then-take")]
+    public Task MillForHandOnCopiedPermanent() => Sweep("mill-then-take", Variant.Copy);
 
     [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(FamilyId, Scenario.ControlChange, Partition = CoinActivationGame.Partition)]
