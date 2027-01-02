@@ -1,0 +1,6 @@
+card	line	proved by	text
+Grappling Hook	hash	bc1d87489214b605	
+Grappling Hook	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Equipment
+Grappling Hook	1	family:static-bonus(equipped double strike)	Equipped creature has double strike.
+Grappling Hook	2	family:triggered(watched-event;Whenever equipped creature attacks^ you may have target creature block it this turn if able.)	Whenever equipped creature attacks, you may have target creature block it this turn if able.
+Grappling Hook	3	family:equip({4})	Equip {4}

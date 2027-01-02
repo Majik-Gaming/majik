@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Congregate", "name": "Congregate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "GainLife",
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "HasCardType", "type": "Creature"}
+          }}},
+          "multiplier": 2
+        },
+        "who": {"$type": "Target", "slot": 0}
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

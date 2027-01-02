@@ -11,7 +11,7 @@ public sealed class StartYourEnginesCheck : IStateBasedActionCheck
     public void Find(SbaContext ctx)
     {
         HashSet<Player>? starters = null;
-        var permanents = ctx.Permanents;
+        var permanents = ctx.SpeedCandidates;
         for (var i = 0; i < permanents.Count; i++)
         {
             var permanent = permanents[i];

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pardic Firecat	hash	796fd25c52119384	
+Pardic Firecat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Elemental Cat 2/3
+Pardic Firecat	1	family:combat-keyword(haste)	Haste
+Pardic Firecat	2	family:count-as-named-card(Flame Burst count it as a card named Flame Burst)	If this card is in a graveyard, effects from spells named Flame Burst count it as a card named Flame Burst.

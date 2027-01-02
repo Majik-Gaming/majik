@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shepherd of Rot	hash	46b451a947710d11	
+Shepherd of Rot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Cleric 1/1
+Shepherd of Rot	1	family:simple-activation(counted;{T}: Each player loses 1 life for each Zombie on the battlefield.)	{T}: Each player loses 1 life for each Zombie on the battlefield.

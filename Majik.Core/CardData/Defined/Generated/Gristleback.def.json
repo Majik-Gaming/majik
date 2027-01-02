@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Gristleback", "name": "Gristleback",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Boar", "Beast"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Bloodthirst", "value": 1},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+        "effect": {"$type": "GainLife", "amount": {"$type": "SourcePower", "printedReference": "this creature"
+        }}
+      }
+    ]
+  }]}
+}

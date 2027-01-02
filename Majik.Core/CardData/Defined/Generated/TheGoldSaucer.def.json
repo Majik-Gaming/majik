@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "TheGoldSaucer", "name": "The Gold Saucer",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Town"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "FlipCoins", "flipper": "You", "count": 1, "called": true,
+          "clauses": [{
+            "outcome": "Win",
+            "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+          }]
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}"},
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              "AnyObject",
+              {"$type": "HasCardType", "type": "Artifact"}
+            ]},
+            "count": 2, "noun": "two artifacts"
+          }
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

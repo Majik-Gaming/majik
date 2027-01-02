@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pyric Salamander	hash	d0ab8ff4874be9bd	
+Pyric Salamander	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Salamander 1/1
+Pyric Salamander	1	family:joined-activation(;{R}: This creature gets +1/+0 until end of turn. Sacrifice this creature at the beginning of the next end step.)	{R}: This creature gets +1/+0 until end of turn. Sacrifice this creature at the beginning of the next end step.

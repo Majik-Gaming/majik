@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sword of Kaldra	hash	da8c4b1b2a39506f	
+Sword of Kaldra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Legendary Artifact — Equipment
+Sword of Kaldra	1	family:equipped-creature-gets(+5/+5)	Equipped creature gets +5/+5.
+Sword of Kaldra	2	family:triggered(watched-event;Whenever equipped creature deals damage to a creature^ exile that creature.)	Whenever equipped creature deals damage to a creature, exile that creature.
+Sword of Kaldra	3	family:equip({4})	Equip {4}

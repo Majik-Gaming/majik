@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "TraverseEternity", "name": "Traverse Eternity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Draw", "count": {"$type": "InView", "expression": {
+      "$type": "GreatestManaValueOf",
+      "selector": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        "AnyObject", "IsHistoricObject", "ControlledByYou"
+      ]}}
+    }}}}
+  }]}
+}

@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "Shimmercreep", "name": "Shimmercreep",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "InView", "expression": {"$type": "DistinctOf",
+            "selector": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              "AnyObject", "ControlledByYou"
+            ]}},
+            "measure": "Color"
+          }},
+          "then": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": "X"}},
+            {"effect": {"$type": "GainLife", "amount": "X"}, "join": "And"}
+          ]}
+        },
+        "word": "Vivid"
+      }
+    ]
+  }]}
+}

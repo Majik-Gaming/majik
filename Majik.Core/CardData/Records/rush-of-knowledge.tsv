@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rush of Knowledge	hash	d0892d9002acf75f	
+Rush of Knowledge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Sorcery
+Rush of Knowledge	1	family:spell-instruction(counted;draw cards equal to the greatest mana value among permanents you control)	Draw cards equal to the greatest mana value among permanents you control.

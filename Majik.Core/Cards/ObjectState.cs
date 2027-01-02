@@ -299,7 +299,7 @@ internal sealed class ExileStatus
 
 /// <summary>CR 614.12 — the choices a permanent can have made as it entered, one
 /// typed slot for each kind.</summary>
-internal sealed class ChoiceSlots
+internal sealed record ChoiceSlots
 {
     /// <summary>A creature type (CR 205.3m): Cavern of Souls, Plague Engineer.</summary>
     public string? CreatureType;

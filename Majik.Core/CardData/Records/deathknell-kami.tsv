@@ -1,0 +1,6 @@
+card	line	proved by	text
+Deathknell Kami	hash	c364812fbda5a3cd	
+Deathknell Kami	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Spirit 0/1
+Deathknell Kami	1	family:combat-keyword(flying)	Flying
+Deathknell Kami	2	family:joined-activation(;{2}: This creature gets +1/+1 until end of turn. Sacrifice it at the beginning of the next end step.)	{2}: This creature gets +1/+1 until end of turn. Sacrifice it at the beginning of the next end step.
+Deathknell Kami	3	family:soulshift(1)	Soulshift 1
