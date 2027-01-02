@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dimir Cutpurse	hash	cbc5a4b1892d5df3	
+Dimir Cutpurse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Creature — Spirit 2/2
+Dimir Cutpurse	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ that player discards a card and you draw a card.)	Whenever this creature deals combat damage to a player, that player discards a card and you draw a card.

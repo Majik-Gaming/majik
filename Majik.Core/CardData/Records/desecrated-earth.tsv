@@ -1,0 +1,4 @@
+card	line	proved by	text
+Desecrated Earth	hash	0fac615b7f56a761	
+Desecrated Earth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Sorcery
+Desecrated Earth	1	family:target-controller-spell(discards;destroy target land. Its controller discards a card)	Destroy target land. Its controller discards a card.

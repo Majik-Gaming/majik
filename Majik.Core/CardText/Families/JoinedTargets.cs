@@ -57,10 +57,24 @@ internal static class JoinedTargets
         && (firstZone is ZoneSelector { Zone: Zones.ZoneType.Battlefield } && secondZone is ZoneSelector { Zone: Zones.ZoneType.Battlefield }
             || firstZone.IsOwnedGraveyard && secondZone.IsOwnedGraveyard);
 
+    // A dependent player step uses a request already made by an earlier step (CR 115.1, 608.2c).
+    internal static bool FitsStep(EffectDef.Instructions joined, int index, TriggerInstructionRow row,
+        IReadOnlyList<TargetSpec> targets, ref int addressed)
+    {
+        var step = joined.Steps[index];
+        var local = Local(step);
+        if (row.TakesJoined(local, [])) return true;
+        if (joined.Subjects.Count != 0
+            && joined.Subjects[index] is EffectDef.StepSubject.Shared or EffectDef.StepSubject.ThatPlayer)
+            return step.TargetPlayerSlot is int slot && (uint)slot < (uint)addressed
+                && JoinedInstructionSteps.TakesSlot(row, local, targets[slot]);
+        return addressed < targets.Count && JoinedInstructionSteps.TakesSlot(row, local, targets[addressed++]);
+    }
+
     internal static bool Independent(EffectDef.Instructions joined, IReadOnlyList<TargetSpec> targets)
     {
         if (joined.Steps.Count is < 2 or > 3 || targets.Count != 2 || OrderedSteps.HasPermanentRider(joined)
-            || joined.Subjects.Contains(EffectDef.StepSubject.Shared)
+            || joined.Subjects.Any(subject => subject is EffectDef.StepSubject.Shared or EffectDef.StepSubject.ThatPlayer)
             || targets.Any(target => target.CountIsX || target.MaximumQuantity is not null || target.Filter.ReadsAnnouncedX))
             return false;
         var declared = 0;

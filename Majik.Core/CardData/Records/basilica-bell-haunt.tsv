@@ -1,0 +1,4 @@
+card	line	proved by	text
+Basilica Bell-Haunt	hash	60551c3d710820de	
+Basilica Bell-Haunt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W}{B}{B} Creature — Spirit 3/4
+Basilica Bell-Haunt	1	family:triggered(watched-event;When ~ enters^ each opponent discards a card and you gain 3 life.)	When this creature enters, each opponent discards a card and you gain 3 life.

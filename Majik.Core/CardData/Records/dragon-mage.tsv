@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragon Mage	hash	756a83c96307bad6	
+Dragon Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Dragon Wizard 5/5
+Dragon Mage	1	family:combat-keyword(flying)	Flying
+Dragon Mage	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ each player discards their hand^ then draws seven cards.)	Whenever this creature deals combat damage to a player, each player discards their hand, then draws seven cards.
