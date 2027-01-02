@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tajic, Blade of the Legion	hash	7ebf33f4beb755fa	
+Tajic, Blade of the Legion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Legendary Creature — Human Soldier 2/2
+Tajic, Blade of the Legion	1	family:indestructible(this)	Indestructible
+Tajic, Blade of the Legion	2	family:triggered(watched-event;Battalion — Whenever ~ and at least two other creatures attack^ ~ gets +5/+5 until end of turn.)	Battalion — Whenever Tajic and at least two other creatures attack, Tajic gets +5/+5 until end of turn.

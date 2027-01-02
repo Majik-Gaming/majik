@@ -1,0 +1,4 @@
+card	line	proved by	text
+Daring Skyjek	hash	5b522a3cd232490a	
+Daring Skyjek	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Knight 3/1
+Daring Skyjek	1	family:triggered(watched-event;Battalion — Whenever ~ and at least two other creatures attack^ ~ gains flying until end of turn.)	Battalion — Whenever this creature and at least two other creatures attack, this creature gains flying until end of turn.

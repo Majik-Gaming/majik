@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "HaazdaMarshal", "name": "Haazda Marshal",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DeclaredGroup", "form": "SourceAndOthers", "atLeast": 2,
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["White"],
+        "subtypes": ["Soldier"], "keywords": ["Lifelink"]
+      }
+    }]
+  }]}
+}

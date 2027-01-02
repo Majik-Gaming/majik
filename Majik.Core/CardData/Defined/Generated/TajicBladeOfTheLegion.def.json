@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "TajicBladeOfTheLegion", "name": "Tajic, Blade of the Legion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DeclaredGroup", "form": "SourceAndOthers", "atLeast": 2,
+          "printedReference": "Tajic"
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "Tajic"},
+          "power": 5, "toughness": 5, "duration": "UntilEndOfTurnDuration"
+        },
+        "word": "Battalion"
+      }
+    ]
+  }]}
+}

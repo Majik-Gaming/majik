@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "GlisterBairn", "name": "Glister Bairn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G/U}{G/U}{G/U}", "types": ["Creature"], "subtypes": ["Ouphe"], "power": 1,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "DistinctOf",
+          "selector": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject", "ControlledByYou"
+          ]}},
+          "measure": "Color"
+        }},
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": "X", "toughness": "X", "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{
+        "description": "another target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }],
+      "word": "Vivid"
+    }]
+  }]}
+}

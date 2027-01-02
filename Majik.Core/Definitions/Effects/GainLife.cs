@@ -101,7 +101,7 @@ public abstract partial record EffectDef
 
         // CR 119.10: a counted gain of nothing is no gain.
         internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>
-            Amount.AsCounted is null ? null : Amount.AboveZero;
+            Amount.AsCounted is null && Amount is not QuantityDef.TargetPower ? null : Amount.AboveZero;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {

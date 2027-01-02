@@ -11,7 +11,7 @@ public abstract partial record Affected
     {
         internal override bool OnlyWhileACreature => false;
 
-        internal override object? CombatForecastObject(Permanent subject, object side, Player? namedPlayer) => namedPlayer;
+        internal override object? CombatForecastObject(Permanent? subject, object? side, Player? namedPlayer) => namedPlayer;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) => Wording != EventPlayerWording.ThatPlayer
             ? $"new Affected.TriggeringPlayer(Wording: EventPlayerWording.{Wording})"
@@ -28,7 +28,7 @@ public abstract partial record Affected
 
         internal override bool OnlyWhileACreature => false;
 
-        internal override object? CombatForecastObject(Permanent subject, object side, Player? namedPlayer) => subject.Controller;
+        internal override object? CombatForecastObject(Permanent? subject, object? side, Player? namedPlayer) => subject?.Controller;
 
         internal override string SourceIn(DefinitionSourceWriter writer) => "new Affected.TriggeringPermanentController()"
             + (PrintedReference is { } words ? $" {{ PrintedReference = {writer.Self(words)} }}" : "");

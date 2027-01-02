@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wojek Halberdiers	hash	212fe5334daa30ac	
+Wojek Halberdiers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Creature — Human Soldier 3/2
+Wojek Halberdiers	1	family:triggered(watched-event;Battalion — Whenever ~ and at least two other creatures attack^ ~ gains first strike until end of turn.)	Battalion — Whenever this creature and at least two other creatures attack, this creature gains first strike until end of turn.

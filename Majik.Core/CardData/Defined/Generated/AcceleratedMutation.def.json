@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "AcceleratedMutation", "name": "Accelerated Mutation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "GreatestManaValueOf", "selector": {
+          "$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": ["AnyObject", "ControlledByYou"]}
+        }}},
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": "X", "toughness": "X", "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

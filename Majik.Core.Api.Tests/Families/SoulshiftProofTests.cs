@@ -136,7 +136,7 @@ public sealed class SoulshiftProofTests(ITestOutputHelper output)
         var refused = CardPlayability.RefusedIn(pool, repo);
         pool.Except(refused.Select(card => card.Name)).Should().BeEquivalentTo(new[]
         {
-            "Body of Jukai", "Burr Grafter", "Elder Pine of Jukai", "Scuttling Death", "Crawling Filth", "Forked-Branch Garami", "Gibbering Kami", "Hundred-Talon Kami", "Kami of Empty Graves",
+            "Body of Jukai", "Burr Grafter", "Deathknell Kami", "Elder Pine of Jukai", "Scuttling Death", "Crawling Filth", "Forked-Branch Garami", "Gibbering Kami", "Hundred-Talon Kami", "Kami of Empty Graves",
             "Kami of Lunacy", "Kami of the Palace Fields", "Kami of the Tended Garden", "Nightsoil Kami", "Promised Kannushi", "Rootrunner", "Thousand-legged Kami",
             "Thief of Hope", "Torii Watchward", "Venerable Kumo", "Vine Kami", "Pus Kami", "Harbinger of Spring", "Moonlit Strider", "Kami of the Honored Dead",
         });
@@ -150,25 +150,22 @@ public sealed class SoulshiftProofTests(ITestOutputHelper output)
         {
             refusal.Reason.Should().NotBeNullOrWhiteSpace();
             var generation = DefinitionGenerator.Generate(repo.GetByName(refusal.Name)!);
-            if (refusal.Name == "Deathknell Kami")
-                generation.Card.Should().NotBeNull("its activation now reads, and it still needs a release record");
-            else
-                generation.Card.Should().BeNull(refusal.Name);
+            generation.Card.Should().BeNull(refusal.Name);
             output.WriteLine($"{refusal.Name} — {refusal.Reason} Generator: {string.Join("; ", generation.Refusals)}.");
         }
     }
 
-    [Fact]
-    public async Task DeathknellKamisGeneratedActivationPumpsThenSacrificesItAndTriggersSoulshift()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task DeathknellKamisActivationPumpsThenSacrificesItAndTriggersSoulshift(int seats)
     {
         const string name = "Deathknell Kami";
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var generated = DefinitionGenerator.Generate(card).Card;
-        Assert.NotNull(generated);
-        using var game = Table.New(atLeast: 3);
+        using var game = Table.New(atLeast: seats);
         var you = game.Alice;
         game.SetTurn(you, turn: 2);
-        var source = (Permanent)game.Place(you, DefinitionBuild.Build(generated.Definition, you));
+        var source = (Permanent)game.Place(you, name);
         var spirit = Spirit(game, you, "Returning Spirit", 1);
         var activation = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
         var line = PrintedLines.Of(card).Single(printed => printed.Number == 2).Text;
@@ -223,22 +220,7 @@ public sealed class SoulshiftProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Multiple)]
     public Task Copy_TriggersEvenAfterTheTokenCeasesToExist(string partition) => Sweep(partition, Variant.Copy);
 
-    private async Task Sweep(string partition, Variant variant)
-    {
-        var proof = new SoulshiftProof();
-        if (partition != One)
-        {
-            await proof.Sweep(partition, variant, Play, output);
-            return;
-        }
-
-        // Deathknell Kami is the only printed Soulshift 1 and has no release record yet.
-        using var game = Table.New(variant, ScenarioKit.Library);
-        var table = Table.Of(game);
-        var bearer = game.Place(table.Owner, proof.Build(table.Owner, new("soulshift", "1")));
-        if (variant is Variant.Copy or Variant.ControlChange) bearer = table.TakeNow(bearer);
-        await PlayDeath(game, bearer, table.You, [1]);
-    }
+    private Task Sweep(string partition, Variant variant) => new SoulshiftProof().Sweep(partition, variant, Play, output);
 
     [Theory]
     [InlineData("1", 1)]

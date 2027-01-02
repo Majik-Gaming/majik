@@ -1,0 +1,5 @@
+card	line	proved by	text
+Taunting Arbormage	hash	cf8903ca8bd7eb26	
+Taunting Arbormage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Wizard 2/3
+Taunting Arbormage	1	HeldCombatCardsInAGameTests.OnlyKickedArbormageRequiresTheTargetsBlockers, family:kicker-keyword({3})	Kicker {3}
+Taunting Arbormage	2	HeldCombatCardsInAGameTests.OnlyKickedArbormageRequiresTheTargetsBlockers, family:triggered(watched-event;When ~ enters^ if it was kicked^ all creatures able to block target creature this turn do so.)	When this creature enters, if it was kicked, all creatures able to block target creature this turn do so.

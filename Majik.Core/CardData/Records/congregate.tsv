@@ -1,0 +1,4 @@
+card	line	proved by	text
+Congregate	hash	c8a4f4367fc4d03d	
+Congregate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Congregate	1	CountedAmountReleaseSpellTests.LifeSpellsCountAtResolutionAndAfterAnEarlierInstruction, family:spell-instruction(counted;target player gains 2 life for each creature on the battlefield)	Target player gains 2 life for each creature on the battlefield.

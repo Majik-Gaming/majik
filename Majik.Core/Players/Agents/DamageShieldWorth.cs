@@ -75,6 +75,8 @@ internal static class DamageShieldWorth
     {
         const int mostForecastUses = 8;
         if (uses > mostForecastUses || activation.OnceEachTurn) return false;
+        if (EndStepActivationWorth.IsDelayedShield(activation))
+            return EndStepActivationWorth.CanPayRepeatedMana(game, activation, uses);
         if (activation.Costs is [PayLifeCost life])
         {
             if (saving is null) return false;

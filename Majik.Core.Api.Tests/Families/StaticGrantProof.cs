@@ -229,7 +229,7 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         seen.Beside.Should().Be((1, 1, ""), "only the attached creature is affected");
         seen.Theirs.Should().Be((1, 1, ""), "only the attached creature is affected");
         seen.Others.Should().Be(0, "no other creature has the trigger");
-        seen.Outcome.Should().Be(StaticGrantLinesInAGameTests.Expected(parts), "the quoted trigger does what is printed, once");
+        seen.Outcome.Should().Be(StaticGrantLinesInAGameTests.Expected(parts, nonlands: 3), "the quoted trigger does what is printed, once");
         seen.TriggersAfter.Should().Be(0, "the grant ends with its source (CR 611.3a)");
     }
 

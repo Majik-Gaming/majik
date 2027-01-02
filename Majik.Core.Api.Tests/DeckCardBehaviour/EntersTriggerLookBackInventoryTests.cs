@@ -62,6 +62,7 @@ public sealed class EntersTriggerLookBackInventoryTests
     /// permanent leaves at once. Shrink-only; each names its item.</summary>
     private static readonly Dictionary<string, string> LostAllowed = new(StringComparer.Ordinal)
     {
+        ["Bishop of the Bloodstained"] = "correct: the Vampires you control are counted as it resolves, without the Bishop (CR 608.2h)",
         ["Champion of Dusk"] = "correct: the Vampires you control are counted as it resolves, without the Champion (CR 608.2h)",
         ["Cursed Courtier"] = "correct: a Role token attached to a creature that has left is not created (CR 303.4i)",
         ["Dragonhawk, Fate's Tempest"] = "correct: the creatures with power 4 or greater are counted as it resolves, without Dragonhawk (CR 608.2h); the table has no other",
@@ -171,7 +172,8 @@ public sealed class EntersTriggerLookBackInventoryTests
     /// <summary>Everything a resolving ability can change, except the
     /// permanent itself.</summary>
     private static string Snapshot(LiveTable t, ICard self, bool trackCreatureState, bool trackGoad, bool trackGroupTap,
-        bool tapsOwnLands, bool trackHexproof, bool trackDetain, bool trackSuspect, Permanent? auraHost, int privateLooks, Permanent? colorTarget)
+        bool tapsOwnLands, bool trackHexproof, bool trackDetain, bool trackSuspect, Permanent? auraHost, int privateLooks,
+        Permanent? colorTarget, Permanent? mustBeBlocked)
     {
         static string CreatureState(Permanent permanent)
         {
@@ -215,8 +217,12 @@ public sealed class EntersTriggerLookBackInventoryTests
             var ring = p.Ring is { } emblem ? $"; tempted {emblem.TemptCount}" : "";
             return $"life {p.LifeTotal}; energy {p.EnergyCounters}; hand {hand} {Names(ZoneType.Hand)}; library {library}; battlefield {Names(ZoneType.Battlefield)}; graveyard {Names(ZoneType.Graveyard)}; exile {Names(ZoneType.Exile)}; turns skipped {skippedTurns}{ring}";
         }
+        // CR 509.1c. The continuous requirement changes which blocker declarations are legal.
+        var blocks = mustBeBlocked is null ? 0 : new BlockRequest(t.Bob, [mustBeBlocked],
+            [(Permanent)t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears")], t.Facade.Game.Services.Effects,
+            t.Facade.Game.Services.AttackRestrictions).RequirementsToObey;
         // CR 726.1, 726.3. Becoming the monarch changes no zone or life total. Compare seats across games.
-        return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name} | scries {t.Prompts.Count(p => p.ScryView is { Count: > 0 })} | private looks {privateLooks}";
+        return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name} | scries {t.Prompts.Count(p => p.ScryView is { Count: > 0 })} | private looks {privateLooks} | required blocks {blocks}";
     }
 
     private static bool AttachesOnEntry(TriggeredAbilityDef frame) =>
@@ -428,6 +434,10 @@ public sealed class EntersTriggerLookBackInventoryTests
             _ => null,
         } : null;
         var kicked = kickedWay is not null;
+        var mustBeBlocked = entryEffects.Any(effect => effect is EffectDef.RestrictCombat
+            { Who: Affected.Target, Requirement.Action: DeclarationAction.BeBlocked })
+            ? (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears") : null;
+        if (mustBeBlocked is not null) t.TargetOrder.Enqueue(mustBeBlocked.InstanceId);
         var grantsCreatureKeyword = entryEffects.Any(effect => effect is EffectDef.GrantKeywords { Who: Affected.Target });
         var trackCreatureState = kicked || pumpsAndGrants || grantsCreatureKeyword || damageByPower || damagesGroup
             || bonusByPower || targetsOutsideHost;
@@ -492,7 +502,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             .Where(exiled => !ReferenceEquals(exiled, card)).Select(exiled => exiled.InstanceId);
         void TakeAfter()
         {
-            after = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain, suspectEntry.Success, auraHost, privateLooks, colorTarget);
+            after = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain, suspectEntry.Success, auraHost, privateLooks, colorTarget, mustBeBlocked);
             newlyExiled = Exiled().Any(id => !exileBefore.Contains(id));
             attached = attachesOnEntry && card is Permanent { AttachedTo: not null };
         }
@@ -540,7 +550,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                 if (affectsTapped)
                     foreach (var seat in t.Facade.Seats)
                         ((Permanent)t.In(seat, ZoneType.Battlefield, "Grizzly Bears")).Tap();
-                before = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain, suspectEntry.Success, auraHost, privateLooks, colorTarget);
+                before = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain, suspectEntry.Success, auraHost, privateLooks, colorTarget, mustBeBlocked);
                 exileBefore.UnionWith(Exiled());
                 return LiveTable.Cast(card) with { CastOptionId = kickedWay };
             },

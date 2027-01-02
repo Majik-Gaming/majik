@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ShepherdOfRot", "name": "Shepherd of Rot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Cleric"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "LoseLife", "who": "EachPlayer",
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Zombie"}
+          }}},
+          "multiplier": 1
+        }
+      }
+    }]
+  }]}
+}
