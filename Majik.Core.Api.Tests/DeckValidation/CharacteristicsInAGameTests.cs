@@ -337,15 +337,7 @@ public sealed partial class CharacteristicsInAGameTests
         if (DestroysUpToOneOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.DeclineTargets = true;
 
         var face = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0];
-        var sacrificesOnDecline = face?.Abilities.Any(ability =>
-            ability is TriggeredAbilityDef
-            {
-                When: TriggerDef.EntersSelf, If: null,
-                Effect: EffectDef.MayPay
-                {
-                    Form: EffectDef.PaymentForm.Unless, Price: CostDef.Sacrifice, Otherwise: EffectDef.SacrificeSource,
-                },
-            }) == true;
+        var sacrificesOnDecline = SacrificesWhenEntryPriceDeclined(face);
         // CR 603.5, 118.5, 118.12a: decline the optional exile, entry sacrifice price, or counter payment.
         if (sacrificesOnDecline || CounterSpellGame.OffersCounterPayment(face?.Spell?.Effect)
             || MayExileACreatureOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? ""))
@@ -706,6 +698,17 @@ public sealed partial class CharacteristicsInAGameTests
 
     // ── lands ───────────────────────────────────────────────────────────
 
+    private static bool SacrificesWhenEntryPriceDeclined(FaceDef? face) => face?.Abilities.Any(ability =>
+        ability is TriggeredAbilityDef
+        {
+            When: TriggerDef.EntersSelf, If: null,
+            Effect: EffectDef.MayPay
+            {
+                Form: EffectDef.PaymentForm.Unless, Price: CostDef.Sacrifice or CostDef.ReturnPermanents,
+                Otherwise: EffectDef.SacrificeSource,
+            },
+        }) == true;
+
     private static async Task LandIsPlayedAsALand(Printed printed)
     {
         // #4999 — a land whose own enters ability returns a land returns itself
@@ -723,6 +726,8 @@ public sealed partial class CharacteristicsInAGameTests
         if (returnsALand) t.PreferTargets.Add(t.Alice.Zones.Battlefield.GetCards().Single().InstanceId);
         var land = t.In(t.Alice, ZoneType.Hand, printed.Name);
         var face = (land as Card)?.Definition?.Faces[0];
+        var sacrificesOnDecline = SacrificesWhenEntryPriceDeclined(face);
+        if (sacrificesOnDecline) t.YesNoAnswer = false;
         CardSnapshotDto? asEntered = null;
         t.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
         {
@@ -760,7 +765,9 @@ public sealed partial class CharacteristicsInAGameTests
         second.Zone.Should().Be(ZoneType.Hand, "the second land play is refused");
         t.Problems.Where(p => !p.Contains("PlayLandCommand rejected", StringComparison.Ordinal)).Should().BeEmpty();
 
-        if (!HasDepartureTrigger(face, land.Zone))
+        if (sacrificesOnDecline)
+            land.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} is sacrificed after declining its entry price (CR 701.21a)");
+        else if (!HasDepartureTrigger(face, land.Zone))
             land.Zone.Should().Be(ZoneType.Battlefield, $"{printed.Name} entered the battlefield");
         asEntered.Should().NotBeNull($"{printed.Name} entered before any departure");
         var snap = land.Zone == ZoneType.Battlefield ? Snapshot(t, land) : asEntered!;

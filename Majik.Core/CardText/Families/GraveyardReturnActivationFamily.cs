@@ -31,7 +31,7 @@ public sealed class GraveyardReturnActivationFamily : ActivatedLineFamily
         && line.Contains(": Return target ", StringComparison.Ordinal) && !LineText.IsA(card, "Land");
 
     private protected override bool AcceptsCost(CostDef cost) =>
-        base.AcceptsCost(cost) || cost is CostDef.ReturnPermanents
+        base.AcceptsCost(cost) || cost is CostDef.ReturnPermanents { OrdinaryPrice: true }
         || ActivationCostRows.Accepts(ActivationCostRows.AnnouncedMana, cost);
 
     private protected override EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar)

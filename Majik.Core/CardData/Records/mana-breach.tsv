@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mana Breach	hash	49ef1515d6791bb8	
+Mana Breach	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Mana Breach	1	ReturnPriceInAGameTests.ManaBreachAsksTheCaster, family:triggered(watched-event;Whenever a player casts a spell^ that player returns a land they control to its owner's hand.)	Whenever a player casts a spell, that player returns a land they control to its owner's hand.

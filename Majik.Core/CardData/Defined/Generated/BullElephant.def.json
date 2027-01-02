@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "BullElephant", "name": "Bull Elephant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elephant"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "ReturnPermanents", "count": 2, "noun": "two Forests"},
+        "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+        "form": "Unless"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bull Elephant	hash	bf9883d71a27d9ad	
+Bull Elephant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elephant 4/4
+Bull Elephant	1	ReturnPriceInAGameTests.EntryPaysWithTheCompleteLivePrice, family:triggered(watched-event;When ~ enters^ sacrifice it unless you return two Forests you control to their owner's hand.)	When this creature enters, sacrifice it unless you return two Forests you control to their owner's hand.

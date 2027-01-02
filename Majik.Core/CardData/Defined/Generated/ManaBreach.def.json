@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ManaBreach", "name": "Mana Breach",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "APlayer", "spell": null, "nth": null, "targetsAtCast": "None"},
+      "effect": {"$type": "ReturnChosenToOwnersHand",
+        "from": {"filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          "ControlledByYou"
+        ]}}},
+        "who": "TriggeringPlayer"
+      }
+    }]
+  }]}
+}
