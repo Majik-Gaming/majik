@@ -117,7 +117,7 @@ internal static class MillHandPolicy
         var self = game.Self;
         if (game.LibraryDistribution?.FromMill != true) return TopSelection.Pick(self, eligible);
         var pick = BestReturns(self, eligible, 1).FirstOrDefault();
-        if (pick is null || game.LibraryDistribution?.CounterInstead is not
+        if (pick is null || game.MillCounterInstead is not
             { IsPresentOnBattlefield: true, Controller: { } owner } source || owner != self
             || !OutsideCardPolicy.IsLand(pick)) return pick;
 

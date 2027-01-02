@@ -20,7 +20,7 @@ internal static class PublicHandSelection
             : new DecisionContext(DecisionReason.FromRevealed, label)
             {
                 View = resolution.Game?.ForLibraryDistribution(new LibraryDistributionPick(false, [])
-                    { FromMill = true, CounterInstead = counterInstead }),
+                    { FromMill = true }, counterInstead),
             });
 
         var offer = Offer();

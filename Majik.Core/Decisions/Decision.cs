@@ -194,9 +194,6 @@ public sealed record LibraryDistributionPick(bool Bottom, IReadOnlyList<ICard> P
     /// <summary>Choose only from the public batch just milled (CR 701.17c).</summary>
     internal bool FromMill { get; init; }
 
-    /// <summary>The permanent that receives a counter when the optional mill pick is declined.</summary>
-    internal Permanent? CounterInstead { get; init; }
-
     /// <summary>The picked card leaves the top of its owner's library for good.</summary>
     internal bool TakesAway { get; init; }
 
