@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mark of Mutiny	hash	f8cf52ebc91f1d5d	
+Mark of Mutiny	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Mark of Mutiny	1	family:ordered-steps-spell(gain control of target creature until end of turn. Put a +1/+1 counter on it and untap it. That creature gains haste until end of turn)	Gain control of target creature until end of turn. Put a +1/+1 counter on it and untap it. That creature gains haste until end of turn.

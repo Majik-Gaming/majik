@@ -266,7 +266,8 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
         bool whileOnBattlefield = false,
         ObjectTracking tracking = ObjectTracking.ThisObject,
         AbilityGrant? grant = null,
-        ICard? durationSource = null)
+        ICard? durationSource = null,
+        Player? durationController = null)
     {
         Grant = grant;
         _def = def;
@@ -278,7 +279,7 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
         _tracking = tracking;
         if (anchor is not null) Tracks(anchor, tracking);
         if (def.Duration is DurationDef.Conditional condition)
-            BindDuration(condition, durationSource, you);
+            BindDuration(condition, durationSource, durationController ?? you);
     }
 
     internal void BindDuration(DurationDef.Conditional condition, ICard? source, Player? controller) =>

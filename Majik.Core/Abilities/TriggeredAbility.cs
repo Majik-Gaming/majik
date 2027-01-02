@@ -1604,6 +1604,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 ? offered with { Question = $"{card.Name}: draw {amount} {(amount == 1 ? "card" : "cards")}?" }
                 : offered;
         }
+        if (BorrowedCreaturePolicy.ControlOf(frame.Effect) is { } control)
+            return BorrowedCreaturePolicy.ResolutionGain(frame.Effect, control,
+                new Definitions.EffectContext(context, Source as ICard)) > 0
+                ? offered : offered with { Intent = BotIntent.NoBenefit };
         // A "may" that would only remove or harm what the controller controls helps nobody: no bot accepts it.
         if (frame.Effect.DescribeRecipientChange() is { Helps: false, Temporary: false, Returns: false }
             && AimsOnlyAtOwnPermanents(context.ChosenTargets, controller))

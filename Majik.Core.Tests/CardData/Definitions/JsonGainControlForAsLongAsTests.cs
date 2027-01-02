@@ -201,7 +201,7 @@ public class JsonGainControlForAsLongAsTests
     public void SowerFactory_PureShape_NoServiceNoThrow()
     {
         // The subject is the overload that is given no service.
-        var sower = Majik.Core.CardData.Factories.SowerOfTemptationFactory.Create(_alice);
+        var sower = Majik.Core.CardData.NamedCardFactory.Create("Sower of Temptation", _alice);
         sower.Should().NotBeNull();
         sower.Abilities.OfType<TriggeredAbility>().Should().ContainSingle();
     }

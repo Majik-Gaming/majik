@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "ConqueringManticore", "name": "Conquering Manticore",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Manticore"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GainControl",
+            "who": {"$type": "Target", "slot": 0},
+            "duration": "UntilEndOfTurnDuration"
+          }},
+          {
+            "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+            "join": "Sentence", "subject": "ThatCreature"
+          },
+          {
+            "effect": {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 0},
+              "keywords": [{"name": "Haste"}],
+              "duration": "UntilEndOfTurnDuration"
+            },
+            "join": "Sentence", "subject": "It"
+          }
+        ]},
+        "targets": [{
+          "description": "target creature an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByAnOpponent"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

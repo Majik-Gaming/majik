@@ -324,6 +324,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // What a row of the product holds has its games. The exclusions below are of what no row holds.
         if (WatchedEventPartition.Matches(mandatory)) return (mandatory, targets);
         if (read is EffectDef.BecomeForm { Subject: not null }) return null;
+        if (BorrowedQuotedTriggerRow.IsUnprovedVariant(read)) return null;
         if (read is EffectDef.Instructions && TriggerProduct.InstructionOf(read) is JoinedRow joined
             && !joined.AcceptsEvent(trigger, read, condition)) return null;
         // Putting a creature from a private look onto the battlefield is paired with the attack event only.
@@ -380,10 +381,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? EntryBecomeCopyPartition.Render(node)
             ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)
             ?? (CastManaValueBouncePartition.Matches(node) ? CastManaValueBouncePartition.Instruction : null)
-            ?? (node.Effect is EffectDef.GainControl control
-                ? control.Duration is null ? DeathGainControlPartition.Render(node, renderer)
-                    : ExpendArtifactControlPartition.Render(node, renderer)
-                : null)
+            ?? (DeathGainControlPartition.Reserves(node) ? DeathGainControlPartition.Render(node, renderer) : null)
+            ?? (ExpendArtifactControlPartition.Reserves(node) ? ExpendArtifactControlPartition.Render(node, renderer) : null)
             ?? (node.When is TriggerDef.Expend || TriggeredLineFamily.IsFilteredCastOpponentDamage(node)
                 ? FixedOpponentDamage.Render(node.Effect) : null)
             ?? (WatchedEventPartition.Watches(node.When)

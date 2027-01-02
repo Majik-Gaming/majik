@@ -168,6 +168,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             || NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities.OfType<TriggeredAbilityDef>().Any(frame =>
                 frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.BecomeForm { Duration: DurationDef.Conditional form } }
                 && form.Conditions.Any(term => term is { Object: DurationObject.Source, State: DurationState.OnBattlefield })) == true
+            || Regex.IsMatch(SelfAsTilde(name, text), @"gain control of [^.]+ for as long as (?:you control (?:~|this creature)|(?:~|this creature) remains on the battlefield)\.")
             || Regex.IsMatch(SelfAsTilde(name, text), @"until\s+(?:~|this\s+[a-z]+)\s+leaves\s+the\s+battlefield", RegexOptions.IgnoreCase);
     }
 
@@ -246,6 +247,11 @@ public sealed class EntersTriggerLookBackInventoryTests
         var entryEffects = triggers
             .Where(frame => frame.When is TriggerDef.EntersSelf or TriggerDef.EntersOrAttacksSelf or TriggerDef.EntersOrDiesSelf)
             .Select(frame => frame.Effect).ToArray();
+        // CR 611.2. Choose a permanent of the other seat so gaining it changes the board.
+        var gainControl = entryEffects.Any(effect => effect is EffectDef.GainControl || effect.DescribeBorrowedTarget() is not null);
+        var controlTargetName = oracle.Contains("target Goat", StringComparison.Ordinal) ? "Mountain Goat"
+            : oracle.Contains("gain control of target artifact", StringComparison.Ordinal) ? "Mind Stone"
+            : "Grizzly Bears";
         var bolster = entryEffects.Any(effect => effect is EffectDef.KeywordAction { Action: KeywordActionKind.Bolster });
         var endure = entryEffects.Any(effect => effect is EffectDef.KeywordAction { Action: KeywordActionKind.Endure });
         var blightUnlessPaid = entryEffects.Any(effect => effect is EffectDef.MayPay
@@ -344,6 +350,10 @@ public sealed class EntersTriggerLookBackInventoryTests
         if (oracle.Contains("gets -X/-X until end of turn, where X is your devotion to black", StringComparison.Ordinal))
             board = [.. board, "Walking Corpse", "Walking Corpse"];
         // CR 603.4. The condition is true when the source arrives and remains true after it leaves.
+        if (gainControl && oracle.Contains("if you control two or more Gates", StringComparison.Ordinal))
+            board = [.. board, "Boros Guildgate", "Izzet Guildgate"];
+        if (gainControl && controlTargetName == "Mountain Goat")
+            oppositeBoard = [.. oppositeBoard, controlTargetName];
         var needsBlackPermanent = Regex.IsMatch(oracle, EntersSelf + ", if you control a black permanent,", EntersSelf.Options);
         if (needsBlackPermanent) board = [.. board, "Walking Corpse"];
         foreach (var trigger in triggers)
@@ -446,6 +456,8 @@ public sealed class EntersTriggerLookBackInventoryTests
             else if (suspectEntry.Value.Contains("target creature you control", StringComparison.Ordinal))
                 t.PreferTargets.Add(bear.InstanceId);
         }
+        if (gainControl)
+            t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, controlTargetName).InstanceId);
         if (goadEntry.Success)
             t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears").InstanceId);
         if (auraHost is not null) t.TargetOrder.Enqueue(auraHost.InstanceId);

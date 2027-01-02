@@ -194,6 +194,7 @@ public static class InstructionWorth
 
     public static int? ActivationGain(IActivatedAbility ability, GameContext game)
     {
+        if (BorrowedCreaturePolicy.ActivationGain(ability, game) is { } control) return control;
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Effect: var effect } } concrete
             || !effect.HasInstructionValue && GroupDamageWorth.SweepIn(effect) is null
                 && GroupDamageWorth.AnnouncedShapeOf(effect) is null

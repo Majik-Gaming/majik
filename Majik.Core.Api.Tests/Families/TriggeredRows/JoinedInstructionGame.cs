@@ -80,6 +80,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal static bool Designation(string words) => words is SuspectAndToken or LifeAndSuspect or TapAndGoad or TapAndGoadOptional or CounterAndGoad;
     private const string TapAndStun = "tap up to one target artifact or creature. Put a stun counter on it";
+    private readonly GainControlInstructionGame _control = new();
     private readonly TurnChangeGroupInstructionGame _group = new();
     private readonly PhaseOutInstructionGame _phasing = new();
     private readonly UpToGoadInstructionGame _goading = new();
@@ -127,7 +128,13 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private const string GoadThenPhase = GoadOne + " and " + Counter + ". This creature phases out";
 
     internal override IReadOnlyList<string> Words => [DrawThenPhase, LifeAndPhase, GoadThenPhase, .. Wordings.Keys, .. Steps.Keys,
-        .. SeatChanges, Unblockable, LifeGain, LifeThenReturn, TapAndCrown, ThatPlayerAndYou, SourcePowerDamage];
+        .. SeatChanges, Unblockable, LifeGain, LifeThenReturn, TapAndCrown, ThatPlayerAndYou, SourcePowerDamage,
+        GainControlInstructionGame.BorrowAndReady];
+
+    internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
+        words == GainControlInstructionGame.BorrowAndReady
+            ? at is SelfEntryEventGame ? ["When this creature enters"] : []
+            : base.HeadsFor(at, words);
 
     internal override bool Hosted(string words) => words == TapAndCrown;
 
@@ -154,6 +161,11 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
                 Assert.DoesNotContain(theirs, request.LegalCandidates);
                 return [target];
             };
+            return;
+        }
+        if (GainControlInstructionGame.Reads(words))
+        {
+            _control.Arrange(game, you, source, head, words);
             return;
         }
         if (JoinedInstructionObservation.Read(words) is { ChecksCounterThreshold: true })
@@ -278,6 +290,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
                 size(times);
             };
         }
+        if (GainControlInstructionGame.Reads(words)) return _control.Watch(game, you, source, words);
         if (words == SuspectAndToken)
         {
             var detective = TriggeredCreatureToken.Read("c" + words[(words.IndexOf(". ", StringComparison.Ordinal) + 3)..])!;

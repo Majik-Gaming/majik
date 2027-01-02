@@ -33,8 +33,10 @@ internal sealed class YourCastEventGame : TriggerEventGame
         ["green and blue"] = "{G/U}", ["black and green"] = "{B/G}",
     };
 
+    private const string TargetsSource = "Whenever you cast a spell that targets this creature";
+
     internal override bool PlaysPrintedHead(string head) =>
-        head is OpponentNoncreature or TargetsOpposingCreature
+        head is OpponentNoncreature or TargetsOpposingCreature or TargetsSource
         || head.StartsWith(BothColors, StringComparison.Ordinal) && Hybrid.ContainsKey(head[BothColors.Length..])
         || base.PlaysPrintedHead(head);
 

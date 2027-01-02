@@ -200,7 +200,7 @@ public class JsonAbilityGainControlTests
     {
         // The single-arg overload (no service) must still build a valid card.
         // The subject is the overload that is given no service.
-        var conscripts = Majik.Core.CardData.Factories.ZealousConscriptsFactory.Create(_alice);
+        var conscripts = Majik.Core.CardData.NamedCardFactory.Create("Zealous Conscripts", _alice);
         conscripts.Should().NotBeNull();
         conscripts.Abilities.OfType<TriggeredAbility>().Should().ContainSingle();
     }

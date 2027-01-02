@@ -1,0 +1,4 @@
+card	line	proved by	text
+Entrancing Melody	hash	48779e56ce66e3e7	
+Entrancing Melody	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{U}{U} Sorcery
+Entrancing Melody	1	family:spell-instruction(gain-control;gain control of target creature with mana value X)	Gain control of target creature with mana value X.
