@@ -206,6 +206,15 @@ internal static class TargetControllerSpellGame
     internal static async Task Plays(string name, Variant variant)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        if (TargetControllerDiscardGame.Reads(row))
+        {
+            await TargetControllerDiscardGame.Play(name, variant);
+            if (variant == Variant.Plain && row.OracleText!.Contains("unless", StringComparison.Ordinal))
+                await TargetControllerDiscardGame.Play(name, variant, pay: true);
+            if (variant == Variant.Plain && row.OracleText!.StartsWith("Destroy target creature", StringComparison.Ordinal))
+                await TargetControllerDiscardGame.Play(name, variant, indestructible: true);
+            return;
+        }
         var paragraph = ParagraphOf(row);
         var debt = Owed(paragraph);
         using var game = Table.New(variant, ScenarioKit.Library);
@@ -362,8 +371,12 @@ internal static class TargetControllerSpellGame
     /// came back as a new object.</summary>
     internal static async Task CounteredAndBlinked(string name, Variant variant)
     {
-        _ = variant;
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        if (TargetControllerDiscardGame.Reads(row))
+        {
+            await TargetControllerDiscardGame.Play(name, variant, invalid: true);
+            return;
+        }
         using var game = Table.New(Variant.Plain, ScenarioKit.Library);
         var (you, foe) = (game.Alice, game.Bob);
         game.SetTurn(you);

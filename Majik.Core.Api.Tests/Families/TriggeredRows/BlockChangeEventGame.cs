@@ -16,9 +16,11 @@ internal sealed class BlockChangeEventGame : TriggerEventGame
     private const string WatchAttacker = "Whenever this creature becomes blocked";
     private const string WatchPair = WatchAttacker + " by a creature";
     private const string WatchUnblocked = "Whenever this creature attacks and isn't blocked";
+    private const string WatchEither = "Whenever this creature blocks or becomes blocked by a creature";
 
     internal override string Id => BlockChangeRow.Name;
     internal override IReadOnlyList<string> Heads => [WatchBlocker, WatchAttacker, WatchPair, WatchUnblocked];
+    internal override bool PlaysPrintedHead(string head) => head == WatchEither || base.PlaysPrintedHead(head);
     internal override bool ItNamesSourceFor(string head) => head != WatchBlocker;
 
     internal static bool NamesOtherCreature(string head) => head is WatchBlocker or WatchPair;
@@ -35,6 +37,12 @@ internal sealed class BlockChangeEventGame : TriggerEventGame
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
         var other = game.Players.Last(seat => seat != you);
+        if (head == WatchEither)
+        {
+            await SelfMeetsCreatureInCombatEventGame.Combat(game, you, other, source, Creature(game, other),
+                Majik.Core.StateMachine.StepStateType.DeclareBlockers, watch);
+            return;
+        }
         var attacker = head == WatchBlocker ? other : you;
         var defender = head == WatchBlocker ? you : other;
         var subject = head == WatchBlocker ? Creature(game, attacker) : source;

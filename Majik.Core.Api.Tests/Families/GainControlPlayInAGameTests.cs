@@ -1,6 +1,7 @@
 using Majik.Bot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -147,11 +148,24 @@ public sealed class GainControlPlayInAGameTests
         Lands(game, "Island", lands);
         game.Place(game.Alice, name, ZoneType.Hand);
         Seat(game, client);
+        ChooseNumber? number = null;
+        game.Services.Decisions.Decided += entry => number = entry.Decision as ChooseNumber ?? number;
+        var casts = new List<SpellCastEvent>();
+        game.Services.EventBus.Subscribe<SpellCastEvent>(cast =>
+        {
+            if (cast.Spell.Card.Name == name) casts.Add(cast);
+        });
 
         await game.RunTurnAsync(game.Alice);
 
         var taken = Assert.Single(board, creature => creature.Controller == game.Alice);
         Assert.Equal(wanted, taken.Name);
+        var announced = Assert.Single(casts).Spell.ChosenX;
+        Assert.NotNull(announced);
+        Assert.NotNull(number);
+        Assert.True(number.Check(announced.Value).IsLegal);
+        var manaValue = CurrentCharacteristics.ManaValue(taken);
+        Assert.True(name == "Dominate" ? manaValue <= announced : manaValue == announced);
     }
 
     [Theory]

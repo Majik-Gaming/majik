@@ -1,0 +1,4 @@
+card	line	proved by	text
+Woodlurker Mimic	hash	8421c49fe0002b53	
+Woodlurker Mimic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B/G} Creature — Shapeshifter 2/1
+Woodlurker Mimic	1	family:triggered(watched-event;Whenever you cast a spell that's both black and green^ ~ has base power and toughness 4/5 until end of turn and gains wither until end of turn.)	Whenever you cast a spell that's both black and green, this creature has base power and toughness 4/5 until end of turn and gains wither until end of turn.

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "DragonMage", "name": "Dragon Mage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon", "Wizard"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "PlayersDiscard",
+            "who": {"$type": "Each", "group": "Each"},
+            "count": 1, "amount": "Hand"
+          }},
+          {
+            "effect": {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 7},
+            "join": "CommaThen", "subject": "Shared"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

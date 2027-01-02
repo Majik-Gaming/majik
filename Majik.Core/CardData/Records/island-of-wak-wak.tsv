@@ -1,0 +1,4 @@
+card	line	proved by	text
+Island of Wak-Wak	hash	2761d96b005f9f95	
+Island of Wak-Wak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Island of Wak-Wak	1	family:simple-activation(become-form;{T}: Target creature with flying has base power 0 until end of turn.)	{T}: Target creature with flying has base power 0 until end of turn.

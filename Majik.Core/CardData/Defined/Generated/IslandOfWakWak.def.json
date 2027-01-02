@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "IslandOfWakWak", "name": "Island of Wak-Wak",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "power": 0,
+        "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0}
+      },
+      "targets": [{
+        "description": "target creature with flying",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "flying"}
+        ]}}
+      }]
+    }]
+  }]}
+}

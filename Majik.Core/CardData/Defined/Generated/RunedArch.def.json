@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "RunedArch", "name": "Runed Arch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{X}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0, "distributive": true, "noEach": true},
+          "restrictions": ["CannotBeBlocked"]
+        },
+        "targets": [{
+          "description": "X target creatures with power 2 or less",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "PowerCompared", "value": 2, "atLeast": false}
+          ]}},
+          "min": 0, "max": 2147483647, "countIsX": true
+        }]
+      }
+    ]
+  }]}
+}

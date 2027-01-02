@@ -227,13 +227,19 @@ public sealed class TotalCostKeywordsInAGameTests
 
     [Theory]
     [MemberData(nameof(AssistCases))]
+    [ProvesKeywordMechanism(KeywordEnforcement.TotalCostPayment, "Gang Up", "Assist")]
     public async Task AssistPaysTheLockedPriceOrRewindsBothPlayers(string name, AssistCase scenario)
     {
         using var game = new TestGame(carol: new(), dave: new(), playersGame: true);
         var caster = game.Alice;
         var helper = game.Players[3];
         var spell = game.Place(caster, name, ZoneType.Hand);
-        var target = name == "Out of Bounds" ? await TargetSpellAsync(game, game.Bob) : null;
+        var target = name switch
+        {
+            "Out of Bounds" => (object)await TargetSpellAsync(game, game.Bob),
+            "Gang Up" => game.Place(game.Bob, "Wall of Wood"),
+            _ => null,
+        };
         game.Place(game.Bob, "Craw Wurm");
         ((Permanent)game.Place(game.Bob, "Hill Giant")).Tap();
         game.Place(caster, "Grizzly Bears");
@@ -253,7 +259,8 @@ public sealed class TotalCostKeywordsInAGameTests
             .Select(_ => (Permanent)game.Place(helper, "Wastes")).ToArray();
         if (scenario == AssistCase.OneOfTwo) ((Permanent)game.Place(game.Carol, "Wastes")).Tap();
 
-        var casterAgent = new PaymentAgent(game.Script(caster), shortfall > 0 ? helper : null);
+        var casterAgent = new PaymentAgent(game.Script(caster), shortfall > 0 ? helper : null,
+            useScriptedTargets: target is not null);
         if (printed.HasX) casterAgent.Numbers.Enqueue(scenario == AssistCase.SourceGone ? 1 : 2);
         game.SetAgent(caster, casterAgent);
         var helperAgent = new PaymentAgent(game.Script(helper), null);
@@ -296,6 +303,7 @@ public sealed class TotalCostKeywordsInAGameTests
         game.SetAgent(caster, game.Script(caster));
         game.SetAgent(helper, game.Script(helper));
         await game.ResolveAsync();
+        if (name == "Gang Up") ((Permanent)target!).Zone.Should().Be(ZoneType.Graveyard);
     }
 
     [Fact]
@@ -572,7 +580,7 @@ public sealed class TotalCostKeywordsInAGameTests
     }
 
     private sealed class PaymentAgent(ScriptedAgent script, Player? helper,
-        IReadOnlyDictionary<string, ICard>? payers = null) : StubAgent, IPlayerAgent
+        IReadOnlyDictionary<string, ICard>? payers = null, bool useScriptedTargets = false) : StubAgent, IPlayerAgent
     {
         internal Queue<int> Numbers { get; } = new();
 
@@ -592,7 +600,8 @@ public sealed class TotalCostKeywordsInAGameTests
         }
 
         public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext context, TargetRequest request, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<object>>([.. request.LegalCandidates.Take(request.MinTargets)]);
+            useScriptedTargets ? script.ChooseTargetsAsync(context, request, ct)
+                : Task.FromResult<IReadOnlyList<object>>([.. request.LegalCandidates.Take(request.MinTargets)]);
 
         public Task<PaymentAnswer> ChoosePaymentAsync(GameContext context, PaymentRequest request, CancellationToken ct) =>
             script.ChoosePaymentAsync(context, request, ct);

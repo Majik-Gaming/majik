@@ -17,6 +17,7 @@ internal class SelfAttackEventGame : TriggerEventGame
     internal override bool ItNamesSource => true;
 
     internal override IReadOnlyList<string> Heads => ["Whenever this creature attacks", "When this creature attacks"];
+    internal override bool PlaysPrintedHead(string head) => head == "Whenever this land attacks" || base.PlaysPrintedHead(head);
 
     // Another creature attacks with it: its attack is no event of the source (CR 508.3a).
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
@@ -26,6 +27,17 @@ internal class SelfAttackEventGame : TriggerEventGame
         source.ClearSummoningSickness();
         var foe = game.Players.Last(seat => seat != you);
         game.SetTurn(you);
+        if (source.Abilities.OfType<ActivatedAbility>().FirstOrDefault(ability =>
+                ability.Definition is ActivatedAbilityDef { Effect: EffectDef.AnimateSelf }) is { } animation)
+        {
+            game.Script(you).QueuePriorityAt(StepStateType.BeginningOfCombat, _ =>
+            {
+                game.AddMana(you, animation.Costs.OfType<Majik.Core.Costs.ManaCostCost>().Single().CostFor(you).ToString());
+                return new PriorityAction.ActivateAbility(animation, []);
+            });
+        }
+        else if (head == "Whenever this land attacks" && !source.IsEffectivelyCreature())
+            InstructionGame.Wake(game, source);
         if (source.Abilities.OfType<ActivatedAbility>().FirstOrDefault(ability =>
                 ability.Definition is ActivatedAbilityDef { Effect: EffectDef.BecomeCrewed }) is { } crew)
         {

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crater Elemental	hash	7503fbbdc53272b5	
+Crater Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Elemental 0/6
+Crater Elemental	1	family:targeted-damage-activation(permanent;{R}%2C {T}%2C Sacrifice this creature: It deals 4 damage to target creature.)	{R}, {T}, Sacrifice this creature: It deals 4 damage to target creature.
+Crater Elemental	2	family:simple-activation(become-form;Formidable — {2}{R}: This creature has base power 8 until end of turn. Activate only if creatures you control have total power 8 or greater.)	Formidable — {2}{R}: This creature has base power 8 until end of turn. Activate only if creatures you control have total power 8 or greater.

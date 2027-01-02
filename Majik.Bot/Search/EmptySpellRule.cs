@@ -115,7 +115,9 @@ internal static class EmptySpellRule
             return XSweep.Worth(ctx, self, group, x, paysLife: XCastRule.PaysXLife(definition)) is not > 0;
         }
 
-        if (DiscardWorth.HoldsRevealedHandSpell(definition, card, ctx)) return true;
+        // A discard with a rider can gain something even when the target has an empty hand (CR 608.2c).
+        if (DiscardWorth.JoinedSpellValue(definition, card, ctx) is { } joinedDiscard) return joinedDiscard <= 0;
+        if (DiscardWorth.HoldsSpell(definition, card, ctx, alternative)) return true;
         if (definition.WouldChangeSomething is not null)
         {
             int? x = definition.HasVariableX

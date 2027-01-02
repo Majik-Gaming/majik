@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "RestlessVinestalk", "name": "Restless Vinestalk",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{G}", "{U}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{G}{U}"}],
+        "effect": {"$type": "AnimateSelf", "power": 5, "toughness": 5, "subtypes": ["Plant"],
+          "colors": ["Green", "Blue"], "keywords": ["Trample"], "addedTypes": [],
+          "replaceCreatureSubtypes": false, "retainedType": "Land"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this land"},
+        "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "power": 3,
+          "saysBaseSize": true,
+          "subject": {"$type": "Target", "slot": 0},
+          "toughness": 3
+        },
+        "targets": [{
+          "description": "up to one other target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0,
+          "rules": {"notItsSource": true}
+        }]
+      }
+    ]
+  }]}
+}

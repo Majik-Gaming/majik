@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BelligerentYearling", "name": "Belligerent Yearling",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Dinosaur"},
+          "another": true
+        },
+        "effect": {"$type": "BecomeForm", "printedReference": "this creature",
+          "duration": "UntilEndOfTurnDuration", "power": "TriggeringCreaturePower", "saysBaseSize": true,
+          "sizeSyntax": "HavePossessive"
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

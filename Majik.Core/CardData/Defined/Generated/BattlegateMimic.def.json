@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "BattlegateMimic", "name": "Battlegate Mimic",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R/W}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Both",
+          "left": {"$type": "Color", "value": "Red"},
+          "right": {"$type": "Color", "value": "White"}
+        },
+        "nth": null, "targetsAtCast": "None", "saysBothColors": true
+      },
+      "effect": {"$type": "BecomeForm", "printedReference": "this creature",
+        "duration": "UntilEndOfTurnDuration", "keywords": ["First strike"], "power": 4,
+        "repeatsDuration": true, "saysBaseSize": true, "toughness": 2
+      }
+    }]
+  }]}
+}

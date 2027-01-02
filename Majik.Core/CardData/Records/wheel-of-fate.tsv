@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wheel of Fate	hash	9ef415a9af99e51b	
+Wheel of Fate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Sorcery
+Wheel of Fate	1	family:suspend-keyword(4—{1}{R})	Suspend 4—{1}{R}
+Wheel of Fate	2	family:ordered-steps-spell(each player discards their hand; then draws seven cards)	Each player discards their hand, then draws seven cards.

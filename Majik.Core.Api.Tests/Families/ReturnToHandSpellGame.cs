@@ -40,7 +40,7 @@ internal sealed class ReturnToHandSpellGame : BoardSpellGame
             "target tapped creature" => Is(c, "Creature") && ((Permanent)c).IsTapped,
             "target enchanted permanent" => ReferenceEquals(c, enchanted),
             "target permanent" => true,
-            "target nonland permanent" => !Is(c, "Land"),
+            "target nonland permanent" or "X target nonland permanents" => !Is(c, "Land"),
             "target permanent you control" => ReferenceEquals(c.Controller, me),
             "target artifact" => Is(c, "Artifact"),
             "two target creatures" or "up to two target creatures" or "up to three target creatures" => Is(c, "Creature"),
@@ -53,7 +53,8 @@ internal sealed class ReturnToHandSpellGame : BoardSpellGame
         var named = all.Where(Named).ToList();
         // As many as the words ask for, another player's first.
         var count = phrase.StartsWith("two ", StringComparison.Ordinal) || phrase.StartsWith("up to two ", StringComparison.Ordinal) ? 2
-            : phrase.StartsWith("up to three ", StringComparison.Ordinal) ? 3 : 1;
+            : phrase.StartsWith("up to three ", StringComparison.Ordinal) ? 3
+            : phrase.StartsWith("X ", StringComparison.Ordinal) ? X : 1;
         var chosen = named.OrderByDescending(c => ReferenceEquals(c.Controller, foe)).Take(count).ToArray();
         // Each chosen card is in its owner's hand; every other stays, but for an Aura left with nothing to enchant.
         var stays = all.Where(c => !chosen.Contains(c) && !(c == aura && chosen.Contains(enchanted))).ToList();

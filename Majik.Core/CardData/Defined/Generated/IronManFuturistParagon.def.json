@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "IronManFuturistParagon", "name": "Iron Man, Futurist Paragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Human", "Hero"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "BecomeForm", "artifactCreature": true, "keywords": ["Flying"], "power": 5,
+          "saysBaseSize": true,
+          "subject": {"$type": "Target", "slot": 0},
+          "toughness": 5
+        },
+        "targets": [{
+          "description": "target artifact or creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

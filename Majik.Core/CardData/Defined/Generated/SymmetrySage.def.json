@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "SymmetrySage", "name": "Symmetry Sage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 0, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCastOrCopied", "spell": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Instant"},
+          "right": {"$type": "Type", "value": "Sorcery"},
+          "usesAnd": false
+        }},
+        "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "power": 2,
+          "saysBaseSize": true,
+          "subject": {"$type": "Target", "slot": 0}
+        },
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }],
+        "word": "Magecraft"
+      }
+    ]
+  }]}
+}

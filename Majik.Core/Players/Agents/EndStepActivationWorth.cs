@@ -16,18 +16,6 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Prices the object a temporary combat change or shield gives up at the next end step (CR 603.7, 608.2c).</summary>
 internal static class EndStepActivationWorth
 {
-    internal static bool HasCombatActivation(Player player)
-    {
-        var board = player.Zones.Battlefield.CardsView;
-        for (var i = 0; i < board.Count; i++)
-        {
-            var abilities = board[i].Abilities;
-            for (var j = 0; j < abilities.Count; j++)
-                if (abilities[j] is IActivatedAbility ability && IsCombatActivation(ability)) return true;
-        }
-        return false;
-    }
-
     internal static bool IsCombatActivation(IActivatedAbility ability) => ability is ActivatedAbility
     {
         Definition: ActivatedAbilityDef { Effect: EffectDef.Instructions

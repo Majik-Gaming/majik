@@ -1,0 +1,4 @@
+card	line	proved by	text
+Davriel's Shadowfugue	hash	ab59758ff7b91bc6	
+Davriel's Shadowfugue	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Davriel's Shadowfugue	1	family:ordered-steps-spell(target player discards two cards and loses 2 life)	Target player discards two cards and loses 2 life.

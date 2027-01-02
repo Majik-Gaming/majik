@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "NoggleRansacker", "name": "Noggle Ransacker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U/R}", "types": ["Creature"], "subtypes": ["Noggle", "Rogue"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 2}},
+        {
+          "effect": {"$type": "PlayersDiscard",
+            "who": {"$type": "Each", "group": "Each"},
+            "count": 1, "atRandom": true
+          },
+          "join": "CommaThen", "subject": "Shared"
+        }
+      ]}
+    }]
+  }]}
+}

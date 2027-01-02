@@ -3,6 +3,8 @@ using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -73,6 +75,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private const string TapAndGoad = "tap target creature an opponent controls. Goad it";
     private const string TapAndGoadOptional = "tap up to one target creature and goad it";
     private readonly PerGame<Permanent> _designated = new();
+    private const string UntapThenSize = "untap another target creature you control. Until end of turn, that creature has base power and toughness ";
     private const string CounterAndGoad = "put a +1/+1 counter on target creature and goad it";
 
     internal static bool Designation(string words) => words is SuspectAndToken or LifeAndSuspect or TapAndGoad or TapAndGoadOptional or CounterAndGoad;
@@ -141,9 +144,37 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (words.StartsWith(UntapThenSize, StringComparison.Ordinal))
+        {
+            var target = _designated[game] = (Permanent)game.Place(you, "Grizzly Bears");
+            var theirs = game.Place(Opponents(game, you)[^1], "Grizzly Bears");
+            game.Script(you).QueuePriorityAt(StepStateType.BeginningOfCombat, _ =>
+            {
+                target.Tap();
+                return PriorityAction.Pass;
+            });
+            game.Script(you).OtherTargets = request =>
+            {
+                Assert.Equal((1, 1), (request.MinTargets, request.MaxTargets));
+                Assert.Contains(target, request.LegalCandidates);
+                Assert.DoesNotContain(source, request.LegalCandidates);
+                Assert.DoesNotContain(theirs, request.LegalCandidates);
+                return [target];
+            };
+            return;
+        }
         if (GainControlInstructionGame.Reads(words))
         {
             _control.Arrange(game, you, source, head, words);
+            return;
+        }
+        if (JoinedInstructionObservation.Read(words) is { Discards: true } discard)
+        {
+            DiscardInstructionGame.FillHands(game);
+            foreach (var player in game.Players)
+                for (var i = 0; i < 14; i++) game.Place(player, "Island", ZoneType.Library);
+            if (discard.TargetsPlayer)
+                for (var i = 0; i < 8; i++) game.Script(you).QueueTargets([InstructionGame.Opponent(game, you)]);
             return;
         }
         if (JoinedInstructionObservation.Read(words) is { ChecksCounterThreshold: true })
@@ -243,6 +274,8 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words)
     {
+        if (JoinedInstructionObservation.Read(words) is { Discards: true } discard)
+            return discard.WatchFirings(game, you, source, MillInstructionGame.EventRecipient(game, you, head));
         if (JoinedInstructionObservation.Read(words) is { WatchesOrderedHitSteps: true } joined
             && !Wordings.ContainsKey(words) && !Steps.ContainsKey(words) && words != CounterThenDraw)
             return ObserveJoined(game, you, source, joined);
@@ -258,6 +291,16 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (words.StartsWith(UntapThenSize, StringComparison.Ordinal))
+        {
+            var target = _designated[game];
+            var size = InstructionGame.WatchBaseSize(target, words);
+            return times =>
+            {
+                Assert.Equal(times == 0, target.IsTapped);
+                size(times);
+            };
+        }
         if (GainControlInstructionGame.Reads(words)) return _control.Watch(game, you, source, words);
         if (words == SuspectAndToken)
         {

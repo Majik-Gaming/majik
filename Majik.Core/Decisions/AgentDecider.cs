@@ -163,6 +163,11 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
         }
         if (Agent is ICastJudgingAgent)
         {
+            if (decision is ChooseOption { Context: InstructionWorth.SizeChoice size })
+            {
+                ct.ThrowIfCancellationRequested();
+                return As<TAnswer, IReadOnlyList<int>>(Task.FromResult(size.Choose(decision.For)));
+            }
             if (decision.Context is ColorChangeWorth.Offer color)
             {
                 ct.ThrowIfCancellationRequested();
@@ -344,7 +349,9 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
                     ct.ThrowIfCancellationRequested();
                     return As<TAnswer, int>(Task.FromResult(share));
                 }
-                var suggested = number.Suggested is { } x && view is not null ? view.WithSuggestedX(() => x) : view;
+                var suggested = number.Suggested is { } x && view is not null
+                    ? view.WithSuggestedX(() => x, number.IsPaymentAmount)
+                    : view;
                 return As<TAnswer, int>(Agent.ChooseXAsync(suggested!, cx.Source!, ct));
             }
 

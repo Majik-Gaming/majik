@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tormented Thoughts	hash	d4bb9f7eb9e61800	
+Tormented Thoughts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Tormented Thoughts	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Tormented Thoughts	2	family:spell-instruction(players-discard;target player discards a number of cards equal to the sacrificed creature's power)	Target player discards a number of cards equal to the sacrificed creature's power.

@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Targeting;
@@ -42,12 +43,19 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         if (text.StartsWith(UpToX, StringComparison.Ordinal))
         {
             var binding = phrase.Text.IndexOf(WhereX, StringComparison.Ordinal);
-            if (binding < 0
-                || grammar.Read<QuantityDef>(NodeKind.Quantity, phrase with { Text = phrase.Text[(binding + WhereX.Length)..] })
+            if (binding < 0)
+            {
+                if (!phrase.ExactX || !AnnouncesComparisonX(phrase)) return null;
+                maximum = QuantityDef.AnnouncedX;
+            }
+            else
+            {
+                if (grammar.Read<QuantityDef>(NodeKind.Quantity, phrase with { Text = phrase.Text[(binding + WhereX.Length)..] })
                     is not { } amount || !CountQuantityFamily.IsCounted(amount)) return null;
-            maximum = amount;
-            text = text[..binding];
-            label = UpToX + text[UpToX.Length..] + WhereX + CountQuantityFamily.CountedWords(amount);
+                maximum = amount;
+                text = text[..binding];
+                label = text + WhereX + CountQuantityFamily.CountedWords(amount);
+            }
         }
         // CR 115.1 — one player, or one opponent, each perhaps with a planeswalker: no characteristic filter, so the phrase
         // itself is the requirement.
@@ -56,10 +64,10 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         if (target < 0) return null;
         var prefix = text[..target];
         var body = text[(target + "target ".Length)..];
-        var exactX = prefix == ExactX;
-        // Only a reader that asks for it takes exactly X targets, and only of the unqualified removal nouns: other
-        // exact-X wordings need their own proof.
-        if (exactX && !phrase.ExactX || exactX && body is not ("artifacts" or "creatures" or "lands" or "nonland permanents")) return null;
+        var comparison = AnnouncedXComparison.SplitSuffix(ref body);
+        var exactX = prefix is ExactX or "X other ";
+        // CR 107.3a, 601.2b–c: the host must tie the count to the announced X of this spell or ability.
+        if (exactX && (!phrase.ExactX || !AnnouncesComparisonX(phrase))) return null;
         var count = maximum is null ? ReadCount(prefix)
             : prefix switch { UpToX => (0, int.MaxValue, false), "up to X other " => (0, int.MaxValue, true), _ => null };
         // Only one creature can be attacking alone (CR 506.5), so those words count no plural.
@@ -71,7 +79,13 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         if (filter is null) return null;
         var rendered = WriteFilter(filter);
         if ((terms.Max > 1 ? WritePlural(rendered) : rendered) != body) return null;
-        var spec = new TargetSpec(Selector.Permanents(filter), terms.Min, terms.Max, new TargetRules(terms.Other))
+        Selector selector = Selector.Permanents(filter);
+        if (comparison is { } bound)
+        {
+            if (exactX || maximum is not null || !AnnouncesComparisonX(phrase)) return null;
+            selector = new AnnouncedXSelector(selector, bound);
+        }
+        var spec = new TargetSpec(selector, terms.Min, terms.Max, new TargetRules(terms.Other))
         {
             Description = label,
             MaximumQuantity = maximum,
@@ -79,16 +93,14 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         return exactX ? spec.ExactlyX() : spec;
     }
 
-    /// <summary>A single permanent's mana value compared with the announced X (CR 601.2b–c, 608.2b).</summary>
-    internal static TargetSpec? ReadPermanentWithAnnouncedManaValue(Phrase phrase, IGrammar grammar)
+    private static bool AnnouncesComparisonX(Phrase phrase)
     {
-        if (phrase.Card is { } card && card.ManaCost?.Contains("{X}", StringComparison.Ordinal) != true
-            || AnnouncedXComparison.Read(phrase.Text) is not { Measure: XMeasuredBy.ManaValue, Strict: false, AtLeast: not true } comparison
-            || !phrase.Text.EndsWith(comparison.Wording, StringComparison.Ordinal)) return null;
-        var basis = phrase with { Text = phrase.Text[..^comparison.Wording.Length] };
-        return grammar.Read<TargetSpec>(NodeKind.Filter, basis) is { Filter: ZoneSelector { Zone: Zones.ZoneType.Battlefield } } spec
-            ? spec with { Filter = new AnnouncedXSelector(spec.Filter, comparison), Description = phrase.Text }
-            : null;
+        if (phrase.AnnouncesTargetComparisonX || phrase.Card is null) return true;
+        var card = phrase.Card;
+        if (!(LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) || !SpellLineFamily.AnnouncesX(card))
+            return false;
+        // CR 601.2b, 601.2f: this reader can bind the price only after the optional cost has a typed cast route.
+        return AdditionalCostSentence.Find(card.OracleText) is not { } clause || !AdditionalCostSentence.IsOptional(clause);
     }
 
     // The target phrase without the words that say what X is.
@@ -115,7 +127,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
     private static (int Min, int Max, bool Other)? ReadCount(string prefix)
     {
         if (prefix == "") return (1, 1, false);
-        if (prefix == ExactX) return (0, int.MaxValue, false);
+        if (prefix is ExactX or "X other ") return (0, int.MaxValue, prefix != ExactX);
         if (prefix == "another ") return (1, 1, true);
         var other = prefix.EndsWith(" other ", StringComparison.Ordinal);
         var count = other ? prefix[..^" other ".Length] : prefix.TrimEnd();
