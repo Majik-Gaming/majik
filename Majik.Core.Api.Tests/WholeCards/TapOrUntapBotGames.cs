@@ -13,7 +13,6 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.WholeCards;
 
-[OwnCardRows("Seeded four-seat games exercise both bot implementations through the new resolution prompt.")]
 public sealed class TapOrUntapBotGames
 {
     [Theory]
