@@ -169,6 +169,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         if ((number == "X") != (batchCount is not null && countedEach is null) || tapped && batchCount is null && !eventCount
             || (batchCount is not null || eventCount) && opponents is not null) return null;
         if (eventCount && !captured && phrase.EventAmount != TriggerAmountKind.CombatDamage) return null;
+        if (afterName is not null && batchCount is null && number is not ("a" or "an")) return null;
         var count = legendaryName is not null || number == "an" ? 1 : Array.IndexOf(Counts, number) + 1;
         var power = 0;
         var toughness = 0;
