@@ -144,11 +144,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         return found;
     }
 
-    // CR 603.4, 603.10a: departure matching reads the board before the move. On resolution only a player
-    // condition can be rechecked here, since the earlier source is no longer on the battlefield.
+    // CR 603.4, 603.10a. Use the same event/condition compatibility as the watched product.
     private static bool CanAsk(TriggerDef trigger, ConditionDef condition) =>
-        !condition.AsksTheSource && (trigger is not (TriggerDef.DiesSelf or TriggerDef.EntersOrDiesSelf)
-            || TriggerProduct.ConditionOf(condition) is { LooksBack: true });
+        TriggerProduct.EventOf(trigger) is not { LooksBack: true } on || TriggerProduct.Asks(on, trigger, condition);
 
     internal static TriggeredAbilityDef? ReadModal(Phrase phrase)
     {
@@ -197,10 +195,10 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // An unfiltered controller cast needs a whole-line partition with its own proof.
         if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, SaysWhen: false })
             return CastManaValueBouncePartition.Read(trigger, effect, word, condition);
+        if (condition is not null && !CanAsk(WatchedDepartureRow.WithSourceZone(trigger, condition), condition)) return null;
         // The product checks that the event carries the object the condition needs (CR 603.4, 608.2h).
         if (condition is { AsksTheSource: true } or { AsksTheEventObject: true })
             return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
-        if (condition is not null && !CanAsk(trigger, condition)) return null;
         // These events have no older owners. An entry has several, asked first.
         if (TriggerProduct.WatchedOnly(trigger) is not null
             || TriggerProduct.EventOf(trigger) is { RoutesThroughWatchedProduct: true }

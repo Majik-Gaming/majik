@@ -6,6 +6,7 @@ namespace Majik.Core.CardText.Families;
 internal sealed class GraveyardCountConditionRow : TriggerConditionRow
 {
     internal override string Id => "graveyard-count";
+    internal override bool LooksBack => true;
     internal override bool Matches(ConditionDef condition) => condition is ConditionDef.GraveyardCount;
     internal override TriggerOffer Needs(ConditionDef condition) => TriggerOffer.None;
 }

@@ -220,7 +220,7 @@ internal abstract class TriggerEventRow : ITriggeredPartition
         Repeats(trigger, effect);
 
     /// <summary>The event is a permanent leaving the battlefield, so it is matched as the game stood before the move
-    /// (CR 603.10a). An intervening "if" would then count what is leaving; no line with one is claimed.</summary>
+    /// (CR 603.10a). Only conditions whose own row supports this timing are admitted.</summary>
     internal virtual bool LooksBack => false;
 
     internal abstract bool Matches(TriggerDef trigger);
@@ -351,6 +351,7 @@ internal abstract class TriggerConditionRow : ITriggeredPartition
 
     /// <summary>What the condition reads from the event.</summary>
     internal virtual TriggerOffer Needs(ConditionDef condition) => TriggerOffer.None;
+    internal virtual TriggerOffer Needs(TriggerDef trigger, ConditionDef condition) => Needs(condition);
 }
 
 /// <summary>
@@ -425,7 +426,9 @@ internal static class TriggerProduct
     /// <summary>Whether the event can be asked the condition: a row plays it, and the event hands over what it reads.</summary>
     internal static bool Asks(TriggerEventRow on, TriggerDef trigger, ConditionDef condition) =>
         ConditionOf(condition) is { } row && (!on.LooksBack || row.LooksBack) && row.AcceptsEvent(trigger)
-        && (row.Needs(condition) & ~OffersOf(on, trigger)) == 0;
+        && (row.Needs(trigger, condition) & ~OffersOf(on, trigger)) == 0
+        && (!on.LooksBack || condition is not ConditionDef.Joined joined
+            || Asks(on, trigger, joined.Left) && Asks(on, trigger, joined.Right));
 
     internal static TriggerOwnEventRow? OwnEventRowOf(TriggeredAbilityDef frame)
     {

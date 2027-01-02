@@ -870,6 +870,20 @@ public abstract partial record ObjectFilter
 
     internal sealed record WithCounters(CounterType? Kind, int AtLeast = 1) : ObjectFilter
     {
+        internal bool Includes(CounterCollection counters)
+        {
+            if (Kind is { } kind) return counters.Count(kind) >= AtLeast;
+            if (AtLeast == 1) return counters.All.Count != 0;
+            // The collection only stores positive counts.
+            var remaining = AtLeast;
+            foreach (var count in counters.All.Values)
+            {
+                remaining -= count;
+                if (remaining <= 0) return true;
+            }
+            return false;
+        }
+
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
             if (Kind is { } kind) return obj.CountOf(kind) >= AtLeast;
