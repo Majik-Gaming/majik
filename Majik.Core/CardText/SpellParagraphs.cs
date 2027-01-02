@@ -39,8 +39,10 @@ internal static class SpellParagraphs
             && opening.Spell is { Kicked: null, Targets.Count: 1, Effect: EffectDef.Instructions bound }
             && OrderedSteps.HasPermanentRider(bound)
             && follow.Spell is { Kicked: null, Targets.Count: 0, Effect: var last }
-            && last is EffectDef.Draw { Count: QuantityDef.Fixed }
-                or EffectDef.LibraryLook { Operation: LibraryOperation.Scry, Count: QuantityDef.Fixed })
+            && (last is EffectDef.Draw { Count: QuantityDef.Fixed }
+                or EffectDef.LibraryLook { Operation: LibraryOperation.Scry, Count: QuantityDef.Fixed }
+                || last is EffectDef.CastFromHandForFree { Maximum: QuantityDef.Fixed }
+                    && bound.Steps.Any(step => step is EffectDef.GainControl)))
             return new SpellDef(opening.Spell.Targets, new EffectDef.Instructions(Seq.Of<EffectDef>(bound, last))
             {
                 Joins = Seq.Of(EffectDef.StepJoin.Paragraph),

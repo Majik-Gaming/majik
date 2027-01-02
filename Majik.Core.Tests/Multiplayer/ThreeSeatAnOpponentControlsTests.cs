@@ -112,6 +112,9 @@ public partial class ThreeSeatAnOpponentControlsTests
     [ThreeSeatCase("Cogwork Wrestler", 2, An, "Grizzly Bears", false, Hit.Weakened)]
     [ThreeSeatCase("Conclave Tribunal", 2, An, "Grizzly Bears", false, Hit.Exiled)]
     [ThreeSeatCase("Conquering Manticore", 2, An, "Grizzly Bears", false, Hit.Stolen)]
+    [ThreeSeatCase("Enthralling Victor", 1, An, "Grizzly Bears", false, Hit.Stolen)]
+    [ThreeSeatCase("Sauron, the Lidless Eye", 1, An, "Grizzly Bears", false, Hit.Stolen)]
+    [ThreeSeatCase("Smelt-Ward Gatekeepers", 1, An, "Grizzly Bears", false, Hit.Stolen)]
     [ThreeSeatCase("Floodpits Drowner", 3, An, "Grizzly Bears", false, Hit.Tapped)]
     [ThreeSeatCase("Frost Lynx", 1, An, "Grizzly Bears", false, Hit.Tapped)]
     [ThreeSeatCase("Slithery Stalker", 2, An, "Grizzly Bears", false, Hit.Exiled)]
@@ -147,6 +150,11 @@ public partial class ThreeSeatAnOpponentControlsTests
     public async Task WhenItEnters_ItTargetsAPermanentOfEitherOpponent(string card, string permanent, bool tapped, Hit how)
     {
         var each = GiveEach(permanent, tapped);
+        if (card == "Smelt-Ward Gatekeepers")
+        {
+            _game.Place(Alice, "Boros Guildgate");
+            _game.Place(Alice, "Izzet Guildgate");
+        }
         _game.Script(Alice).QueueTargets([each[Carol]]);
         _game.Script(Alice).QueueYesNo(true);
         _game.Script(Carol).QueueYesNo(false);
@@ -155,6 +163,22 @@ public partial class ThreeSeatAnOpponentControlsTests
         await _game.ResolveAsync();
 
         OnlyCarolsWasHit(each, how, tapped);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Captivating Crew", 1, An)]
+    public async Task CaptivatingCrew_CanBorrowFromEitherOpponent()
+    {
+        var each = GiveEach("Grizzly Bears", tapped: true);
+        var crew = _game.Place(Alice, "Captivating Crew");
+        _game.SetTurn(Alice, StepStateType.PreCombatMain);
+        _game.AddMana(Alice, "3R");
+
+        (await _game.ActivateAsync(Alice, Activated(crew), each[Carol])).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        OnlyCarolsWasHit(each, Hit.Stolen, tapped: true);
+        ((Permanent)each[Carol]).IsTapped.Should().BeFalse();
     }
 
     /// <summary>#5762 — the Aura needs a creature of its caster's (Alice's

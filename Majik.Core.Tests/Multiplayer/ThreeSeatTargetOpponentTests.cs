@@ -681,6 +681,24 @@ public class ThreeSeatTargetOpponentTests
     // ── Activated abilities ─────────────────────────────────────────────
 
     [Fact]
+    [ThreeSeatProof("Eriette's Tempting Apple", 3, Target)]
+    public async Task EriettesTemptingApple_DamagesTheTargetedOpponent()
+    {
+        var apple = _game.Place(Alice, "Eriette's Tempting Apple");
+        var ability = apple.Abilities.OfType<ActivatedAbility>().Single(a => a.TargetRequests.Count == 1);
+        _game.AddMana(Alice, "2");
+
+        (await _game.ActivateAsync(Alice, ability, Carol)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        BothOpponentsWereOffered();
+        Alice.LifeTotal.Should().Be(20);
+        Bob.LifeTotal.Should().Be(20);
+        Carol.LifeTotal.Should().Be(17);
+        apple.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Fact]
     [ThreeSeatProof("Loran of the Third Path", 3, Target)]
     public async Task Loran_YouAndTheTargetedOpponentEachDraw()
     {

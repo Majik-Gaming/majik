@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sauron, the Lidless Eye	hash	84aca8625cf82307	
+Sauron, the Lidless Eye	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{R} Legendary Creature — Avatar Horror 4/4
+Sauron, the Lidless Eye	1	family:triggered(watched-event;When ~ enters^ gain control of target creature an opponent controls until end of turn. Untap it. It gains haste until end of turn.)	When Sauron enters, gain control of target creature an opponent controls until end of turn. Untap it. It gains haste until end of turn.
+Sauron, the Lidless Eye	2	family:joined-activation(;{1}{B}{R}: Creatures you control get +2/+0 until end of turn. Each opponent loses 2 life.)	{1}{B}{R}: Creatures you control get +2/+0 until end of turn. Each opponent loses 2 life.

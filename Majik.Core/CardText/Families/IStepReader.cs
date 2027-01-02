@@ -9,6 +9,7 @@ namespace Majik.Core.CardText.Families;
 internal interface IStepReader
 {
     bool ReadsReturnedCreature => false;
+    bool ReadsEarlierControlTarget => false;
     /// <summary>The instruction of <paramref name="words"/>, one step, its targets declared in <paramref name="grammar"/>
     /// after those already there; null when the words are not one instruction here.</summary>
     EffectDef? Read(Phrase words, IGrammar grammar);

@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "KariZevsExpertise", "name": "Kari Zev's Expertise",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GainControl",
+            "who": {"$type": "Target", "slot": 0},
+            "duration": "UntilEndOfTurnDuration"
+          }},
+          {
+            "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+            "join": "Sentence", "subject": "It"
+          },
+          {
+            "effect": {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 0},
+              "keywords": [{"name": "Haste"}],
+              "duration": "UntilEndOfTurnDuration"
+            },
+            "join": "Sentence", "subject": "It"
+          }
+        ]}},
+        {"effect": {"$type": "CastFromHandForFree", "maximum": 2}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target creature or Vehicle",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardSubtype", "subtype": "Vehicle"}
+        ]}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,18 @@
+# Spells that gain control of one permanent, including spells with an untap or haste rider.
+Blind with Anger
+Bloody Betrayal
+Claim the Firstborn
+Dominate
+Entrancing Melody
+Hijack
+Invoke the Winds
+Involuntary Employment
+Kari Zev's Expertise
+Mark of Mutiny
+Metallic Mastery
+Pack's Betrayal
+Portent of Betrayal
+Ritual of the Machine
+Sibling Rivalry
+Threaten
+Wrangle

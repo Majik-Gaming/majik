@@ -20,6 +20,7 @@ public sealed class BecomesTargetPriceGuardTests
     {
         ["SacrificeSource"] = "a creature that sacrifices itself has its own check (SacrificeOnTarget); an Aura loses only itself",
         ["Tap"] = "a bonus to the watcher's own aim, never a cost of it",
+        ["GainControl"] = "Willbreaker rewards its controller for aiming at an opposing creature, so an opponent's aim costs nothing",
         ["Mill"] = "a few cards off its controller's library decide nothing the bot counts",
     };
 

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hijack	hash	fcfd7f534625f10e	
+Hijack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Sorcery
+Hijack	1	family:ordered-steps-spell(gain control of target artifact or creature until end of turn. Untap it. It gains haste until end of turn)	Gain control of target artifact or creature until end of turn. Untap it. It gains haste until end of turn.

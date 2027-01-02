@@ -266,7 +266,8 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
         bool whileOnBattlefield = false,
         ObjectTracking tracking = ObjectTracking.ThisObject,
         AbilityGrant? grant = null,
-        ICard? durationSource = null)
+        ICard? durationSource = null,
+        Player? durationController = null)
     {
         Grant = grant;
         _def = def;
@@ -278,7 +279,7 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
         _tracking = tracking;
         if (anchor is not null) Tracks(anchor, tracking);
         if (def.Duration is DurationDef.Conditional condition)
-            Condition = new BoundDuration(condition, durationSource, anchor, you);
+            Condition = new BoundDuration(condition, durationSource, anchor, durationController ?? you);
     }
 
     /// <summary>Rule 613.2a: the behaviour owned by this layer 1 copy effect.</summary>

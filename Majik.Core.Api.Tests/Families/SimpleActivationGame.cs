@@ -204,6 +204,7 @@ internal sealed partial record PrintedActivation(
     /// <summary>The words of a copy the source becomes.</summary>
     internal CopyWords? Copies { get; init; }
 
+    internal string? GainControl { get; init; }
     internal InstructionGame? SharedInstruction { get; init; }
     internal (AttachedHostObservation Action, bool Equipment)? AttachedOperation { get; init; }
     internal InteractionInstructionGame? Interaction { get; init; }
@@ -233,7 +234,8 @@ internal sealed partial record PrintedActivation(
         if (endOfInstruction < 0)
             endOfInstruction = effect.IndexOf(". Any player may activate this ability", StringComparison.Ordinal);
         var unrestricted = effect[..(endOfInstruction >= 0 ? endOfInstruction : effect.Length)].TrimEnd('.');
-        var instruction = TopTakeObserver.Reads(unrestricted) || TopOrderObserver.Reads(unrestricted)
+        var control = GainControlInstructionGame.Reads(unrestricted) ? unrestricted : null;
+        var instruction = control is not null || TopTakeObserver.Reads(unrestricted) || TopOrderObserver.Reads(unrestricted)
             || LookAssignmentsObserver.Reads(unrestricted) || FixedKeywordWords.Read(unrestricted) is not null
             ? unrestricted : effect[..EndOfFirstSentence(effect)];
         static int Word(string n) => n switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => 5 };
@@ -253,12 +255,12 @@ internal sealed partial record PrintedActivation(
         var exiling = ExileGraveyardActivation.Of(effect);
         var removal = exiling is null && removing.Success
             ? PrintedGroup.Of(removing.Groups["verb"].Value, removing.Groups["group"].Value) : null;
-        var shared = exiling is not null || attached is not null ? null : InstructionGame.ReadActivation(instruction)
+        var shared = control is not null || exiling is not null || attached is not null ? null : InstructionGame.ReadActivation(instruction)
             ?? (DiscardInstructionGame.Read(instruction) is not null
                 || !graveyard.Success && LibraryMoveObserver.Read(instruction) is not null ? new InstructionGame(instruction) : null);
         var interaction = InteractionInstructionGame.Read(instruction);
         var detains = instruction == "Detain target nonland permanent an opponent controls";
-        var taps = attached is null && (instruction.StartsWith("Tap ", StringComparison.Ordinal)
+        var taps = control is null && attached is null && (instruction.StartsWith("Tap ", StringComparison.Ordinal)
             || instruction.StartsWith("Untap ", StringComparison.Ordinal) && shared?.UntapsSource != true)
             ? TapWordsRead.Of(instruction) : null;
         var phaseOut = instruction.EndsWith(" phases out", StringComparison.Ordinal)
@@ -287,7 +289,7 @@ internal sealed partial record PrintedActivation(
                 or "You may put a commander you own from the command zone onto the battlefield" => ZoneType.Battlefield,
             _ => (ZoneType?)null,
         };
-        if (draws + life + scry + surveil + mill == 0 && shared is null && exiling is null && !returning.Success && removal is null && taps is null
+        if (draws + life + scry + surveil + mill == 0 && control is null && shared is null && exiling is null && !returning.Success && removal is null && taps is null
             && fromHand is null && amount is null && !gainsPaidToughness && !gainsSourcePower && !opponentsLosePaidPower
             && !graveyard.Success && CopyWords.Of(instruction) is null
             && tokens is null && predefined is null && !copiesNextCast && !fights && commanderDestination is null && !phaseOut
@@ -360,6 +362,7 @@ internal sealed partial record PrintedActivation(
             Reduction = ReadReduction(effect),
             EachPlayerDraws = draws > 0 && instruction.StartsWith("Each player draws ", StringComparison.Ordinal),
             TimedTopPlay = SimpleActivationGame.ReadsTopExileChoice(effect),
+            GainControl = control,
             SharedInstruction = shared,
             AttachedOperation = attached,
             Interaction = interaction,
@@ -578,6 +581,8 @@ internal sealed partial class SimpleActivationGame
                 && by.Name == _source.Name);
         if (_printed.Copies is { } copy) ArrangeCopied(copy);
         if (_printed.Fights) ArrangeFight();
+        if (_printed.GainControl is { } control)
+            _instructionTarget = GainControlInstructionGame.PutTarget(_game, _you, control);
         if (_printed.SharedInstruction is { } instruction)
         {
             FixedGroupDamageWords.Read(instruction.Words)?.Arrange(_game, _you);
@@ -977,6 +982,9 @@ internal sealed partial class SimpleActivationGame
         if (_instructionTarget is not ActivationTurnChangeBoard)
             _observeInstruction = _topOrder?.Watch() ?? _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
                 ?? _printed.Exiling?.Watch(_game, _you, _source);
+        if (_printed.GainControl is { } control && _instructionTarget is Permanent taken)
+            _observeInstruction = GainControlInstructionGame.Observe(_game, _you, _source, control, taken,
+                testSourceDuration: true);
         if (_printed.Detains && _instructionTarget is Permanent detained)
             _observeInstruction = _ =>
             {

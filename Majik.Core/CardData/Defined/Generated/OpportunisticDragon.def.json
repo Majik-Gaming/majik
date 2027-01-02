@@ -9,7 +9,8 @@
       {"$type": "TriggeredAbilityDef",
         "when": {"$type": "EntersSelf", "printedReference": "this creature"},
         "effect": {"$type": "Together", "changes": [
-          {"$type": "GainControl", "targetSlot": 0,
+          {"$type": "GainControl",
+            "who": {"$type": "Target", "slot": 0},
             "duration": {"$type": "Conditional",
               "conditions": [{"object": "Source", "state": "OnBattlefield"}],
               "sourceWords": "this creature"

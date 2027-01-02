@@ -1,0 +1,4 @@
+card	line	proved by	text
+Invoke the Winds	hash	b971c7684cfcfb74	
+Invoke the Winds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U}{U}{U} Sorcery
+Invoke the Winds	1	family:ordered-steps-spell(gain control of target artifact or creature. Untap it)	Gain control of target artifact or creature. Untap it.
