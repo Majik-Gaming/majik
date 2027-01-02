@@ -18,14 +18,12 @@ internal sealed class SwitchPowerAndToughnessInstructionGame : TriggerInstructio
     internal override string Id => SwitchPowerAndToughnessRow.Partition;
     internal override IReadOnlyList<string> Words => [Source, Attacker, Single, Several];
 
-    internal override string? Excludes(TriggerEventGame at, string head, string words) => (head, words) switch
-    {
-        ("Whenever a land you control enters" or "Whenever you cast an instant or sorcery spell", Source)
-            or ("Whenever this creature attacks", Attacker)
-            or ("When this creature enters", Single)
-            or ("At the beginning of combat on your turn", Several) => null,
-        _ => "The switch row proves each printed trigger and instruction pair.",
-    };
+    internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
+        base.HeadsFor(at, words).Where(head => (head, words) is
+            ("Whenever a land you control enters" or "Whenever you cast an instant or sorcery spell", Source)
+                or ("Whenever this creature attacks", Attacker)
+                or ("When this creature enters", Single)
+                or ("At the beginning of combat on your turn", Several));
 
     internal static Permanent[] Stock(TestGame game)
     {

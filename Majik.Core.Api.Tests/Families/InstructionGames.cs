@@ -72,7 +72,7 @@ internal sealed partial record InstructionGame(string Words)
 
     internal bool CreatesRole => RoleWords().IsMatch(Words);
 
-    private bool SwitchesPowerAndToughness => ReadsSwitch(Words);
+    internal bool SwitchesPowerAndToughness => ReadsSwitch(Words);
 
     private static bool ReadsSwitch(string words) => words.StartsWith("Switch ", StringComparison.OrdinalIgnoreCase)
         && words.EndsWith(" power and toughness until end of turn", StringComparison.Ordinal);

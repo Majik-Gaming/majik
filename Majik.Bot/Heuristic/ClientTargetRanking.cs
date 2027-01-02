@@ -144,7 +144,9 @@ internal static class ClientTargetRanking
     {
         var threat = Threat(ctx, self);
         var picks = SpellCopyPolicy.Retarget(ctx, self, request, copy,
-            (target, effect) => Score(target, self, effect, threat), out var scored);
+            (target, effect) => effect.SwitchesPowerAndToughness && target is Permanent switched
+                ? SwitchPowerAndToughnessPolicy.TargetValue(ctx, switched, beforeAttacks: true)
+                : Score(target, self, effect, threat), out var scored);
         if (picks.Count > 0) EmitDecision(ctx, self, request, picks, scored, sink);
         return picks;
     }

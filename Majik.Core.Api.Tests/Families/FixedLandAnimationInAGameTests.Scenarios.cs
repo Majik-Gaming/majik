@@ -86,15 +86,17 @@ public sealed partial class FixedLandAnimationInAGameTests
     }
 
     [Fact]
-    public void QuotedActivatedGrantsStayWithTheirExistingBinder()
+    public void QuotedActivatedGrantsUseTheQuotedActivationReader()
     {
         const string name = "Wandering Fumarole";
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var text = PrintedLines.Of(row).Single(line => line.Text.Contains(AnimateArtifactEffectFamily.LandSubject, StringComparison.Ordinal)).Text;
         new LandAnimationFamily().Read(row, text).Should().BeNull();
         new CombatRestrictionThisTurnFamily().Read(row, text).Should().BeNull();
-        using var game = new TestGame();
-        game.Place(game.Alice, name).Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Which.Definition.Should().BeNull();
+        var quoted = new LandAnimationQuotedActivationFamily();
+        var reading = quoted.Read(row, text);
+        reading.Should().NotBeNull();
+        quoted.TryRender(reading!).Should().Be(text);
     }
 
     [Fact]

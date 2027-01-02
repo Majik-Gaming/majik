@@ -42,7 +42,8 @@ internal static class EngineTargetRanking
             preferSelf = said.Polarity == TargetPolarity.Beneficial;
 
         // CR 701.26b: an untap helps whoever controls its target, and does nothing to a permanent that is untapped.
-        var untaps = TargetEffect.OfSlot(instruction, slot) is { Polarity: TargetPolarity.Beneficial, LeavesTapped: false };
+        var slotEffect = TargetEffect.OfSlot(instruction, slot);
+        var untaps = slotEffect is { Polarity: TargetPolarity.Beneficial, LeavesTapped: false };
         preferSelf |= untaps;
         // CR 704.5b: a draw that empties the bot's own library and asks for more is a loss, so another player takes it.
         if (preferSelf && PairedDrawPolicy.DecksTarget(instruction, slot, ctx.Self)) preferSelf = false;
@@ -68,7 +69,8 @@ internal static class EngineTargetRanking
         var attachment = StaticBearerPolicy.For(ctx, request);
         var watchedLand = StateChangeTargets.IsLandAura(ctx, request);
         if (request.LegalCandidates.Count > 0 && (!request.CandidatesSynthesized || attachment is not null
-            || watchedLand || request.PreviewedDamage is not null || TargetEffect.IsCombatWardCast(ctx, request)))
+            || watchedLand || request.PreviewedDamage is not null || slotEffect.SwitchesPowerAndToughness
+            || TargetEffect.IsCombatWardCast(ctx, request)))
         {
             // Vanilla-shell graceful degrade: notice any unimplemented card
             // in the candidate pool so the operator hears about it. We still
@@ -90,7 +92,7 @@ internal static class EngineTargetRanking
                     .OrderByDescending(c => c.Value).Take(request.MaxTargets)
                     .Where((c, i) => i < request.MinTargets || c.Value > 0).Select(c => c.Card).ToList();
             var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect, request, attachment);
-            if (TargetEffect.OfRequest(ctx, ctx.Self, request).SwitchesPowerAndToughness)
+            if (slotEffect.SwitchesPowerAndToughness)
                 return ordered.Take(request.MaxTargets).Where((candidate, index) => index < request.MinTargets
                     || candidate is Permanent permanent && SwitchPowerAndToughnessPolicy.TargetValue(ctx, permanent, beforeAttacks: true) > 0)
                     .ToList();
@@ -143,10 +145,14 @@ internal static class EngineTargetRanking
     {
         var foe = OpponentThreat.Top(ctx, ctx.Self);
         return SpellCopyPolicy.Retarget(ctx, ctx.Self, request, copy,
-            (target, effect) => AimedByXPolicy.Worthwhile(target, request, effect, request.Effect, ctx)
-                ? Score(target, ctx.Self, foe, effect.Polarity == TargetPolarity.Beneficial,
-                    request.Description, request.Intent)
-                : 0, out _);
+            (target, effect) =>
+            {
+                if (!AimedByXPolicy.Worthwhile(target, request, effect, request.Effect, ctx)) return 0;
+                if (effect.SwitchesPowerAndToughness && target is Permanent switched)
+                    return SwitchPowerAndToughnessPolicy.TargetValue(ctx, switched, beforeAttacks: true);
+                return Score(target, ctx.Self, foe, effect.Polarity == TargetPolarity.Beneficial,
+                    request.Description, request.Intent);
+            }, out _);
     }
 
     /// <summary>

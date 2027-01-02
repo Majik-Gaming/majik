@@ -13,12 +13,14 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Forecasts the layer 7d result from the live pair (CR 613.4d, 704.5f–g).</summary>
 internal static class SwitchPowerAndToughnessPolicy
 {
-    internal static EffectDef.SwitchPowerAndToughness? Find(EffectDef? effect) => effect switch
+    internal static EffectDef.SwitchPowerAndToughness? Find(EffectDef? effect)
     {
-        EffectDef.SwitchPowerAndToughness change => change,
-        EffectDef.Sequence sequence => sequence.Steps.Select(Find).FirstOrDefault(change => change is not null),
-        _ => null,
-    };
+        if (effect is EffectDef.SwitchPowerAndToughness change) return change;
+        if (effect is EffectDef.Sequence sequence)
+            for (var i = 0; i < sequence.Steps.Count; i++)
+                if (Find(sequence.Steps[i]) is { } found) return found;
+        return null;
+    }
 
     internal static double TargetValue(GameContext game, Permanent creature, bool beforeAttacks = false)
     {
@@ -82,6 +84,7 @@ internal static class SwitchPowerAndToughnessPolicy
     {
         var worths = candidates.OfType<Permanent>().Select(permanent => TargetValue(game, permanent, beforeAttacks));
         if (spec.Max == 1 && spec.Min == 1) return worths.DefaultIfEmpty(double.NegativeInfinity).Max();
+        if (spec.Max == int.MaxValue && spec.Min == 0) return worths.Sum(worth => Math.Max(0, worth));
         return worths.OrderDescending().Take(spec.Max).Where((worth, index) => index < spec.Min || worth > 0).Sum();
     }
 

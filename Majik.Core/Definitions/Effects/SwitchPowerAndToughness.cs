@@ -38,9 +38,9 @@ public abstract partial record EffectDef
         private ValueTask Change(EffectContext context, IReadOnlyList<object> group)
         {
             using var change = Affecting.ChangeTogether(group);
-            foreach (var affected in group)
+            for (var i = 0; i < group.Count; i++)
             {
-                if (Affecting.Permanent(affected, Who) is not { } permanent) continue;
+                if (Affecting.Permanent(group[i], Who) is not { } permanent) continue;
                 // CR 208.3a: a switch on the named source can take effect if it becomes a creature again.
                 if (Who is not Affected.ThisObject && !permanent.IsEffectivelyCreature()) continue;
                 permanent.ActiveEffects!.Register(PtEffects.SwitchPt(permanent, Duration,

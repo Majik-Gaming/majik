@@ -24,4 +24,13 @@ public sealed partial class SimpleActivationProofTests
     [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(FamilyId, Scenario.Copy, Partition = Switch)]
     public Task SwitchesAsACopy() => Sweep(Switch, Variant.Copy);
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Switch)]
+    public Task SwitchUsesTheOriginalObjectAfterTheSourceLeaves() =>
+        Proof.Sweep(Switch, Variant.Plain, (name, _) => Changed(name, "return"), output);
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(FamilyId, Scenario.Replacement, Partition = Switch)]
+    public Task SwitchesWithAGraveyardReplacementInPlay() => Proof.Sweep(Switch, Variant.Plain, Replaced, output);
 }
