@@ -51,6 +51,9 @@ internal sealed class KickedSpellRow : SpellInstructionRow
         else if (!leading && rest.EndsWith(" instead", StringComparison.Ordinal))
             (wording, rest) = (KickedWording.InsteadAfter, rest[..^" instead".Length]);
 
+        if (wording != KickedWording.Extra && !shortCondition
+            && KickedReplacements.Read(first, rest, face, wording) is { } replacement)
+            return (replacement, null);
         if (OneLineSpell.Read(first, face) is not { } printed) return null;
         var basis = printed.Spell;
         if (shortCondition && (wording == KickedWording.Extra

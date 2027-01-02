@@ -55,6 +55,21 @@ internal static class KickedSpellWorth
         var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
         var specs = new Seq<TargetSpec>(form.TargetRequests.Select(request => request.Spec));
         var pools = specs.Select(spec => TargetEvaluator.Candidates(spec, game, chooser)).ToList();
+        if (effect is EffectDef.Conditional { Condition: ConditionDef.TargetIs test } conditional
+            && (uint)test.Slot < pools.Count)
+        {
+            pools[test.Slot] = ConditionalTargetPolicy.Passing(game, test, pools[test.Slot]);
+            if (pools[test.Slot].Count < specs[test.Slot].Min) return 0;
+            effect = conditional.Then;
+        }
+        if (effect is EffectDef.Destroy { Who: Affected.Target aimed, OnlyWithManaValue: { Value.Printed: { } max } bound }
+            && (uint)aimed.Slot < pools.Count)
+            return Cards(pools[aimed.Slot].OfType<Permanent>()
+                .Where(target => bound.Admits(target.GetEffectiveManaValue(), max))
+                .Select(target => JoinedTargetWorth.Score(effect, game, target)).DefaultIfEmpty().Max());
+        if (effect is EffectDef.Mill { Who: Drawers.Each { Group: DamagedPlayers.Opponents } } mill)
+            return Cards(mill.InstructionValue(game, card, null));
+
         if (specs is [{ Min: 0 } group] && SequenceWorth.TapParagraph(effect, out var tap, out var payoff))
             return Cards(SequenceWorth.Untargeted(payoff, game, card) + pools[0].OfType<Permanent>()
                 .Select(candidate => SequenceWorth.TapValue(tap, game, candidate))

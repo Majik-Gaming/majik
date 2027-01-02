@@ -1,10 +1,19 @@
+# Paying kicker can change a spell, reward a permanent as it enters, or trigger an ability.
 Bloodstone Goblin
+Conqueror's Pledge
 Divine Resilience
+Expel the Unworthy
+Galadriel's Dismissal
 Hallar, the Firefletcher
 Josu Vess, Lich Knight
 Lullmage's Familiar
+Maddening Cacophony
+Marsh Casualties
 Merfolk Falconer
 Orim's Thunder
+Overload
+Prohibit
+Rona's Vortex
 Roost of Drakes
 Rumbling Aftershocks
 Skyclave Relic

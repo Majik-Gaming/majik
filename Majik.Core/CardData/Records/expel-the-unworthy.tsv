@@ -1,0 +1,5 @@
+card	line	proved by	text
+Expel the Unworthy	hash	b8bb29b4a4d56bfc	
+Expel the Unworthy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Expel the Unworthy	1	family:kicker-keyword({2}{W})	Kicker {2}{W}
+Expel the Unworthy	2	family:spell-instruction(kicked;choose target creature with mana value 3 or less. If this spell was kicked%2C instead choose target creature. Exile the chosen creature%2C then its controller gains life equal to its mana value)	Choose target creature with mana value 3 or less. If this spell was kicked, instead choose target creature. Exile the chosen creature, then its controller gains life equal to its mana value.

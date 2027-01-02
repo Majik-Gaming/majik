@@ -72,6 +72,9 @@ public abstract partial record EffectDef
             var before = target.Controller;
             var gain = Rider is GainLife { Amount: QuantityDef.TargetPower power } named && power.Slot == Slot ? named : null;
             var powerBefore = gain is null ? 0 : target.CurrentCreatureBody().Power ?? 0;
+            var manaGain = Rider is GainLife { Amount: QuantityDef.TargetPermanentManaValue mana } gains && mana.Slot == Slot ? gains : null;
+            // A leaving object is measured with the characteristics it had on the battlefield (CR 608.2h).
+            var manaBefore = manaGain is null ? 0 : target.GetEffectiveManaValue();
             await First.Resolve(context).ConfigureAwait(false);
             var stayed = target.Ref == reference && target.IsPresentOnBattlefield;
             var left = stayed ? null : target.Memory?.Of(reference);
@@ -80,6 +83,9 @@ public abstract partial record EffectDef
             var rider = Rider;
             if (gain is not null)
                 rider = gain with { Amount = QuantityDef.Of(stayed ? target.CurrentCreatureBody().Power ?? 0 : left?.Power ?? powerBefore) };
+            if (manaGain is not null)
+                rider = manaGain with { Amount = QuantityDef.Of(stayed ? target.GetEffectiveManaValue()
+                    : left?.DamageCharacteristics?.ManaValue ?? manaBefore) };
             var chosen = context.WithChosenPlayer(controller);
             await rider.Resolve(rider is DealDamage ? chosen : chosen.ForTargetlessPlayer(controller)).ConfigureAwait(false);
         }

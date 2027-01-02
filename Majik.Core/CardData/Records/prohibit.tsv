@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prohibit	hash	e522230d0ab837c7	
+Prohibit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Prohibit	1	family:kicker-keyword({2})	Kicker {2}
+Prohibit	2	family:spell-instruction(kicked;counter target spell if its mana value is 2 or less. If this spell was kicked%2C counter that spell if its mana value is 4 or less instead)	Counter target spell if its mana value is 2 or less. If this spell was kicked, counter that spell if its mana value is 4 or less instead.

@@ -106,14 +106,14 @@ internal sealed partial class KickedSpellGame
                 switch (reward)
                 {
                     case Reward.Damage:
-                        Assert.Equal(omitLine ? ZoneType.Battlefield : destination, lane.First.Zone);
-                        Assert.Equal(!omitLine && kicked ? destination : ZoneType.Battlefield, lane.Second.Zone);
-                        Assert.Equal(!omitLine && kicked ? 4 : 0,
+                        Assert.Equal(destination, lane.First.Zone);
+                        Assert.Equal(kicked ? destination : ZoneType.Battlefield, lane.Second.Zone);
+                        Assert.Equal(kicked ? 4 : 0,
                             hits.Where(hit => hit.TargetCard == lane.Second).Sum(hit => hit.Amount));
                         break;
                     case Reward.Indestructible:
-                        Assert.Equal(!omitLine, ((Permanent)lane.First).HasEffectiveKeyword("Indestructible"));
-                        Assert.Equal(!omitLine && kicked, ((Permanent)lane.Second).HasEffectiveKeyword("Indestructible"));
+                        Assert.True(((Permanent)lane.First).HasEffectiveKeyword("Indestructible"));
+                        Assert.Equal(kicked, ((Permanent)lane.Second).HasEffectiveKeyword("Indestructible"));
                         Assert.False(((Permanent)lane.Bystander).HasEffectiveKeyword("Indestructible"));
                         break;
                     case Reward.Stun:
@@ -123,11 +123,11 @@ internal sealed partial class KickedSpellGame
                         Assert.Equal(0, ((Permanent)lane.Bystander).Counters.Count(CounterType.Stun));
                         break;
                     case Reward.ReturnTapped:
-                        Assert.Equal(omitLine ? ZoneType.Graveyard : restInPeace ? ZoneType.Exile
+                        Assert.Equal(restInPeace ? ZoneType.Exile
                             : kicked ? ZoneType.Battlefield : ZoneType.Hand, lane.First.Zone);
-                        if (!omitLine && !restInPeace && kicked)
+                        if (!restInPeace && kicked)
                             Assert.True(Assert.IsAssignableFrom<Permanent>(lane.First).IsTapped);
-                        Assert.Equal(restInPeace && !omitLine ? ZoneType.Exile : ZoneType.Graveyard, lane.Second.Zone);
+                        Assert.Equal(restInPeace ? ZoneType.Exile : ZoneType.Graveyard, lane.Second.Zone);
                         break;
                 }
             }

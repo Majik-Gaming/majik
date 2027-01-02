@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "MarshCasualties", "name": "Marsh Casualties",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{3}"}],
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ControlledByTarget",
+          "group": {"filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}},
+          "slot": 0
+        },
+        "power": -1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{"description": "target player"}],
+      "kicked": {
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ControlledByTarget",
+            "group": {"filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}}},
+            "slot": 0
+          },
+          "power": -2, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{"description": "target player"}]
+      },
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

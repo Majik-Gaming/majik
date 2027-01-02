@@ -19,12 +19,15 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("Checks the kicker receipt after a spell copy, control change, and a permanent leaving and reentering.")]
 public sealed class KickedEntryRewardInAGameTests
 {
     internal static bool Reads(TriggeredAbilityDef? frame) =>
         frame is { When: TriggerDef.EntersSelf, If: ConditionDef.SourceWasKicked,
             Effect: EffectDef.CreateTokenCopies { Of: CopiedObject.ThisObject, EntersTapped: true }
-                or EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0, Fate: null } };
+                or EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: 8 }, Abilities.Count: 0, Fate: null }
+                or EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: 1 }, Subtypes: [CardSubtype.Drake],
+                    Keywords: ["Flying"], Abilities.Count: 0, Fate: null } };
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]

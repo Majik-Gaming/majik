@@ -60,6 +60,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ObjectFilter.HasChosenColor => "ObjectFilter.OfChosenColor",
             ObjectFilter.HasCardSupertype t => $"ObjectFilter.Is(CardSupertype.{t.Supertype})",
             ObjectFilter.GraveyardArrival g => Using("Majik.Core.Zones", $"new ObjectFilter.GraveyardArrival(ZoneType.{g.Origin})"),
+            ObjectFilter.SpellManaValue { Value: { } atMost, AtLeast: false } =>
+                $"ObjectFilter.SpellManaValueAtMost({DefinitionLiterals.Number(atMost)})",
             ObjectFilter.CardManaValue m => $"ObjectFilter.CardManaValueAtMost({DefinitionLiterals.Number(m.AtMost)})",
             ObjectFilter.HasColor c => Using("Majik.Core.ValueObjects", $"ObjectFilter.Is(ManaColor.{c.Color})"),
             ObjectFilter.ControlledByYou => "ObjectFilter.YouControl",

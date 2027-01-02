@@ -764,6 +764,7 @@ public sealed class TriggeredMayInventoryTests
             var card = repo.GetByName(name)!;
             var optionalObservation = await BlockChangePrintedGame.Asked(card, line)
                 ?? await NamedOptionalSearchInventoryGame.Asked(card, line)
+                ?? await KickedCastRewardInAGameTests.Asked(card, line)
                 ?? await GainLifeInstructionGame.Asked(card, line)
                 ?? await EventCounterGames.Asked(card, line)
                 ?? await WatchedDeathInAGameTests.AskedAfterDamage(card, line)

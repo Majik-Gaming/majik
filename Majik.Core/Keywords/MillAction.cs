@@ -65,6 +65,20 @@ public static class MillAction
         AnnounceAll(players, count, taken);
     }
 
+    // Each requested number is fixed before any cards move (CR 608.2h, 701.17).
+    internal static async ValueTask ApplyVariableBatchAsync(IReadOnlyList<Player> players,
+        Func<Player, int> countFor, ResolutionContext context)
+    {
+        var counts = players.Select(countFor).ToArray();
+        var (taken, moves) = Prepare(players, 0, counts);
+        if (context.Controller is { } controller)
+            await ZoneService.MoveCardsOfAsync(controller, moves, context).ConfigureAwait(false);
+        else
+            ZoneService.MoveNonbattlefieldCards(moves);
+        for (var i = 0; i < players.Count; i++)
+            if (counts[i] > 0) Announce(players[i], counts[i], taken[i]);
+    }
+
     /// <summary>As <see cref="ApplyAllAsync"/> for one player, for an instruction that goes on to the milled cards
     /// (CR 701.17c).</summary>
     internal static async ValueTask<IReadOnlyList<ICard>> ApplyAsync(Player player, int count, ResolutionContext context)
@@ -76,13 +90,13 @@ public static class MillAction
         return Announce(player, count, taken[0]);
     }
 
-    private static (List<ICard>[] Taken, List<ZoneMove> Moves) Prepare(IReadOnlyList<Player> players, int count)
+    private static (List<ICard>[] Taken, List<ZoneMove> Moves) Prepare(IReadOnlyList<Player> players, int count, int[]? counts = null)
     {
         var taken = new List<ICard>[players.Count];
         var moves = new List<ZoneMove>();
         for (var i = 0; i < players.Count; i++)
         {
-            taken[i] = players[i].Zones.Library.CardsView.Take(count).ToList();
+            taken[i] = players[i].Zones.Library.CardsView.Take(counts?[i] ?? count).ToList();
             foreach (var card in taken[i]) moves.Add(new ZoneMove(card, ZoneType.Graveyard));
         }
         return (taken, moves);

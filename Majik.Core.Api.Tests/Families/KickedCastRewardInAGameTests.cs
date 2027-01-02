@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -20,6 +21,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("Checks the paid cast, an opposing cast, a spell copy, and the original leaving the stack before the reward resolves.")]
 public sealed class KickedCastRewardInAGameTests
 {
     internal const string Head = "Whenever you cast a kicked spell";
@@ -48,14 +50,44 @@ public sealed class KickedCastRewardInAGameTests
         }
     }
 
-    internal static Task PlayReading(TestGame game, string name, TriggeredAbilityDef? frame)
+    internal static async Task<bool?> Asked(CardEntity card, string line)
+    {
+        if (!line.StartsWith(Head + ", you may ", StringComparison.Ordinal)
+            || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Abilities.OfType<TriggeredAbilityDef>()
+                .Any(frame => frame.Optional && frame.When is TriggerDef.SpellCast { KickedOnly: true }) != true)
+            return null;
+
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var source = (Permanent)game.Place(game.Alice, card.Name);
+        await Play(game, source, 1, game.Alice, accept: false, present: true);
+        return game.Script(game.Alice).YesNoAsked.Count > 0;
+    }
+
+    internal static string? Witness(TriggeredAbilityDef? frame) => !Reads(frame) ? null : frame!.Effect switch
+    {
+        EffectDef.GainLife => "Lullmage's Familiar",
+        EffectDef.LibraryLook => "Merfolk Falconer",
+        EffectDef.CreateCreatureTokens => "Roost of Drakes",
+        EffectDef.DealDamage => "Rumbling Aftershocks",
+        EffectDef.Sequence { Steps: [EffectDef.PutCounters, EffectDef.DealDamage] } => "Hallar, the Firefletcher",
+        EffectDef.Sequence { Steps: [EffectDef.ModifyPt, EffectDef.GrantKeywords] } => "Bloodstone Goblin",
+        _ => null,
+    };
+
+    internal static async Task PlayReading(TestGame game, string name, TriggeredAbilityDef? frame)
+    {
+        await Play(game, PutSource(game, name, frame), 2, game.Alice, accept: true, present: true);
+        using var plain = Table.New(deck: ScenarioKit.Library);
+        await Play(plain, PutSource(plain, name, frame), 0, plain.Alice, accept: true, present: true);
+    }
+
+    private static Permanent PutSource(TestGame game, string name, TriggeredAbilityDef? frame)
     {
         var builder = name is "Roost of Drakes" or "Rumbling Aftershocks"
             ? CardDefinition.Enchantment(name, "{2}")
             : CardDefinition.Creature(name, "{2}", 2, 2);
         if (frame is not null) builder.WithAbility(frame);
-        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(builder.Build(), game.Alice));
-        return Play(game, source, 2, game.Alice, accept: true, present: frame is not null);
+        return (Permanent)game.Place(game.Alice, DefinitionBuild.Build(builder.Build(), game.Alice));
     }
 
     internal static async Task Play(TestGame game, Permanent source, int kicks, Player caster, bool accept, bool present)
