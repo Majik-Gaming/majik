@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "BadDeal", "name": "Bad Deal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 2}, "subject": "Named"},
+      {
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Opponents"}, "count": 2},
+        "join": "And"
+      },
+      {"effect": {"$type": "LoseLife", "who": "EachPlayer", "amount": 2}, "join": "Sentence"}
+    ]}}
+  }]}
+}

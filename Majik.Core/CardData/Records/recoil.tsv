@@ -1,0 +1,4 @@
+card	line	proved by	text
+Recoil	hash	3686737576dea8ec	
+Recoil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Instant
+Recoil	1	family:target-controller-spell(discards;return target permanent to its owner's hand. Then that player discards a card)	Return target permanent to its owner's hand. Then that player discards a card.

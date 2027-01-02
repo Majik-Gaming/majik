@@ -43,7 +43,7 @@ public sealed class RestrictCombatEffectFamily : INodeFamily<EffectDef.RestrictC
         foreach (var (words, restrictions) in Verbs)
         {
             if (body.Length <= words.Length + 1 || !body.EndsWith(" " + words, StringComparison.Ordinal)) continue;
-            return EffectPhrases.Subject(grammar, phrase, body[..^(words.Length + 1)])
+            return EffectPhrases.Subject(grammar, phrase with { ExactX = true }, body[..^(words.Length + 1)])
                 is { } who and (Affected.ThisObject or Affected.Target or Affected.AttachedHost or Affected.TriggeringPermanent)
                     ? new EffectDef.RestrictCombat(who, restrictions)
                     : restrictions is [CombatRestriction.CannotBeBlocked]

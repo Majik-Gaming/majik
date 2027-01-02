@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GangUp", "name": "Gang Up",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Assist"}],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature with power X or less",
+        "filter": {"$type": "AnnouncedXSelector",
+          "basis": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "comparison": {"measure": "Power", "atLeast": false, "strict": false}
+        }
+      }]
+    }
+  }]}
+}

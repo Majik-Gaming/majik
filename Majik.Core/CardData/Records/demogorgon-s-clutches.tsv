@@ -1,0 +1,4 @@
+card	line	proved by	text
+Demogorgon's Clutches	hash	a9dc81139051b3e1	
+Demogorgon's Clutches	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Demogorgon's Clutches	1	family:ordered-steps-spell(target opponent discards two cards; mills two cards; and loses 2 life)	Target opponent discards two cards, mills two cards, and loses 2 life.

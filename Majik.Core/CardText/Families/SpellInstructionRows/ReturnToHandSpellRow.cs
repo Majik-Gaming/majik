@@ -16,7 +16,8 @@ internal sealed class ReturnToHandSpellRow : ListedSpellRow
         "target creature or enchantment an opponent controls", "target artifact", "two target creatures",
         "up to two target creatures", "up to three target creatures", "up to three target creatures and/or enchantments",
         "up to three target artifacts and/or creatures",
-    }.Select(phrase => Of(phrase, Phrased(phrase)))];
+    }.Select(phrase => Of(phrase, Phrased(phrase))),
+        Of("X target nonland permanents", Phrased("X target nonland permanents", exactX: true))];
 
     private static Instruction Of(string phrase, Targeting.TargetSpec target) => new(
         $"return {phrase}{(target.Max == 1 ? One : Many)}", target,

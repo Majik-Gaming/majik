@@ -1,0 +1,4 @@
+card	line	proved by	text
+Urza's Guilt	hash	f77b49d6af76db39	
+Urza's Guilt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{B} Sorcery
+Urza's Guilt	1	family:ordered-steps-spell(each player draws two cards; then discards three cards; then loses 4 life)	Each player draws two cards, then discards three cards, then loses 4 life.

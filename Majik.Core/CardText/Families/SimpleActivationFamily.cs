@@ -127,11 +127,11 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         }
 
         if (SimpleInstructionRows.Of(frame) is not { } row) return Exposed(frame) is not null;
-        var sweepsByX = frame.Effect.Removes?.ManaValue?.Value == QuantityDef.AnnouncedX;
+        var usesX = frame.Effect.Removes?.ManaValue?.Value == QuantityDef.AnnouncedX
+            || frame.Targets.Any(target => target.CountIsX || target.MaximumQuantity == QuantityDef.AnnouncedX)
+            || row.Partition == SimpleInstructionRows.CreatureToken && frame.Effect.ReadsAnnouncedX;
         // CR 107.3a: an X of the cost is the X the instruction reads, and the other way round.
-        if (frame.Costs.Any(PaysTokenBatchX)
-            ? !(sweepsByX || row.Partition == SimpleInstructionRows.CreatureToken && frame.Effect.ReadsAnnouncedX)
-            : sweepsByX) return false;
+        if (frame.Costs.Any(PaysTokenBatchX) != usesX) return false;
         if (row.Partition == SimpleInstructionRows.NextCastCopy)
             return frame.Timing == TimingDef.AnyTime && frame.CostsLess is null
                 && frame.Costs.All(cost => cost is CostDef.Mana or CostDef.TapSelf or CostDef.RemoveCounters

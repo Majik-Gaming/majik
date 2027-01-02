@@ -212,7 +212,7 @@ internal static class Assist
 
     private static ChooseNumber Number(Player player, GameContext view, ICard card, string prompt, int min, int max, int suggested) =>
         new(player, new(DecisionReason.X, prompt) { View = view, Source = card }, min, max)
-        { UseGivenBounds = true, Suggested = Math.Clamp(suggested, min, max) };
+        { IsPaymentAmount = true, UseGivenBounds = true, Suggested = Math.Clamp(suggested, min, max) };
 
     private static GameContext ForHelper(GameContext game, Player player) =>
         new(player, game.AllPlayers, game.ActivePlayer, game.TurnNumber, game.CurrentPhase, game.Stack,

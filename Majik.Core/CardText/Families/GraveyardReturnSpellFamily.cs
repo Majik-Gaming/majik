@@ -56,7 +56,7 @@ public sealed class GraveyardReturnSpellFamily : SpellLineFamily
         && paragraph.Contains(From + " on ", StringComparison.Ordinal);
 
     private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar) =>
-        grammar.Read<EffectDef>(NodeKind.Effect, words);
+        grammar.Read<EffectDef>(NodeKind.Effect, words with { ExactX = true });
 
     private protected override bool Accepts(SpellDef spell) =>
         spell is { Targets.Count: 1, Effect: EffectDef.ReturnFromGraveyard };

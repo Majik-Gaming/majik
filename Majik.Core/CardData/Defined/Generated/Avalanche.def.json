@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Avalanche", "name": "Avalanche",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{2}{R}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "X target snow lands",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSupertype", "supertype": "Snow"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}},
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }
+  }]}
+}

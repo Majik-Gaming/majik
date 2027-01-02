@@ -1,6 +1,7 @@
 using Majik.Core.Decisions;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Game.Casting;
 using Majik.Core.Game.Proposals;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
@@ -53,29 +54,31 @@ internal static class ActivationTotal
             Of(proposal.What, proposal.Costs, proposal.Activator, [[target]]), proposal.Costs, proposal.Payer, mana, source);
     }
 
-    public static IReadOnlyList<int>? TargetValues(ActivationProposal proposal, GameContext game)
+    internal static IReadOnlyList<TargetXOptions.Range>? TargetValues(ActivationProposal proposal, GameContext game)
     {
         var what = proposal.What;
-        var requests = what.TargetRequests
-            .Where(r => r.MinTargets > 0 && TargetCandidateService.ReadsAnnouncedManaValue(r.Description))
-            .ToArray();
-        if (requests.Length == 0) return null;
+        if (!VariableXCostExpansion.HasVariableX(what.Costs)
+            || what.TargetRequests is not [var request] || request.XComparison is null && !ComparisonCastX.CountsX(request)) return null;
+        return TargetXOptions.ForSlot(request, game, new TargetChooser(proposal.Activator, what.Source), what.MinimumX);
+    }
 
-        // CR 601.2b–c — only changes at a candidate's mana value can make a
-        // mana-value comparison satisfiable. Test those boundaries, not the
-        // integers between them. For “or less”, the first legal value is a
-        // candidate's mana value. For “or more”, the minimum X is also a bound.
-        var chooser = new TargetChooser(proposal.Activator, what.Source);
-        return requests.SelectMany(r => TargetEvaluator.Candidates(r.Spec, game, chooser))
-            .OfType<ICard>().Select(Rules.SpellManaValue.Of)
-            .Append(what.MinimumX).Where(x => x >= what.MinimumX)
-            .Distinct().Order().ToArray();
+    internal static System.Collections.Immutable.ImmutableArray<TargetXOptions.Range> PayableValues(
+        ActivationProposal proposal, GameContext game, ManaAvailability mana, IReadOnlyList<TargetXOptions.Range> ranges)
+    {
+        var maximum = proposal.What.Costs.OfType<LoyaltyCost>().FirstOrDefault(c => c.Variable)?.MaximumX
+            ?? int.MaxValue / Math.Max(1, proposal.What.Costs.OfType<ManaCostCost>().Sum(cost => cost.Cost.XSymbols) + 1);
+        var result = System.Collections.Immutable.ImmutableArray.CreateBuilder<TargetXOptions.Range>();
+        foreach (var range in ranges)
+            if (range.Min <= maximum && TargetXOptions.PayablePrefix(range with { Max = Math.Min(range.Max, maximum) },
+                x => mana.CanProceed(AffordabilityAtX(proposal, game, mana, x, checkTargets: false))) is { } payable)
+                result.Add(payable);
+        return result.ToImmutable();
     }
 
     public static ManaAffordability AffordabilityAtX(ActivationProposal proposal, GameContext game, ManaAvailability mana, int x)
         => AffordabilityAtX(proposal, game, mana, x, checkTargets: true);
 
-    private static ManaAffordability AffordabilityAtX(
+    internal static ManaAffordability AffordabilityAtX(
         ActivationProposal proposal, GameContext game, ManaAvailability mana, int x, bool checkTargets)
     {
         var what = proposal.What;
@@ -98,8 +101,7 @@ internal static class ActivationTotal
     public static int? SuggestedX(ActivationProposal proposal, GameContext game, ManaAvailability mana)
     {
         if (TargetValues(proposal, game) is { } values)
-            return values.Reverse().Where(x => AffordabilityAtX(proposal, game, mana, x) == ManaAffordability.Payable)
-                .Select(x => (int?)x).FirstOrDefault();
+            return PayableValues(proposal, game, mana, values).Select(value => (int?)value.Max).LastOrDefault();
 
         return AffordableXCeiling(proposal, game, mana, checkTargets: true);
     }
@@ -186,7 +188,7 @@ internal sealed class ProposeTheAbility : IActivationStage
         var targetValues = VariableXCostExpansion.HasVariableX(what.Costs) ? ActivationTotal.TargetValues(proposal, game) : null;
         if (targetValues is not null || what.MinimumX > 0)
         {
-            var candidates = targetValues ?? [what.MinimumX];
+            var candidates = targetValues?.Select(range => range.Min) ?? [what.MinimumX];
             var interrupted = false;
             foreach (var x in candidates)
             {
@@ -234,12 +236,26 @@ internal sealed class AnnounceActivationChoices : IActivationStage, IAnnouncesPr
             return proposal;
         var game = context.Game;
         var mana = new ManaAvailability(proposal.Payer);
-        var x = await AgentDecisions.Of(context.Agent).Ask(new ChooseNumber(
-            proposal.Activator, new DecisionContext(DecisionReason.X)
+        var number = new ChooseNumber(proposal.Activator, new DecisionContext(DecisionReason.X)
+        {
+            View = game.WithSuggestedX(() => ActivationTotal.SuggestedX(proposal, game, mana)),
+            Source = source,
+        });
+        if (ActivationTotal.TargetValues(proposal, game) is { } values)
+        {
+            var payable = ActivationTotal.PayableValues(proposal, game, mana, values);
+            number = TargetXOptions.Bound(number, payable);
+            if (AssistPolicy.IsBot(context.Agent) && proposal.What.TargetRequests is [var request])
             {
-                View = game.WithSuggestedX(() => ActivationTotal.SuggestedX(proposal, game, mana)),
-                Source = source,
-            }), ct).ConfigureAwait(false);
+                var chooser = new TargetChooser(proposal.Activator, source);
+                var effect = TargetEffect.OfSlot(request.Effect, 0) ?? TargetEffect.Unknown;
+                var worthwhile = TargetXOptions.ForSlot(request, game, chooser,
+                    use: target => AimedByXPolicy.Worthwhile(target, request, effect, request.Effect, game));
+                var useful = ActivationTotal.PayableValues(proposal, game, mana, worthwhile);
+                number = number with { Suggested = useful.IsEmpty ? number.Min : AimedByXPolicy.Best(request, useful[^1]) };
+            }
+        }
+        var x = await AgentDecisions.Of(context.Agent).Ask(number, ct).ConfigureAwait(false);
         if (x < proposal.What.MinimumX)
             throw new InvalidOperationException($"Cannot activate {proposal.What.SourceName}: X must be at least {proposal.What.MinimumX}.");
         return proposal with { Costs = VariableXCostExpansion.Expand(proposal.Costs, x), X = x };

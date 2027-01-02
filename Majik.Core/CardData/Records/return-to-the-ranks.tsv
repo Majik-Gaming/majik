@@ -1,0 +1,5 @@
+card	line	proved by	text
+Return to the Ranks	hash	73da42b01de264dc	
+Return to the Ranks	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{W}{W} Sorcery
+Return to the Ranks	1	family:convoke(convoke)	Convoke
+Return to the Ranks	2	family:graveyard-return-spell(battlefield;X target creature cards with mana value 2 or less)	Return X target creature cards with mana value 2 or less from your graveyard to the battlefield.
