@@ -89,25 +89,27 @@ internal static class LifeGainRiderPolicy
         if (request.MinTargets != 1 || request.MaxTargets != 1 || request.LegalCandidates is not [Permanent, ..]
             || game.Self.Replacements?.Has<LifeGainIntent>() != true) return null;
         var (instruction, slot) = TargetEffect.PlayerInstruction(game, request);
-        return FixedGain(instruction, slot) is { } amount
-            && WinningTarget(game.Self, request.LegalCandidates, amount) is { } winner ? [winner] : null;
+        return TargetGain(instruction, slot) is { } gain
+            && WinningTarget(game.Self, request.LegalCandidates, gain) is { } winner ? [winner] : null;
     }
 
     internal static bool HasWinningTarget(EffectDef effect, int slot, TargetSpec spec, TargetChooser chooser, GameContext game) =>
         spec is { Min: 1, Max: 1 } && game.Self.Replacements?.Has<LifeGainIntent>() == true
-        && FixedGain(effect, slot) is { } amount
-        && WinningTarget(game.Self, TargetEvaluator.Candidates(spec, game, chooser), amount) is not null;
+        && TargetGain(effect, slot) is { } gain
+        && WinningTarget(game.Self, TargetEvaluator.Candidates(spec, game, chooser), gain) is not null;
 
-    private static int? FixedGain(EffectDef? effect, int slot) =>
-        effect is EffectDef.ThenForTargetController { Rider: EffectDef.GainLife { Who: null or Drawers.You, Amount: QuantityDef.Fixed amount } } rider
-        && rider.Slot == slot ? amount.Value : null;
+    private static QuantityDef? TargetGain(EffectDef? effect, int slot) =>
+        effect is EffectDef.ThenForTargetController { ForCaster: false, Rider: EffectDef.GainLife { Who: null or Drawers.You } gain } rider
+        && rider.Slot == slot ? gain.Amount : null;
 
-    private static Permanent? WinningTarget(Player self, IEnumerable<object> candidates, int amount)
+    private static Permanent? WinningTarget(Player self, IEnumerable<object> candidates, QuantityDef gain)
     {
         foreach (var candidate in candidates)
         {
             if (candidate is not Permanent { IsPresentOnBattlefield: true, Controller: { LifeTotal: > 0 } other } target
-                || !ContextOpponents.AreOpposed(self, other) || other.PreviewLifeGain(amount) > -other.LifeTotal) continue;
+                || !ContextOpponents.AreOpposed(self, other)
+                || (gain.Printed ?? gain.ForecastOnTarget(target)) is not int amount || amount <= 0
+                || other.PreviewLifeGain(amount) > -other.LifeTotal) continue;
             // CR 608.2c. The first instruction might remove the very source used in this forecast.
             if (other.Replacements?.Registered<LifeGainIntent>().Any(effect =>
                     effect is IReplacementSource source && ReferenceEquals(source.Source, target)) == true) continue;

@@ -70,7 +70,6 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.EntersSelf t => t.PrintedReference,
         TriggerDef.EntersSelfDuringStep t => t.PrintedReference,
         TriggerDef.DiesSelf t => t.PrintedReference,
-        TriggerDef.LeavesSelf t => t.PrintedReference,
         TriggerDef.AttacksSelf t => t.PrintedReference,
         TriggerDef.DamageReceivedSelf t => t.PrintedReference,
         TriggerDef.SelfCounterState t => t.PrintedReference,
@@ -173,7 +172,6 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.EntersSelfDuringStep t => writer.Using("Majik.Core.StateMachine",
             $"new TriggerDef.EntersSelfDuringStep(StepStateType.{t.Step}, {writer.Self(t.PrintedReference)})"),
         TriggerDef.DiesSelf t => $"new TriggerDef.DiesSelf({writer.Self(t.PrintedReference)})" + LongForm(t.SaysPutIntoAGraveyard),
-        TriggerDef.LeavesSelf t => $"new TriggerDef.LeavesSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.DamageReceivedSelf t => $"new TriggerDef.DamageReceivedSelf({writer.Self(t.PrintedReference)}{(t.CombatOnly ? ", CombatOnly: true" : "")})",
         TriggerDef.AttacksSelf { While: null } t => $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)})"
             + (t.SaysWhen ? " { SaysWhen = true }" : ""),

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "Phthisis", "name": "Phthisis",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{B}{B}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "SuspendDef", "timeCounters": 5, "mana": "{1}{B}"}],
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "LoseLife", "who": "You",
+          "amount": {"$type": "BodyArithmetic",
+            "power": {"$type": "TargetPower", "slot": 0},
+            "toughness": {"$type": "TargetPower", "slot": 0, "toughness": true},
+            "difference": false
+          }
+        }
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

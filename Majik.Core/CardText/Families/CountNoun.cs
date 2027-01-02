@@ -24,7 +24,7 @@ internal static partial class CountNoun
     private const string AttachedToIt = " attached to it";
     private const string OpposingGraveyards = "your opponents' graveyards";
     private const string EachGraveyard = "each graveyard";
-    private const string GreatestMana = "the greatest mana value among ";
+    internal const string GreatestMana = "the greatest mana value among ";
     private const string TotalMana = "the total mana value of ";
     private const string Number = "the number of ";
     private const string Life = "your life total";
@@ -111,7 +111,7 @@ internal static partial class CountNoun
     {
         if (words == PartyWords(plural)) return Quantity.YourParty;
         var colors = ColorWords(plural);
-        if (!asItResolves && words.StartsWith(colors, StringComparison.Ordinal))
+        if (words.StartsWith(colors, StringComparison.Ordinal))
             return Battlefield(words[colors.Length..], plural: true, asItResolves, card)?.Filter is ZoneSelector group
                 ? Quantity.ColorsAmong(group) : null;
         if (asItResolves && ReadOtherBearer(words, plural ? OtherBearers : OtherBearer, plural) is { } bearer)
@@ -231,7 +231,7 @@ internal static partial class CountNoun
         }
         if (quantity is Quantity.DistinctOf
             { Selector: ZoneSelector { Zone: ZoneType.Battlefield } colored, Measure: Quantity.DistinctMeasure.Color })
-            return !asItResolves && PrintBattlefield(colored, plural: true, asItResolves) is { } coloredGroup
+            return PrintBattlefield(colored, plural: true, asItResolves) is { } coloredGroup
                 ? ColorWords(plural) + coloredGroup : null;
         if (quantity is Quantity.DistinctOf
             { Selector: ZoneSelector { Zone: ZoneType.Battlefield } group, Measure: Quantity.DistinctMeasure.Name })
