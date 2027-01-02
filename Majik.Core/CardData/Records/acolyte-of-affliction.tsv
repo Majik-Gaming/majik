@@ -1,0 +1,4 @@
+card	line	proved by	text
+Acolyte of Affliction	hash	38a4dcd2cbcf7968	
+Acolyte of Affliction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Creature — Human Cleric 2/3
+Acolyte of Affliction	1	family:triggered(watched-event;When ~ enters^ mill two cards^ then you may return a permanent card from your graveyard to your hand.)	When this creature enters, mill two cards, then you may return a permanent card from your graveyard to your hand.

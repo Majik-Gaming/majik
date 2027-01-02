@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "AcolyteOfAffliction", "name": "Acolyte of Affliction",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{G}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Mill", "who": "You", "count": 2}},
+        {
+          "effect": {"$type": "ReturnFromGraveyard",
+            "who": {"$type": "YourGraveyardCards", "filter": "AnyObject"},
+            "to": "Hand",
+            "handChoice": {"kind": "PermanentCard", "optional": true}
+          },
+          "join": "CommaThen"
+        }
+      ]}
+    }]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SuddenReclamation", "name": "Sudden Reclamation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Mill", "who": "You", "count": 4}},
+      {
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "YourGraveyardCards", "filter": "AnyObject"},
+          "to": "Hand",
+          "handChoice": {
+            "kind": {"$type": "Type", "value": "Creature"},
+            "secondKind": {"$type": "Type", "value": "Land"}
+          }
+        },
+        "join": "CommaThen"
+      }
+    ]}}
+  }]}
+}

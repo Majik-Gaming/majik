@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "DogmeatEverLoyal", "name": "Dogmeat, Ever Loyal",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{G}{W}", "types": ["Creature"], "subtypes": ["Dog"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Dogmeat"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Mill", "who": "You", "count": 5}},
+          {
+            "effect": {"$type": "ReturnFromGraveyard",
+              "who": {"$type": "YourGraveyardCards", "filter": "AnyObject"},
+              "to": "Hand",
+              "handChoice": {"kind": {"$type": "Either",
+                "left": {"$type": "Subtype", "value": "Aura"},
+                "right": {"$type": "Subtype", "value": "Equipment"},
+                "usesAnd": false
+              }}
+            },
+            "join": "CommaThen"
+          }
+        ]}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks", "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Or", "operands": [
+            {"$type": "WithAttached", "attachment": {"$type": "HasCardSubtype", "subtype": "Aura"}},
+            {"$type": "WithAttached", "attachment": {"$type": "HasCardSubtype", "subtype": "Equipment"}}
+          ]}
+        ]}},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Junk"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fell Gravship	hash	62a7a2cb9d583797	
+Fell Gravship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Artifact — Spacecraft 3/2
+Fell Gravship	1	family:triggered(watched-event;When ~ enters^ mill three cards^ then return a creature or Spacecraft card from your graveyard to your hand.)	When this Spacecraft enters, mill three cards, then return a creature or Spacecraft card from your graveyard to your hand.
+Fell Gravship	2	family:station()	Station
+Fell Gravship	3	family:station-symbol(8|3/2|1|family:combat-keyword(flying;lifelink))	8+ | Flying, lifelink

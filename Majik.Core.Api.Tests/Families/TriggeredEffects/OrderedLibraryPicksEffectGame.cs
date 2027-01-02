@@ -36,14 +36,18 @@ internal sealed class OrderedLibraryPicksEffectGame : TriggeredEffectGame
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
     {
         Games.AddOrUpdate(game, new Watching(you));
-        if (Played(words.OwnWords!) is { } instruction)
+        if (HasTreasureFallback(words.OwnWords!))
+            MillHandWitness.Stock(game, you, words.OwnWords!, forceTreasure: true);
+        else if (Played(words.OwnWords!) is { } instruction)
             instruction.Arrange(game, you, null!, words.Trigger, words.OwnWords!);
     }
 
     internal override void Prepare(TestGame game, TriggeredWords words, IReadOnlyCollection<Permanent> named)
     {
         var watching = Games.TryGetValue(game, out var found) ? found : throw new InvalidOperationException("Not arranged.");
-        watching.Happened = Played(words.OwnWords!) is { } instruction
+        watching.Happened = HasTreasureFallback(words.OwnWords!)
+            ? MillHandWitness.Watch(game, watching.You, words.OwnWords!, expectTreasure: true)
+            : Played(words.OwnWords!) is { } instruction
             ? instruction.Watch(game, watching.You, null!, words.OwnWords!)
             : WatchDrawThree(game, watching.You);
     }
@@ -51,8 +55,12 @@ internal sealed class OrderedLibraryPicksEffectGame : TriggeredEffectGame
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named,
         Snapshot was, Snapshot now, int firings) => Games.GetOrCreateValue(game).Happened!(firings);
 
+    private static bool HasTreasureFallback(string effect) =>
+        effect.EndsWith(". If you can't, create a Treasure token", StringComparison.Ordinal);
+
     private static TriggerInstructionGame? Played(string effect) => TriggerInstructionGame.All.SingleOrDefault(game =>
-        game is MillThenTakeInstructionGame && (game.Words.Contains(effect) || Mills.Contains(effect))
+        game is MillThenTakeInstructionGame take && (take.Plays(effect) || Mills.Contains(effect))
+        || game is MillThenReturnInstructionGame && game.Words.Contains(effect)
         || game is RevealTopAndPlaceInstructionGame reveal && reveal.Plays(effect));
 
     // CR 121.1, 401.4: three drawn and two of the hand back on top, shown to nobody.

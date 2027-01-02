@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sudden Reclamation	hash	1b0c58aac027f77c	
+Sudden Reclamation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Instant
+Sudden Reclamation	1	family:spell-instruction(mill-then-return;mill four cards%2C then return a creature card and a land card from your graveyard to your hand)	Mill four cards, then return a creature card and a land card from your graveyard to your hand.

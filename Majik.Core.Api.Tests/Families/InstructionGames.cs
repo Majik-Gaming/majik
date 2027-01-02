@@ -160,12 +160,18 @@ internal sealed partial record InstructionGame(string Words)
         return target;
     }
 
+    internal bool MillPick => ReadsMillPick(Words);
+
+    private static bool ReadsMillPick(string words) => words.StartsWith("mill ", StringComparison.OrdinalIgnoreCase)
+        && words.Contains(" from among ", StringComparison.Ordinal);
+
     internal Action<int> Watch(TestGame game, Player you, Permanent? source, object? chosen)
     {
         if (SwitchesPowerAndToughness)
             return SwitchPowerAndToughnessInstructionGame.WatchBoard(game, card =>
                 Words.StartsWith("Switch each creature's ", StringComparison.Ordinal) ? card.IsEffectivelyCreature()
                     : card == (chosen as Permanent ?? source));
+        if (MillPick) return MillHandWitness.Watch(game, you, Words);
         if (ColorChangeWitness.Read(Words) is { } color)
         {
             var affected = chosen ?? (Words.StartsWith("enchanted ", StringComparison.OrdinalIgnoreCase) ? source?.AttachedTo : source);

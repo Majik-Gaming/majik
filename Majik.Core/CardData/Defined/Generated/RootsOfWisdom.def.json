@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "RootsOfWisdom", "name": "Roots of Wisdom",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Mill", "who": "You", "count": 3}},
+      {
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "YourGraveyardCards", "filter": "AnyObject"},
+          "to": "Hand",
+          "handChoice": {
+            "kind": {"$type": "Either",
+              "left": {"$type": "Type", "value": "Land"},
+              "right": {"$type": "Subtype", "value": "Elf"},
+              "usesAnd": false
+            },
+            "nounStyle": "RepeatedNoun"
+          },
+          "ifUnable": {"$type": "Draw", "count": 1}
+        },
+        "join": "CommaThen"
+      }
+    ]}}
+  }]}
+}

@@ -609,6 +609,7 @@ internal sealed partial class SimpleActivationGame
                 _searchWitnesses = _search.Arrange(_game, _you, resolutions: 1);
             }
             instruction.LibraryMove?.Stock(_game, _you);
+            if (instruction.MillPick) MillHandWitness.Stock(_game, _you, instruction.Words);
             if (TopOrderObserver.Reads(instruction.Words))
             {
                 _topOrder = new(_game, _you, instruction.Words);
@@ -1241,7 +1242,8 @@ internal sealed partial class SimpleActivationGame
                     - (yours && _held is not null ? 1 : 0);
             var discarded = _printed.SharedInstruction?.Discarding is { } discard
                 && discard.Names(seat, _you, _instructionTarget as Player) ? Math.Min(afterOtherEffects, discard.Count) : 0;
-            after.Hand.Should().Be(afterOtherEffects - discarded, $"the hand of {seat.Name}");
+            if (!yours || _printed.SharedInstruction?.MillPick != true)
+                after.Hand.Should().Be(afterOtherEffects - discarded, $"the hand of {seat.Name}");
         }
 
         _topTake?.Check();
@@ -1329,7 +1331,7 @@ internal sealed partial class SimpleActivationGame
     private void CheckLibraries(int draws, int? seen = null, bool exiled = false, bool redirected = false)
     {
         if (_topTake is not null || _topOrder is not null || _assignments is not null) return;
-        if ((_observeInstruction is not null && _printed.SharedInstruction?.LibraryMove is not null)
+        if ((_observeInstruction is not null && (_printed.SharedInstruction?.LibraryMove is not null || _printed.SharedInstruction?.MillPick == true))
             || (_observeAttachedHost is not null && _printed.AttachedOperation?.Action is AttachedHostObservation.Shuffle or AttachedHostObservation.Third))
             return;
         if (_printed.Graveyard is { } graveyard)

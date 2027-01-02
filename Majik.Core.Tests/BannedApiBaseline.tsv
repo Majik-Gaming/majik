@@ -1392,8 +1392,6 @@ new Player	CardData/Factories/GorgonRecluseFactoryTests.cs	2
 new Player	CardData/Factories/GrandAbolisherFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GrapeshotFactoryTests.cs	1
 new Player	CardData/Factories/GrapeshotFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GrappleWithThePastFactoryTests.cs	3
-new Player	CardData/Factories/GrappleWithThePastFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GraspingDunesFactoryTests.cs	5
 new Player	CardData/Factories/GraspingDunesFactoryTests.cs	2
 new Player	CardData/Factories/GravecrawlerFactoryTests.cs	1
@@ -2443,8 +2441,6 @@ new EventBus	CardData/Factories/PatchworkAutomatonFactoryTests.cs	4
 new Player	CardData/Factories/PatchworkAutomatonFactoryTests.cs	2
 new Stack	CardData/Factories/PatchworkAutomatonFactoryTests.cs	4
 new TriggerManager	CardData/Factories/PatchworkAutomatonFactoryTests.cs	4
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/PatientNaturalistFactoryTests.cs	1
-new Player	CardData/Factories/PatientNaturalistFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/PawpatchFormationTests.cs	3
 new Player	CardData/Factories/PawpatchFormationTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/PawpatchRecruitFactoryTests.cs	4

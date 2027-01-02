@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "AirliftChaplain", "name": "Airlift Chaplain",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MillThenTake", "count": 3,
+          "what": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Plains"},
+            "right": {"$type": "Both",
+              "left": {"$type": "Type", "value": "Creature"},
+              "right": {"$type": "ManaValueAtMost", "maximum": 3}
+            },
+            "usesAnd": false
+          },
+          "called": "CardsMilledThisWay", "nounStyle": "RepeatedArticle",
+          "then": {"$type": "PutCounters",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "counter": {"name": "+1/+1"},
+            "count": 1
+          },
+          "when": "IfDeclined"
+        }
+      }
+    ]
+  }]}
+}

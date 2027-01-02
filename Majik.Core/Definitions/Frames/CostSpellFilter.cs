@@ -56,6 +56,13 @@ public abstract record CostSpellFilter
             TargetCandidateService.PowerAndToughness(spell) is { } size && (long)size.Power + size.Toughness <= Maximum;
     }
 
+    // CR 202.3. For a public card, read the mana value of the face it has in its current zone.
+    internal sealed record ManaValueAtMost(int Maximum) : CostSpellFilter
+    {
+        internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
+            CurrentCharacteristics.ManaValue(spell) <= Maximum;
+    }
+
     internal sealed record Type(CardType Value) : CostSpellFilter
     {
         internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
