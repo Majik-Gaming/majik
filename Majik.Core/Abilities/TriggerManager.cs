@@ -88,6 +88,7 @@ public partial class TriggerManager
     private readonly HashSet<ITriggeredAbility> _lookBack = new();
     private ITriggeredAbility[]? _lookBackSnapshot;
     private int _watchedDepartures;
+    private int _damageDepartures;
 
     /// <summary>Registered triggered abilities (the card-build double-registration
     /// guard compares counts, #3654 stage 1).</summary>
@@ -491,6 +492,7 @@ public partial class TriggerManager
         {
             _lookBackSnapshot = null;
             if (ability is TriggeredAbility departure && DepartureConditions.Forecasts(departure.Definition)) _watchedDepartures++;
+            if (ability is TriggeredAbility { Definition.If: ConditionDef.DamageToDepartingPermanent }) _damageDepartures++;
         }
         if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering++;
         if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment++;
@@ -532,6 +534,7 @@ public partial class TriggerManager
             {
                 _lookBackSnapshot = null;
                 if (ability is TriggeredAbility departure && DepartureConditions.Forecasts(departure.Definition)) _watchedDepartures--;
+                if (ability is TriggeredAbility { Definition.If: ConditionDef.DamageToDepartingPermanent }) _damageDepartures--;
             }
             if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering--;
             if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment--;
@@ -1092,13 +1095,15 @@ public partial class TriggerManager
 
     // Use the same look-back subjects for a public estimate without consuming a trigger.
     internal bool HasWatchedDepartures => _watchedDepartures > 0;
+    internal bool HasDamageDepartures => _damageDepartures > 0;
 
-    internal Players.Agents.DepartureWatchValue WatchedDeparture(Permanent leaving, Player viewer, Permanent? simultaneous = null)
+    internal Players.Agents.DepartureWatchValue WatchedDeparture(Permanent leaving, Player viewer,
+        Permanent? simultaneous = null, DepartureExchange exchange = default)
     {
         var value = new Players.Agents.DepartureWatchValue(viewer, leaving.Controller);
         if (!HasWatchedDepartures) return value;
         ZoneType? destination = null, secondDestination = null;
-        var conditions = new DepartureConditions(leaving, simultaneous, null, 0, 0);
+        var conditions = new DepartureConditions(leaving, simultaneous, null, 0, 0, exchange);
         foreach (var ability in _lookBackSnapshot ??= _lookBack.ToArray())
         {
             if (ability is not TriggeredAbility { Source: Permanent source, Definition: { } frame } trigger
@@ -1117,15 +1122,16 @@ public partial class TriggerManager
     }
 
     // The two combat damage steps announce separate batches, with the first batch's sources gone for the second.
-    internal Players.Agents.DepartureWatchValue WatchedDeparture(IReadOnlyList<Permanent> leaving, Player viewer, int secondBatchAt = 0)
+    internal Players.Agents.DepartureWatchValue WatchedDeparture(IReadOnlyList<Permanent> leaving, Player viewer,
+        int secondBatchAt = 0, DepartureExchange exchange = default)
     {
-        if (leaving.Count == 1) return WatchedDeparture(leaving[0], viewer);
+        if (leaving.Count == 1) return WatchedDeparture(leaving[0], viewer, exchange: exchange);
         var value = new Players.Agents.DepartureWatchValue(viewer, null);
         if (leaving.Count == 0 || !HasWatchedDepartures) return value;
         Span<ZoneType?> zones = leaving.Count <= 64 ? stackalloc ZoneType?[leaving.Count] : new ZoneType?[leaving.Count];
         zones.Clear();
-        var firstBatch = new DepartureConditions(null, null, leaving, 0, secondBatchAt == 0 ? leaving.Count : secondBatchAt);
-        var secondBatch = new DepartureConditions(null, null, leaving, secondBatchAt, leaving.Count);
+        var firstBatch = new DepartureConditions(null, null, leaving, 0, secondBatchAt == 0 ? leaving.Count : secondBatchAt, exchange);
+        var secondBatch = new DepartureConditions(null, null, leaving, secondBatchAt, leaving.Count, exchange);
         foreach (var ability in _lookBackSnapshot ??= _lookBack.ToArray())
         {
             if (ability is not TriggeredAbility { Source: Permanent source, Definition: { } frame } trigger
@@ -1933,6 +1939,7 @@ public partial class TriggerManager
         _lookBack.Clear();
         _lookBackSnapshot = null;
         _watchedDepartures = 0;
+        _damageDepartures = 0;
         _onAnotherTriggering = 0;
         _onTargetsChosen = 0;
         _onDamageReceived = 0;

@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.CardData;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -9,10 +10,34 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
+/// <summary>Public facts of the proposed block or damage, before the move (CR 509.1, 510.2, 603.10a).
+/// The hits are the amounts left after prevention and replacement, not the assigned damage.</summary>
+internal readonly record struct DepartureExchange(List<CombatExchangeForecast.Hit>? Hits = null,
+    IReadOnlyList<BlockerDeclaration>? Blocks = null, Permanent? Blocker = null)
+{
+    internal bool Blocking(Permanent card)
+    {
+        if (card == Blocker || card.IsBlocking()) return true;
+        if (Blocks is not null)
+            for (var i = 0; i < Blocks.Count; i++)
+                if (Blocks[i].Blocker == card) return true;
+        return false;
+    }
+
+    internal long Damage(Permanent card, Permanent? dealer)
+    {
+        long total = 0;
+        if (Hits is not null)
+            foreach (var hit in Hits)
+                if (hit.Recipient == card && (dealer is null || hit.Source == dealer)) total += hit.Amount;
+        return total;
+    }
+}
+
 /// <summary>The visible state of a proposed departure. Predictable live conditions must hold both
 /// before the batch and with its departing permanents gone (CR 603.4, 603.10a).</summary>
 internal readonly struct DepartureConditions(Permanent? first, Permanent? second, IReadOnlyList<Permanent>? batch,
-    int before, int through)
+    int before, int through, DepartureExchange exchange)
 {
     private static readonly TargetSpec DescribedCreature = TargetSpec.Creature();
 
@@ -27,7 +52,8 @@ internal readonly struct DepartureConditions(Permanent? first, Permanent? second
     private static bool Supports(ConditionDef? condition) => condition switch
     {
         null or ConditionDef.DepartingPermanent or ConditionDef.DamageToDepartingPermanent
-            or ConditionDef.PlayerCount or ConditionDef.YouControl => true,
+            or ConditionDef.PlayerCount or ConditionDef.YouControl
+            or ConditionDef.DepartedWithout { Fact: ConditionDef.DepartureFact.Blocking } => true,
         ConditionDef.GraveyardCount { Comparison: ConditionDef.CountComparison.ACard or ConditionDef.CountComparison.AtLeast } => true,
         ConditionDef.Joined joined => Supports(joined.Left) && Supports(joined.Right),
         _ => false,
@@ -59,7 +85,9 @@ internal readonly struct DepartureConditions(Permanent? first, Permanent? second
         {
             null => true,
             ConditionDef.DepartingPermanent permanent => permanent.Matches(card, card.Ref),
-            ConditionDef.DamageToDepartingPermanent damage => damage.Matches(watcher, card.Ref, source.Ref),
+            ConditionDef.DepartedWithout { Fact: ConditionDef.DepartureFact.Blocking } => !exchange.Blocking(card),
+            ConditionDef.DamageToDepartingPermanent damage => damage.Matches(watcher, card.Ref, source.Ref,
+                exchange.Damage(card, damage.Dealer is null ? null : source)),
             ConditionDef.PlayerCount players => players.Meets(watcher, named, watcher.Game?.Players),
             ConditionDef.GraveyardCount graveyard => graveyard.Meets(new LiveScope(source, watcher, source.ActiveEffects)),
             ConditionDef.YouControl controls => Controls(controls.Filter, source, watcher, after),

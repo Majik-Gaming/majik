@@ -210,7 +210,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         {
             Optional: false,
             When: Definitions.TriggerDef.EntersSelf or Definitions.TriggerDef.EntersOrDiesSelf
-                or Definitions.TriggerDef.EntersOrAttacksSelf or Definitions.TriggerDef.EntersOrWatched,
+                or Definitions.TriggerDef.EntersOrAttacksSelf or Definitions.TriggerDef.EntersOrWatched
+                or Definitions.TriggerDef.ObjectEnters { OrSelf: true },
         } frame,
     } ? frame.Effect : null;
     public IReadOnlyList<ITarget> Targets => _targets.AsReadOnly();

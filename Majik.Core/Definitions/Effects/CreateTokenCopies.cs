@@ -40,6 +40,9 @@ public abstract partial record EffectDef
             // Reuse the copy valuation without building a copy snapshot for every projected combat death.
             var value = TokenCopyPolicy.CopyValue(source.GetEffectiveManaValue(), source.PrintedPowerToughness?.Power ?? 0);
             worth.Benefit(departure.Watcher, count.Value * value);
+            foreach (var ability in source.Abilities)
+                worth.Draw(departure.Watcher, count.Value * EntryReturnPolicy.SelfEntryDraws(ability),
+                    departure.Optional);
         }
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => view.TokenCopies(this);

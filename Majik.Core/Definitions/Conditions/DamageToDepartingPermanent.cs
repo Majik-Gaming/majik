@@ -18,9 +18,9 @@ public abstract partial record ConditionDef
             DepartingPermanent.SubjectOf(firing) is { } subject
             && Matches(firing.Controller, subject.Ref, firing.SourceObject);
 
-        internal bool Matches(Players.Player controller, Cards.ObjectRef recipient, Cards.ObjectRef? source) =>
+        internal bool Matches(Players.Player controller, Cards.ObjectRef recipient, Cards.ObjectRef? source, long incoming = 0) =>
             controller.Game?.Services.TurnState is { } turn && (Dealer is null
-                ? turn.DamageReceivedBy(recipient) >= AtLeast
-                : source is { } dealer && turn.WasDealtDamageBy(recipient, dealer));
+                ? turn.DamageReceivedBy(recipient) + incoming >= AtLeast
+                : source is { } dealer && (incoming > 0 || turn.WasDealtDamageBy(recipient, dealer)));
     }
 }

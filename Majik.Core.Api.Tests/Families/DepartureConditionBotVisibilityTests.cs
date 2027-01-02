@@ -1,11 +1,15 @@
 using Majik.Bot;
-using Majik.Core.Cards;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
-using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players;
+using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -13,6 +17,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("the bots forecast the draw caused by each proposed exchange")]
 public sealed class DepartureConditionBotVisibilityTests
 {
     [Theory]
@@ -75,6 +80,82 @@ public sealed class DepartureConditionBotVisibilityTests
 
         Assert.Equal(lethalDraw, DepartureWatchValue.BlockLoses(game.Alice, mage, guard));
         Assert.Equal(lethalDraw, DepartureAttacks.KeepHome(game.Alice, attacked).Attackers.Count == 0);
+    }
+
+    [Theory]
+    [InlineData("Rushing-Tide Zubera", "Durkwood Boars", true, true)]
+    [InlineData("Rushing-Tide Zubera", "Hill Giant", false, false)]
+    [InlineData("Guildsworn Prowler", "Hill Giant", true, false)]
+    [InlineData("Hawkeye, Avenging Archer", "Hill Giant", true, true)]
+    [InlineData("Vaultborn Tyrant", "Craw Wurm", true, true)]
+    public void CombatForecastAccountsForTheDrawThatTheExchangeWouldCause(
+        string name, string foe, bool keepHome, bool refuseBlock)
+    {
+        using var game = new TestGame(alice: new(Deck: []), bob: new(Deck: ["Forest"]));
+        var creature = (Permanent)game.Place(game.Alice, name);
+        var guard = (Permanent)game.Place(game.Bob, foe);
+        var attack = new CombatPlan([new(creature, game.Bob)]);
+        Assert.Equal(keepHome, DepartureAttacks.KeepHome(game.Alice, attack).Attackers.Count == 0);
+        Assert.Equal(refuseBlock, DepartureWatchValue.BlockLoses(game.Alice, creature, guard));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AShotThatWouldForceALosingDrawCanHitTheOpponentInstead(bool canDraw)
+    {
+        using var game = new TestGame(alice: new(Deck: canDraw ? ["Forest"] : []), bob: new(Deck: ["Forest"]));
+        var archer = (Permanent)game.Place(game.Alice, "Hawkeye, Avenging Archer");
+        var enemy = game.Place(game.Bob, "Memnite");
+        var shot = Assert.Single(archer.Abilities.OfType<ActivatedAbility>());
+        var aim = TargetedDamageActivationPolicy.AimOf(new PriorityAction.ActivateAbility(shot, []), game.Context(game.Alice));
+        Assert.Same(canDraw ? (object)enemy : game.Bob, aim);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public async Task BothBotsCheckTheMandatoryDrawOnEntry(bool client, bool canDraw)
+    {
+        using var game = new TestGame(alice: new(Deck: canDraw ? ["Forest", "Forest"] : []),
+            bob: new(Deck: ["Forest"]), playersGame: true);
+        game.SetAgent(game.Alice, Bot(game.Alice, client));
+        var card = game.Place(game.Alice, "Vaultborn Tyrant", ZoneType.Hand);
+        game.AddMana(game.Alice, "5GG");
+        await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+        Assert.Equal(canDraw ? ZoneType.Battlefield : ZoneType.Hand, card.Zone);
+        Assert.Equal(canDraw ? 1 : 0, game.Alice.Zones.Library.Count);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public async Task BothBotsAvoidLosingBeforeTheSphinxDealsCombatDamage(bool client, bool canDraw)
+    {
+        using var game = new TestGame(alice: new(Deck: canDraw ? ["Forest", "Forest"] : []),
+            bob: new(Deck: ["Forest"]));
+        var sphinx = (Permanent)game.Place(game.Alice, "Sphinx of False Conclusions");
+        game.SetTurn(game.Alice, StepStateType.DeclareAttackers);
+        var request = new AttackRequest(game.Alice, [sphinx], game.Players, game.Services.Effects, game.Services.AttackRestrictions);
+        var plan = await Bot(game.Alice, client).DeclareAttackersAsync(game.Context(game.Alice).Declaring(request), request.Eligible);
+        Assert.Equal(canDraw ? 1 : 0, plan.Attackers.Count);
+    }
+
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(2, 1)]
+    public void ForcedDrawsAccumulateOnlyAcrossDistinctBlocks(int blockers, int attacks)
+    {
+        using var game = new TestGame(alice: new(Deck: ["Forest", "Forest", "Forest"]), bob: new(Deck: ["Forest"]));
+        var first = (Permanent)game.Place(game.Alice, "Rushing-Tide Zubera");
+        var second = (Permanent)game.Place(game.Alice, "Rushing-Tide Zubera");
+        for (var i = 0; i < blockers; i++) game.Place(game.Bob, "Durkwood Boars");
+        var attack = new CombatPlan([new(first, game.Bob), new(second, game.Bob)]);
+        Assert.Equal(attacks, DepartureAttacks.KeepHome(game.Alice, attack).Attackers.Count);
     }
 
     [Fact]

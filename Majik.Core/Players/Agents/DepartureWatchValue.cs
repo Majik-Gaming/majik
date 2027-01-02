@@ -23,7 +23,7 @@ internal struct DepartureWatchValue(Player viewer, Player? controller)
     private int _controllerLoss;
     private bool _opponentCannotDraw;
     private bool _cannotDraw;
-    private int _requiredDraws;
+    internal int RequiredDraws { get; private set; }
     internal int LifeLost { get; private set; }
     internal bool AddsLethalRisk => LifeLost > 0 || _cannotDraw;
     internal bool LosesGame(int otherLifeLost = 0) =>
@@ -41,13 +41,20 @@ internal struct DepartureWatchValue(Player viewer, Player? controller)
 
     internal static bool WorthChumping(Permanent blocker, Player viewer) =>
         viewer.Game is { Services.Triggers.HasWatchedDepartures: true } game
-        && game.Services.Triggers.WatchedDeparture(blocker, viewer).Points
+        && game.Services.Triggers.WatchedDeparture(blocker, viewer, exchange: new(Blocker: blocker)).Points
             > SacrificeTradePolicy.GiveUpValue(blocker) + SacrificeSituation.CombatWorth(blocker)
         && !SacrificeSituation.OpensALethalAttack(viewer, game.Players, [blocker]);
 
     internal static bool BlockLoses(Player viewer, Permanent blocker, Permanent attacker)
     {
         if (viewer.Game?.Services.Triggers is not { HasWatchedDepartures: true } triggers) return false;
+        if (triggers.HasDamageDepartures)
+        {
+            var plan = new BlockPlan([new(blocker, attacker)]);
+            var combat = CombatExchangeForecast.Play(viewer, [attacker], plan);
+            return triggers.WatchedDeparture(combat.Departures, viewer, combat.EarlyDeaths,
+                new(combat.Hits, plan.Blockers)).LosesGame();
+        }
         var duel = BlockKeywordForecast.ForPair(attacker, blocker);
         var blockerDies = DiesInCombat(blocker, attacker, duel.AttackDamage(attacker),
             duel.BlockToughness(blocker));
@@ -64,9 +71,9 @@ internal struct DepartureWatchValue(Player viewer, Player? controller)
             }
         }
         if (blockerDies && attackerDies)
-            return triggers.WatchedDeparture(blocker, viewer, attacker).LosesGame();
+            return triggers.WatchedDeparture(blocker, viewer, attacker, new(Blocker: blocker)).LosesGame();
         return (blockerDies || attackerDies)
-            && triggers.WatchedDeparture(blockerDies ? blocker : attacker, viewer).LosesGame();
+            && triggers.WatchedDeparture(blockerDies ? blocker : attacker, viewer, exchange: new(Blocker: blocker)).LosesGame();
     }
 
     internal static bool DiesInCombat(Permanent target, Permanent dealer, int damage, int toughness) =>
@@ -87,7 +94,9 @@ internal struct DepartureWatchValue(Player viewer, Player? controller)
     internal void Draw(Player? player, int count, bool optional)
     {
         if (player is null || count <= 0) return;
-        var remaining = player.Zones.Library.Count - (player == viewer ? _requiredDraws : 0);
+        var already = player == viewer ? RequiredDraws : 0;
+        var remaining = player.Zones.Library.Count - already;
+        if (count > remaining) count = PairedDrawPolicy.Expected(player, count, already);
         // CR 704.5b. A player may decline a draw that would exhaust their library.
         if (count > remaining)
         {
@@ -96,7 +105,7 @@ internal struct DepartureWatchValue(Player viewer, Player? controller)
             _opponentCannotDraw |= Opposed(player);
             return;
         }
-        if (!optional && player == viewer) _requiredDraws += count;
+        if (!optional && player == viewer) RequiredDraws += count;
         Benefit(player, 2 * count);
     }
 
