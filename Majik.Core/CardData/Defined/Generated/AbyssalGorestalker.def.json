@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "AbyssalGorestalker", "name": "Abyssal Gorestalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 6, "toughness": 6
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Each", "group": "Each"},
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "count": 2
+      }
+    }]
+  }]}
+}

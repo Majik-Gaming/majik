@@ -34,6 +34,12 @@ public readonly record struct Phrase(string Text, CardEntity? Card = null, Defin
     // The meaning of a single event amount supplied by the trigger before this instruction.
     internal TriggerAmountKind EventAmount { get; init; }
 
+    // A preceding instruction names this one legal permanent target (CR 608.2b, 608.2h).
+    internal int? ReferencedTarget { get; init; }
+
+    // A single creature was specified as a cost of this activation or spell (CR 601.2h, 602.2b).
+    internal bool ReadsPaidCreature { get; init; }
+
     // The event supplies "that player" (CR 603.2, 608.2h).
     internal bool HasNamedPlayer { get; init; }
 

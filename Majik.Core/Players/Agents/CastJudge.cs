@@ -158,7 +158,8 @@ public static partial class CastJudge
         if (BotPolicies.HoldUnmetGraveyardCast.GainsNothing(game, card, definition)) return false;
         if (BotPolicies.HoldEmptyOutsideTake.GainsNothing(definition, self)) return false;
         if (AddsManaForNothing(game, card, definition, free, alternative)) return false;
-        if (HoldDrawThatDecks.DrawsOut(definition.Effect, self)) return false;
+        if (HoldDrawThatDecks.DrawsOut(definition.Effect, self)
+            || HoldDrawThatDecks.NamedDrawLeavesTooFew(definition.Effect, game, card)) return false;
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
         if (CountedDamageWorth.HoldsSpell(game, card, definition)) return false;
         if (GraveyardReturnPolicy.HoldsSpell(definition, card, game)) return false;
@@ -329,8 +330,8 @@ public static partial class CastJudge
         IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional, int? fixedX,
         bool withoutPayingManaCost) =>
         BotPolicies.TopSelection.KeepsLibrary(game, definition.Effect, fixedX ?? 1)
-        && (definition.Effect is not EffectDef.OpponentsSacrifice sacrifice
-            || sacrifice.HasVictim(new SpellEmptinessProbe(game, game.Self, fixedX) { Spell = card as Card }))
+        && (definition.Effect is not EffectDef.PlayerSacrifices { Who: Definitions.Drawers.Each or Definitions.Drawers.EachOtherPlayer } sacrifice
+            || sacrifice.WouldChangeSpell!(new SpellEmptinessProbe(game, game.Self, fixedX) { Spell = card as Card }))
         && ShuffleRedrawHasAim(game, card, definition.Effect)
         && HandRedrawPolicy.WorthDoing(game, card, definition.Effect, definition.TargetRequests)
         && WorthSacrificingForReturn(game, card, definition.Effect)
@@ -507,6 +508,7 @@ public static partial class CastJudge
             && game.SpellDefinitions?.Invoke(card, game.Self) is { HasVariableX: true } spell
             && !AnnouncedTokenPolicy.WorthCasting(game, card, spell.AsAnnounced(additional), additional: additional)) return false;
         if (TokenCopyPolicy.WorthKicking(game, card) is { } copies) return copies;
+        if (KickedSpellWorth.WorthSacrificeEntry(game, card, additional, kicks) is { } sacrifice) return sacrifice;
 
         if (game.SpellDefinitions?.Invoke(card, game.Self) is { Kicked: not null } printed
             && (DoubleCountersPolicy.WorthKicker(printed, card, game)

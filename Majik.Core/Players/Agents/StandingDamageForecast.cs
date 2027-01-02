@@ -53,26 +53,32 @@ internal static class StandingDamageForecast
     internal static TargetRequest ForTargetRanking(GameContext game, TargetRequest request)
     {
         if (request is not { MaxTargets: 1, DamageForecastSource: { } source, CopyRetarget: null }
-            || !Active(game.Self) || TargetEffect.FixedDamage(game, game.Self, request) is not { } assigned) return request;
-        var bus = game.Self.Replacements!;
+            || !Active(game.Self) && game.Self.Game?.Services.Triggers.HasWatchedSacrifice != true
+            || TargetEffect.FixedDamage(game, game.Self, request) is not { } assigned) return request;
+        var bus = game.Self.Replacements;
         var spell = request.SourceIsSpell != false;
         var unstoppable = TargetEffect.OfRequest(game, game.Self, request).CantBePrevented;
         Dictionary<object, int>? changed = null;
+        HashSet<object>? costly = null;
         foreach (var target in request.LegalCandidates)
         {
             var amount = Arriving(bus, target, assigned, source,
                 proposal: spell ? new(SpellTarget: target) : null, cantBePrevented: unstoppable);
             if (amount != assigned) (changed ??= new(ReferenceEqualityComparer.Instance))[target] = amount;
+            if (CountedDamageWorth.AdverseSacrifice(game.Self, source, target, assigned, spell))
+                (costly ??= new(ReferenceEqualityComparer.Instance)).Add(target);
         }
-        if (changed is null) return request;
-        var reached = request.LegalCandidates.Where(target => changed.GetValueOrDefault(target, assigned) > 0).ToArray();
+        if (changed is null && costly is null) return request;
+        var reached = request.LegalCandidates.Where(target => (changed?.GetValueOrDefault(target, assigned) ?? assigned) > 0
+            && costly?.Contains(target) != true).ToArray();
         // A target it must have is one that is not hurt sooner than the bot itself or a creature of its own.
-        if (request.MinTargets > 0 && !Array.Exists(reached, target => Opposes(game.Self, target)))
-            reached = [.. changed.Where(pair => pair.Value == 0).Select(pair => pair.Key)];
+        if (request.MinTargets > 0 && !Array.Exists(reached, target => Opposes(game.Self, target)) && changed is not null)
+            reached = [.. changed.Where(pair => pair.Value == 0 && costly?.Contains(pair.Key) != true).Select(pair => pair.Key)];
         return request with
         {
             FixedDamageForecast = assigned,
             PreviewedDamage = changed,
+            CandidatesSynthesized = costly is null && request.CandidatesSynthesized,
             LegalCandidates = reached.Length >= request.MinTargets ? reached : request.LegalCandidates,
         };
     }

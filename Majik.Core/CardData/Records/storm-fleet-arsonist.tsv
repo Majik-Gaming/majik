@@ -1,0 +1,4 @@
+card	line	proved by	text
+Storm Fleet Arsonist	hash	22fc93cacbc2677a	
+Storm Fleet Arsonist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Orc Pirate 4/4
+Storm Fleet Arsonist	1	family:triggered(watched-event;Raid — When ~ enters^ if you attacked this turn^ target opponent sacrifices a permanent of their choice.)	Raid — When this creature enters, if you attacked this turn, target opponent sacrifices a permanent of their choice.

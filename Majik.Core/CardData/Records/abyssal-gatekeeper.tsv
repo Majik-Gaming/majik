@@ -1,0 +1,4 @@
+card	line	proved by	text
+Abyssal Gatekeeper	hash	35af7343d77ae382	
+Abyssal Gatekeeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Horror 1/1
+Abyssal Gatekeeper	1	family:triggered(watched-event;When ~ dies^ each player sacrifices a creature of their choice.)	When this creature dies, each player sacrifices a creature of their choice.

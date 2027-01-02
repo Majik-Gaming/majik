@@ -25,6 +25,7 @@ public sealed class CombatForecastInstructionGuardTests
         [typeof(EffectDef.DoubleCounters)] = Pump,
         [typeof(EffectDef.MayPay)] = Pump,
         [typeof(EffectDef.SacrificeSource)] = OnTheWatcher,
+        [typeof(EffectDef.DelayedObjectAction)] = "DelayedCombatValue weighs the departures after combat damage.",
         [typeof(EffectDef.LibraryLook)] = Later,
         [typeof(EffectDef.LookAndTakeToHand)] = Later,
         [typeof(EffectDef.SearchForLands)] = Later,

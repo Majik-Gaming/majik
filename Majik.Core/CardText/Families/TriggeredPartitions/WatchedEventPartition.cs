@@ -17,9 +17,11 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
 
     internal override string Id => Name;
 
-    internal override IEnumerable<string> Citations => [Name, .. TriggerProduct.OwnEventRows.Select(row => row.Id)];
+    internal override IEnumerable<string> Citations =>
+        [Name, DelayedObjectActionRow.CombatTriggerProof, .. TriggerProduct.OwnEventRows.Select(row => row.Id)];
 
-    internal override string CitationOf(TriggeredAbilityDef frame) => TriggerProduct.OwnEventRowOf(frame)?.Id ?? Name;
+    internal override string CitationOf(TriggeredAbilityDef frame) => DelayedObjectActionRow.HasCombatTriggerProof(frame)
+        ? DelayedObjectActionRow.CombatTriggerProof : TriggerProduct.OwnEventRowOf(frame)?.Id ?? Name;
 
     internal static bool Watches(TriggerDef trigger) => TriggerProduct.EventOf(trigger) is not null;
 
@@ -52,6 +54,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
     internal static bool Matches(TriggeredAbilityDef frame) =>
         frame is { RequiredAnchor: null }
         && !KickedEntryTokenFamily.Owns(frame)
+        && (!DelayedObjectActionRow.HasCombatTriggerProof(frame) || frame is { If: null, Optional: false })
         && TriggerProduct.EventOf(frame.When) is { } on && frame.FunctionsIn == on.ZoneFor(frame.Effect)
         && (on.FunctionsIn != Zones.ZoneType.Graveyard || frame.When is not TriggerDef.ObjectLeaves
             || frame.If is ConditionDef.SourceInZone { Zone: Zones.ZoneType.Graveyard })
@@ -86,9 +89,10 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
             ?? (optional && words.StartsWith(GoadKeywordCase.Word, StringComparison.Ordinal)
                 ? TriggerProduct.ReadExposed(body, session, trigger) : null)
             ?? on?.ReadSourceInstruction(words)
+            ?? (optional ? CountedAmountRow.ReadCounted(body, session) : null)
             ?? TriggerProduct.ReadOwnWords(body, session)
-            ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(words, phrase.Card, body.Referent))
-            ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(SliceInfo.Sentence(words), phrase.Card, body.Referent))
+            ?? session.Read<EffectDef>(NodeKind.Effect, body)
+            ?? session.Read<EffectDef>(NodeKind.Effect, body with { Text = SliceInfo.Sentence(words) })
             ?? TriggerProduct.ReadExposed(body, session, trigger);
         if (condition is ConditionDef.NoManaSpentOnTriggeringSpell && trigger is not TriggerDef.SpellCast) return null;
         // A syntax reader can recognize an instruction the event does not supply. Reject it before

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Diligent Farmhand	hash	a2c5eb0683b80135	
+Diligent Farmhand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Human Druid 1/1
+Diligent Farmhand	1	family:land-search-activation(tapped;{1}{G}+Sacrifice this creature;basic land;that card)	{1}{G}, Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+Diligent Farmhand	2	family:count-as-named-card(Muscle Burst count it as a card named Muscle Burst)	If this card is in a graveyard, effects from spells named Muscle Burst count it as a card named Muscle Burst.

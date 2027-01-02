@@ -4,7 +4,11 @@
     "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
     "spell": {
       "effect": {"$type": "Instructions", "steps": [
-        {"effect": {"$type": "SetBasePt", "who": {"slot": 0}, "power": 5, "toughness": 5}},
+        {"effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "power": 5,
+          "saysBaseSize": true,
+          "subject": {"$type": "Target", "slot": 0},
+          "toughness": 5
+        }},
         {"effect": {"$type": "KeywordAction", "action": "Tempt"}, "join": "Sentence"}
       ]},
       "targets": [{

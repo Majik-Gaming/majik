@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TaintedAether", "name": "Tainted Aether",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"}
+      },
+      "effect": {"$type": "PlayerSacrifices", "who": "ObjectController",
+        "what": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}
+      }
+    }]
+  }]}
+}

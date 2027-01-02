@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ClipWings", "name": "Clip Wings",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PlayerSacrifices",
+      "who": {"$type": "Each", "group": "Opponents"},
+      "what": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "WithKeyword", "keyword": "flying"}
+      ]},
+      "afterChoice": true
+    }}
+  }]}
+}

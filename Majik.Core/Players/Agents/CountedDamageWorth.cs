@@ -17,22 +17,18 @@ internal static class CountedDamageWorth
     {
         if (ObjectAmountWorth.HoldsDamagePair(game, source, spell)) return true;
         if (FixedTargetDamage(spell.Effect) is > 0 and var fixedAmount && spell.TargetRequests is [var aimed]
-            && game.Self.Replacements is { } bus && StandingDamageForecast.Active(game.Self))
+            && (StandingDamageForecast.Active(game.Self) || game.Self.Game?.Services.Triggers.HasWatchedSacrifice == true))
         {
             var candidates = TargetEvaluator.Candidates(aimed.Spec, game, new TargetChooser(game.Self, source, SourceIsSpell: true));
-            var enemies = candidates.Where(target => target switch
-            {
-                Player player => ContextOpponents.AreOpposed(game.Self, player),
-                Permanent { Controller: { } controller } => ContextOpponents.AreOpposed(game.Self, controller),
-                _ => false,
-            });
+            var enemies = candidates.Where(target => IsOpposed(game.Self, target));
             // Other cast policies keep their usual valuations. Hold only if every opposing target takes nothing.
             var hasEnemy = false;
             foreach (var enemy in enemies)
             {
                 hasEnemy = true;
-                if (StandingDamageForecast.Arriving(bus, enemy, fixedAmount, source, proposal: new(SpellTarget: enemy)) > 0)
-                    return false;
+                if (StandingDamageForecast.Arriving(game.Self.Replacements, enemy, fixedAmount, source,
+                        proposal: new(SpellTarget: enemy)) > 0
+                    && !AdverseSacrifice(game.Self, source, enemy, fixedAmount, spell: true)) return false;
             }
             return hasEnemy;
         }
@@ -42,12 +38,33 @@ internal static class CountedDamageWorth
         if (damage.Recipient is not Definitions.Affected.Target)
             return damage.Recipient is Definitions.Affected.Each group && damage.Players == Definitions.DamagedPlayers.None
                 && !group.PicksAny(game.Self, amount);
+        if (spell.TargetRequests is not [var request]) return false;
+        var targets = TargetEvaluator.Candidates(request.Spec, game, new TargetChooser(game.Self, source));
+        // The life is worth the card where the damage kills nothing, but not at the cost of the caster's own creature.
         if (spell.Effect is Definitions.EffectDef.WhereX { Then: Definitions.EffectDef.Instructions }
-            && game.Self.PreviewLifeGain(amount) > 0) return false;
-        return spell.TargetRequests is [var request]
-            && Best(game.Self, source, amount, TargetEvaluator.Candidates(request.Spec, game, new TargetChooser(game.Self, source)),
-                proposedSpell: StandingDamageForecast.Active(game.Self)) is null;
+            && game.Self.PreviewLifeGain(amount) > 0)
+            return !targets.Any(target => IsOpposed(game.Self, target));
+        return Best(game.Self, source, amount, targets, proposedSpell: StandingDamageForecast.Active(game.Self)) is null;
     }
+
+    internal static bool AdverseSacrifice(Player self, object source, object target, int amount, bool spell)
+    {
+        if (self.Game?.Services.Triggers.HasWatchedSacrifice != true
+            || DamageFunnel.IntentFor(target, amount, source, combat: false) is not { } hit
+            || WatchedDamageValue.Preview(self, hit, spell ? new DamageProposal(SpellTarget: target) : null) is not
+                { Amount: > 0, Target: { } reached } dealt) return false;
+        var cost = WatchedDamageValue.For(self, dealt);
+        if (cost.Sacrifice <= 0) return false;
+        var (rank, gain) = Value(self, reached, dealt.Amount, dealt.SourceInfo?.Deathtouch == true, null, cost.DestroysRecipient);
+        return rank != Priority.Win && cost.Sacrifice >= gain;
+    }
+
+    private static bool IsOpposed(Player self, object target) => target switch
+    {
+        Player player => ContextOpponents.AreOpposed(self, player),
+        Permanent { Controller: { } controller } => ContextOpponents.AreOpposed(self, controller),
+        _ => false,
+    };
 
     internal static int? FixedTargetDamage(EffectDef? effect) =>
         effect is EffectDef.DealDamage

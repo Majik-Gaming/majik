@@ -1,0 +1,6 @@
+card	line	proved by	text
+Wings of Hubris	hash	12568ce3803bdd90	
+Wings of Hubris	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Wings of Hubris	1	family:static-bonus(equipped flying)	Equipped creature has flying.
+Wings of Hubris	2	family:joined-activation(;Sacrifice this Equipment: Equipped creature can't be blocked this turn. Sacrifice it at the beginning of the next end step.)	Sacrifice this Equipment: Equipped creature can't be blocked this turn. Sacrifice it at the beginning of the next end step.
+Wings of Hubris	3	family:equip({1})	Equip {1}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Predatory Nightstalker	hash	294120d6ffacf098	
+Predatory Nightstalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Nightstalker 3/2
+Predatory Nightstalker	1	family:triggered(watched-event;When ~ enters^ you may have target opponent sacrifice a creature of their choice.)	When this creature enters, you may have target opponent sacrifice a creature of their choice.

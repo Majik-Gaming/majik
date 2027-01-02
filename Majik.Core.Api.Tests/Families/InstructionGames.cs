@@ -46,6 +46,7 @@ internal sealed partial record InstructionGame(string Words)
     internal bool DealsDamage => DamageWords().IsMatch(Words);
     internal CountDamageWords? CountedDamage => Words.Contains(" damage", StringComparison.Ordinal) ? CountDamageWords.Read(Words) : null;
     internal DiscardInstructionGame? Discarding => DiscardInstructionGame.Read(Words);
+    internal SacrificeInstructionGame? Sacrificing => SacrificeInstructionGame.Read(Words);
 
     internal FixedKeywordWords? Keyword => FixedKeywordWords.Read(Words);
     private const string GainsProtection = " gains protection from ";
@@ -71,7 +72,7 @@ internal sealed partial record InstructionGame(string Words)
 
     internal bool CreatesRole => RoleWords().IsMatch(Words);
 
-    internal string? PermanentTarget => ColorChangeWitness.Read(Words) is { TargetsOnlySpell: false, Target: { } target }
+    internal string? PermanentTarget => FormTarget ?? (ColorChangeWitness.Read(Words) is { TargetsOnlySpell: false, Target: { } target }
         ? target == "spell or permanent" ? "permanent" : target
         : AttachmentTarget ?? Keyword?.Target ?? (
         RoleWords().Match(Words) is { Success: true } role ? role.Groups["host"].Value :
@@ -80,7 +81,7 @@ internal sealed partial record InstructionGame(string Words)
         : TypeGainWords().Match(Words) is { Success: true } gained
             ? gained.Groups["noun"].Value is "permanent" or "nonland permanent" ? "creature" : gained.Groups["noun"].Value
         : LandAnimationWords().Match(Words) is { Success: true } animation ? animation.Groups["noun"].Value
-        : Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null);
+        : Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null));
 
     // The color every game picks, and the one that must then protect (CR 702.16a).
     internal static void QueueColor(TestGame game, Player you) =>
@@ -97,6 +98,7 @@ internal sealed partial record InstructionGame(string Words)
         || words.Contains(" becomes ", StringComparison.Ordinal) && (TypeGainWords().IsMatch(words) || LandAnimationWords().IsMatch(words))
         || TopTakeObserver.Reads(words) || TopOrderObserver.Reads(words) || LookAssignmentsObserver.Reads(words)
         || words.Equals("This creature can block an additional creature this turn", StringComparison.OrdinalIgnoreCase)
+        || SacrificeInstructionGame.Read(words) is not null
             ? new(words) : null;
 
     internal static Player Opponent(TestGame game, Player you) => game.Players.Last(seat => seat != you);
@@ -157,6 +159,7 @@ internal sealed partial record InstructionGame(string Words)
             return times => Assert.Equal(watch.Expected(times), watch.Seen());
         }
         if (BecomesEnchantment) return WatchBecomeEnchantment(source!);
+        if (SetsBaseSize(Words)) return WatchBaseSize(chosen as Permanent ?? source!, Words);
         if (DamageShield is { } shield) return shield.Watch(game, you, source, chosen);
         if (RoleWords().Match(Words) is { Success: true } role)
         {
@@ -238,6 +241,7 @@ internal sealed partial record InstructionGame(string Words)
         if (chosen is DeclarationActivationBoard declaration) return declaration.Check;
         if (UntapsSource && source is not null) return WatchUntap(game, source);
         if (Discarding is { } discards) return discards.Watch(game, you, chosen as Player);
+        if (Sacrificing is { } sacrifices) return sacrifices.Watch(game, you, chosen as Player);
         if (QualifiedLibrarySearchObserver.Reads(Words)) return new QualifiedLibrarySearchObserver(Words).Watch(game, you);
         if (LibraryMove is { } move) return move.Watch(game, chosen is Card target ? [target] : source is null ? [] : [source]);
         var life = game.Players.Select(seat => (Seat: seat, Life: seat.LifeTotal)).ToArray();

@@ -28,7 +28,7 @@ public sealed class LibraryRevealInAGameTests
 {
     private const string Mana = "{W}{W}{W}{W}{U}{U}{U}{U}{B}{B}{B}{B}{R}{R}{R}{R}{G}{G}{G}{G}{C}{C}{C}{C}{C}{C}{C}{C}";
 
-    public enum How { Enters, Cast, CommanderCast, Activates, Cycles, Dies, SecondChapter, CastsBig, IsCastAt, Attacks, ReplacesDraw, SacrificesFood, Untaps, Upkeep }
+    public enum How { Enters, Cast, CommanderCast, Activates, Cycles, Dies, SecondChapter, CastsBig, IsCastAt, Attacks, ReplacesDraw, SacrificesFood, Untaps, Upkeep, EnchantedCreatureDies }
 
     // How the card is used, the cards put on top of its player's library, the cards it must reveal and where they go.
     public sealed record Row(How How, string[] Top, string[] Reveals, ZoneType To, string[]? Moved = null);
@@ -50,6 +50,7 @@ public sealed class LibraryRevealInAGameTests
         // Its second line draws a card first, off the top.
         ["Horizon Spellbomb"] = new(How.Activates, ["Shock", "Forest"], ["Forest"], ZoneType.Hand),
         ["Imperial Recruiter"] = Search(How.Enters, "Grizzly Bears"),
+        ["Infectious Bloodlust"] = Search(How.EnchantedCreatureDies, "Infectious Bloodlust"),
         ["Inventors' Fair"] = Search(How.Activates, "Sol Ring"),
         ["Janice Rand, Essential Aide"] = new(How.CommanderCast, ["Grizzly Bears", "Forest", "Island"],
             ["Grizzly Bears", "Forest"], ZoneType.Battlefield, ["Forest"]),
@@ -282,6 +283,14 @@ public sealed class LibraryRevealInAGameTests
                 game.Place(game.Bob, "Mountain");
                 game.SetTurn(alice, StepStateType.Untap, 2);
                 await game.BeginStepAsync(StepStateType.Upkeep);
+                break;
+            case How.EnchantedCreatureDies:
+                var host = game.Place(game.Bob, "Grizzly Bears");
+                var aura = game.Place(alice, name, ZoneType.Hand);
+                (await game.CastAsync(alice, aura, host)).Should().BeTrue();
+                await game.ResolveAsync();
+                aura.Zone.Should().Be(ZoneType.Battlefield);
+                game.Leave(host, ZoneType.Graveyard);
                 break;
             case How.Dies:
                 game.Leave(game.Place(alice, name), ZoneType.Graveyard);

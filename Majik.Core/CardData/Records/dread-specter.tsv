@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dread Specter	hash	a426bd46b05922d6	
+Dread Specter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Specter 2/2
+Dread Specter	1	family:triggered(delayed-combat-action;Whenever ~ blocks or becomes blocked by a nonblack creature^ destroy that creature at end of combat.)	Whenever this creature blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat.

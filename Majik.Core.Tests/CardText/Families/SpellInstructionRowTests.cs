@@ -25,6 +25,8 @@ public sealed class SpellInstructionRowTests
     [InlineData("gain-life", "You gain 5 life.")]
     [InlineData("gain-life", "Target player gains 5 life.")]
     [InlineData("gain-life", "Each player gains 5 life.")]
+    [InlineData("counted", "You gain life equal to target creature's power.")]
+    [InlineData("counted", "You gain life equal to target creature's toughness.")]
     [InlineData("draw-discard", "Draw two cards, then discard a card.")]
     [InlineData("draw-discard", "Draw four cards, then discard two cards.")]
     [InlineData("return-to-hand", "Return target creature to its owner's hand.")]

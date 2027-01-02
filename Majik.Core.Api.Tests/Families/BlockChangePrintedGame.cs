@@ -138,8 +138,11 @@ internal static class BlockChangePrintedGame
         var damage = game.Record<DamageDealtEvent>();
         var moves = game.Record<CardMovedEvent>();
         var energy = you.EnergyCounters;
+        var sacrificing = SacrificeInstructionGame.Read(instruction.TrimEnd('.'))?.Watch(game, you, defends);
         var shields = subject.RegenerationShieldCount;
         var words = instruction.StartsWith("you may ", StringComparison.Ordinal) ? instruction["you may ".Length..] : instruction;
+        var returned = NamedGraveyardReturnObserver.Reads(instruction.TrimEnd('.'))
+            ? new NamedGraveyardReturnObserver(game, you, instruction.TrimEnd('.')) : null;
         var shieldFires = false;
         var shield = words.StartsWith(DamageMatchPhrase.Prefix, StringComparison.OrdinalIgnoreCase)
             ? PreventCombatDamageSpellGame.ArrangeDamage(game, [you], foe, words, self: source,
@@ -193,6 +196,8 @@ internal static class BlockChangePrintedGame
             Assert.Equal(hand + times * (instruction.Contains("two cards", StringComparison.Ordinal) ? 2 : 1), you.Zones.Hand.CardsView.Count);
         else if (discards)
             Assert.Equal(ZoneType.Graveyard, discarded!.Zone);
+        else if (sacrificing is not null)
+            sacrificing(times);
         else if (instruction.Contains(" mills ", StringComparison.Ordinal))
             Assert.Equal(library - 3 * times, defends.Zones.Library.CardsView.Count);
         else if (instruction.StartsWith("untap ", StringComparison.Ordinal))
@@ -235,6 +240,8 @@ internal static class BlockChangePrintedGame
             Assert.Equal(combatantIds, hits.Select(hit => hit.TargetInstanceId).Order());
             Assert.All(hits, hit => Assert.Equal(2, hit.Amount));
         }
+        else if (returned is not null)
+            returned.Check(times);
         else if (instruction.Contains("return it ", StringComparison.Ordinal))
         {
             if (self && sourceLeaves) Assert.Equal(ZoneType.Exile, subject.Zone);

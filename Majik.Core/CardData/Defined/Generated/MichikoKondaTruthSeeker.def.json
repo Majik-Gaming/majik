@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MichikoKondaTruthSeeker", "name": "Michiko Konda, Truth Seeker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Advisor"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Source", "whose": "AnOpponent"},
+        "to": {"kind": "Player", "whose": "You"},
+        "frequency": "Pair"
+      },
+      "effect": {"$type": "PlayerSacrifices", "who": "TriggeringPlayer", "what": "AnyObject"}
+    }]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "FuneralMarch", "name": "Funeral March",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Leaves",
+          "host": {"attachment": "Enchanted"},
+          "saysWhen": true
+        },
+        "effect": {"$type": "PlayerSacrifices", "who": "ObjectController",
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        }
+      }
+    ]
+  }]}
+}

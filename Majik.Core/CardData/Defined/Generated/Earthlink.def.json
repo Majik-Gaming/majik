@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "Earthlink", "name": "Earthlink",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{R}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{2}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "this enchantment"}},
+          "form": "Unless"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies"
+        },
+        "effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "ObjectController", "saysThatCreature": true},
+          "what": {"$type": "HasCardType", "type": "Land"}
+        }
+      }
+    ]
+  }]}
+}

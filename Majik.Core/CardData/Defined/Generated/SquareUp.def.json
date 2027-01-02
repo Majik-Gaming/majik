@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SquareUp", "name": "Square Up",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G/U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "power": 4,
+        "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "toughness": 4
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

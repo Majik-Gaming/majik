@@ -27,6 +27,12 @@ public abstract partial record Affected : IDefinitionData
     /// <summary>What a "you may" question calls these objects (CR 603.5); null when they have no name there.</summary>
     internal virtual string? AskedAbout(IReadOnlyList<Targeting.TargetSpec> targets) => "those creatures";
 
+    /// <summary>The target slot this subject uses, if it takes one.</summary>
+    internal virtual int? TargetSlot => null;
+
+    /// <summary>The same subject with its target slot remapped when joining instructions.</summary>
+    internal virtual Affected? AtTargetSlot(int slot) => null;
+
     /// <summary>The links this reads (CR 607.2d).</summary>
     internal virtual IEnumerable<LinkDef> Links => [];
 
@@ -56,6 +62,9 @@ public abstract partial record Affected : IDefinitionData
 
     /// <summary>The current permanent named through the ability's source, before the activation pays its costs.</summary>
     internal virtual Permanent? FromSource(ICard source) => null;
+
+    /// <summary>The printed subject of a delayed instruction, which may refer to an earlier instruction's object (CR 603.7c).</summary>
+    internal virtual string DelayedWords(IRenderer renderer, string? earlierWord) => SelfWords ?? InstructionWords(renderer);
 
     /// <summary>The public object this operand names during a watched attack forecast.</summary>
     internal virtual object? CombatForecastObject(Permanent subject, object side, Player? namedPlayer) => null;

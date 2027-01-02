@@ -22,7 +22,7 @@ internal readonly record struct WatchedDamageTargetWorth(GameContext Game, Perma
 internal static class WatchedDamageValue
 {
     internal readonly record struct Cost(int Life, bool DestroysDealer, bool DestroysRecipient = false,
-        double Board = 0, int Poison = 0);
+        double Board = 0, int Poison = 0, int Sacrifice = 0);
 
     internal static bool DestroysDamaged(Permanent dealer, Permanent recipient, int amount)
     {
@@ -41,7 +41,7 @@ internal static class WatchedDamageValue
         dealer.Controller is { } you && you.Game?.Services.Triggers.HasWatchedDamage == true
         && AfterDamage(you, dealer, recipient, amount).DestroysRecipient;
 
-    internal static Cost For(Player actor, DamageIntent hit)
+    internal static Cost For(Player actor, DamageIntent hit, Permanent? combatCasualty = null)
     {
         if (hit.Target is not { } target || hit.Amount <= 0
             || actor.Game?.Services.Triggers is not { HasWatchedDamage: true } manager) return default;
@@ -53,6 +53,7 @@ internal static class WatchedDamageValue
         var destroyRecipient = false;
         var board = 0.0;
         var poison = 0;
+        var sacrifice = 0;
         foreach (var ability in manager.DamageWatchesOf(hit.Source))
         {
             if (ability.Definition is not { When: TriggerDef.WatchedDamage rule } frame
@@ -102,6 +103,10 @@ internal static class WatchedDamageValue
                 if (frame.Effect is EffectDef.PlayersDiscard { Who: Drawers.TriggeringPlayer, UnlessKind: null } discard
                     && namedPlayer is not null && rule.By.Kind != DamageSubjectKind.Self)
                     board -= DiscardWorth.For(actor, namedPlayer, discard.EstimatedCount);
+                if (frame.Effect is EffectDef.PlayerSacrifices { Who: Drawers.TriggeringPlayer } edict
+                    && namedPlayer is not null)
+                    sacrifice += Side(namedPlayer) * SacrificeWorth.Loss(edict, namedPlayer,
+                        edict.Count is QuantityDef.TriggeringEventAmount ? amount : null, combatCasualty);
                 if (frame.Effect is EffectDef.PutCounters { Who: Affected.TriggeringPlayer, Counter: var counter } counters
                     && counter == CounterType.Poison && namedPlayer is not null)
                 {
@@ -119,7 +124,7 @@ internal static class WatchedDamageValue
                 board -= Side(controller) * CounterPlacementWorth.Project(source, controller,
                     new(counted.Who, counted.Counter, amount));
         }
-        return new(life, destroyDealer, destroyRecipient, board, poison);
+        return new(life, destroyDealer, destroyRecipient, board + sacrifice, poison, sacrifice);
 
         int Side(Player seat) => ContextOpponents.AreOpposed(actor, seat) ? -1 : 1;
     }

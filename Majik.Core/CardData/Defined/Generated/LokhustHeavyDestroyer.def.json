@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "LokhustHeavyDestroyer", "name": "Lokhust Heavy Destroyer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{B}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Necron"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "Each", "group": "Each"},
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        },
+        "word": "Enmitic Exterminator"
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{5}{B}{B}{B}"}
+    ]
+  }]}
+}

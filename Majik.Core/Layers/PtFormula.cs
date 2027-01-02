@@ -93,8 +93,14 @@ public abstract record Quantity
     /// <summary>The number of objects <paramref name="selector"/> picks out.</summary>
     public static Quantity Count(Selector selector) => new CountOf(RequireViewSelector(selector));
 
+    internal static Quantity CountInEachGraveyard(Selector selector) =>
+        new CountOf(RequireViewSelector(selector)) { EachGraveyard = true };
+
     /// <summary>The greatest power of a creature the selector picks (CR 107.1b, 107.2, 208.3).</summary>
     public static Quantity GreatestPower(Selector selector) => new GreatestPowerOf(RequireViewSelector(selector));
+
+    /// <summary>The highest effective toughness in a group of creatures, or zero for an empty group.</summary>
+    public static Quantity GreatestToughness(Selector selector) => new GreatestPowerOf(RequireViewSelector(selector)) { Toughness = true };
 
     /// <summary>The greatest mana value among the objects the selector picks (CR 202.3, 107.2).</summary>
     public static Quantity GreatestManaValue(Selector selector) => new GreatestManaValueOf(RequireViewSelector(selector));
@@ -175,6 +181,9 @@ public abstract record Quantity
 
     internal sealed record CountOf(Selector Selector) : Quantity
     {
+        // "Each graveyard" and "all graveyards" count the same objects (CR 608.2h).
+        internal bool EachGraveyard { get; init; }
+
         internal ZoneSelector? PublicHiddenCount => Selector is ZoneSelector
         {
             Zone: Zones.ZoneType.Hand or Zones.ZoneType.Library,
@@ -211,19 +220,22 @@ public abstract record Quantity
 
     internal sealed record GreatestPowerOf(Selector Selector) : Quantity
     {
+        public bool Toughness { get; init; }
+
         public override int Evaluate(EffectScope scope, ObjectRef affected)
         {
             int? greatest = null;
             foreach (var obj in Selector.Select(scope))
             {
                 var row = scope.View[obj];
-                if (row.Types.Contains(CardType.Creature) && row.Power is { } power)
+                if (row.Types.Contains(CardType.Creature) && (Toughness ? row.Toughness : row.Power) is { } power)
                     greatest = greatest is { } previous ? Math.Max(previous, power) : power;
             }
             return greatest ?? 0;
         }
 
-        internal override CharacteristicSet Reads => ReadsOf(Selector) | CharacteristicSet.Types | CharacteristicSet.Power;
+        internal override CharacteristicSet Reads => ReadsOf(Selector) | CharacteristicSet.Types
+            | (Toughness ? CharacteristicSet.Toughness : CharacteristicSet.Power);
         internal override bool CanProjectMana(BoardState board) => CanProject(Selector, board);
     }
 

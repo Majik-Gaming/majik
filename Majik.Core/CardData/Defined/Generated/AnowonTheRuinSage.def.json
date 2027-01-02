@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "AnowonTheRuinSage", "name": "Anowon, the Ruin Sage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Shaman"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Each", "group": "Each"},
+        "what": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Vampire"}},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}
+      }
+    }]
+  }]}
+}

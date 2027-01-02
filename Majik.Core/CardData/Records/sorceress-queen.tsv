@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sorceress Queen	hash	e7bd621a1f1c8076	
+Sorceress Queen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Human Wizard Sorcerer 1/1
+Sorceress Queen	1	family:simple-activation(become-form;{T}: Target creature other than this creature has base power and toughness 0/2 until end of turn.)	{T}: Target creature other than this creature has base power and toughness 0/2 until end of turn.

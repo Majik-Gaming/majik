@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "MortisDogs", "name": "Mortis Dogs",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Dog"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LoseLife", "who": "Target",
+          "amount": {"$type": "SourcePower", "printedReference": "its"}
+        },
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

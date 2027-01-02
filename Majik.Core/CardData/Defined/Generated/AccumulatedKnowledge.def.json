@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AccumulatedKnowledge", "name": "Accumulated Knowledge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 1}},
+      {
+        "effect": {"$type": "Draw", "count": {"$type": "InView", "expression": {"$type": "CountOf",
+          "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasName", "name": "Accumulated Knowledge"},
+            "zone": "Graveyard"
+          }
+        }}},
+        "join": "CommaThen"
+      }
+    ]}}
+  }]}
+}

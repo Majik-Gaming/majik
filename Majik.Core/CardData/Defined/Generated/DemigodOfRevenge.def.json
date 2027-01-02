@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "DemigodOfRevenge", "name": "Demigod of Revenge",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B/R}{B/R}{B/R}{B/R}{B/R}", "types": ["Creature"], "subtypes": ["Spirit", "Avatar"],
+      "power": 5, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "SelfCast",
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "YourGraveyardCards", "filter": {"$type": "HasName", "name": "Demigod of Revenge"
+          }},
+          "to": "Battlefield"
+        },
+        "functionsIn": "Stack"
+      },
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"}
+    ]
+  }]}
+}

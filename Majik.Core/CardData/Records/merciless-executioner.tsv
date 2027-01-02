@@ -1,0 +1,4 @@
+card	line	proved by	text
+Merciless Executioner	hash	471a14fd20810d4c	
+Merciless Executioner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Orc Warrior 3/1
+Merciless Executioner	1	family:triggered(watched-event;When ~ enters^ each player sacrifices a creature of their choice.)	When this creature enters, each player sacrifices a creature of their choice.

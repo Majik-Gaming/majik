@@ -1,0 +1,5 @@
+card	line	proved by	text
+Embermage Goblin	hash	5178d704fc8c326b	
+Embermage Goblin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin Wizard 1/1
+Embermage Goblin	1	family:triggered(watched-event;When ~ enters^ you may search your library for a card named Embermage Goblin^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for a card named Embermage Goblin, reveal it, put it into your hand, then shuffle.
+Embermage Goblin	2	family:targeted-damage-activation(any-target;{T}: This creature deals 1 damage to any target.)	{T}: This creature deals 1 damage to any target.

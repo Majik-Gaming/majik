@@ -1,0 +1,4 @@
+card	line	proved by	text
+Clip Wings	hash	d89c694392fc5f24	
+Clip Wings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Clip Wings	1	family:spell-instruction(player-sacrifices;each opponent sacrifices a creature of their choice with flying)	Each opponent sacrifices a creature of their choice with flying.

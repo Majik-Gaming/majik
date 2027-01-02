@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wound Reflection	hash	d948241e2391fa56	
+Wound Reflection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Enchantment
+Wound Reflection	1	family:triggered(watched-event;At the beginning of each end step^ each opponent loses life equal to the life they lost this turn.)	At the beginning of each end step, each opponent loses life equal to the life they lost this turn.

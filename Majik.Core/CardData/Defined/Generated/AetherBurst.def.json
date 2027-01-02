@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "AetherBurst", "name": "Aether Burst",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "up to X target creatures, where X is one plus the number of cards named Aether Burst in all graveyards",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2147483647,
+        "maximumQuantity": {"$type": "InView",
+          "expression": {"$type": "Sum", "a": 1,
+            "b": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+              "filter": {"$type": "HasName", "name": "Aether Burst"},
+              "zone": "Graveyard"
+            }}
+          },
+          "spellsOutOffset": true
+        }
+      }]
+    }
+  }]}
+}

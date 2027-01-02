@@ -12,7 +12,9 @@ using Majik.Core.Keywords;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -314,21 +316,35 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
         game.Place(game.Alice, "Forest", ZoneType.Battlefield);
     }
 
-    // CR 400.7, 608.2h: a returned object can meet an independent battlefield filter.
+    // CR 400.7, 608.2h: a returned object can meet an independent zone filter.
     // These fixtures have no competing zone replacements for the card that the response returned.
     private static ZoneType? SweepDestination(EffectDef effect, Card subject, Player you)
     {
-        if (subject is not Permanent { IsPresentOnBattlefield: true } permanent) return null;
         if (effect is EffectDef.Instructions instructions)
         {
             foreach (var step in instructions.Steps)
                 if (SweepDestination(step, subject, you) is { } destination) return destination;
             return null;
         }
+        if (subject.Zone == ZoneType.Graveyard
+            && effect is EffectDef.ReturnFromGraveyard { To: ReturnTo.Battlefield } namedReturn
+            && (namedReturn.Who is Affected.AllGraveyardCards { Filter: ObjectFilter.HasName all }
+                    && CardNames.Current(subject).Has(all.Name)
+                || namedReturn.Who is Affected.YourGraveyardCards { Filter: ObjectFilter.HasName yours }
+                    && subject.Owner == you && CardNames.Current(subject).Has(yours.Name)))
+            return ZoneType.Battlefield;
+        if (subject is not Permanent { IsPresentOnBattlefield: true } permanent) return null;
         if (effect is EffectDef.ReturnChosenToOwnersHand { UpTo: false } returned
             && returned.From.Includes(permanent, you)
             && you.Zones.Battlefield.GetCards().OfType<Permanent>().Count(card => returned.From.Includes(card, you)) <= returned.Count)
             return ZoneType.Hand;
+        // CR 608.2d, 701.21a: the fixture's agent takes the first eligible choices.
+        if (effect is EffectDef.PlayerSacrifices
+            { Who: Drawers.Each { Group: DamagedPlayers.Each }, Also: null, Count: null or QuantityDef.Fixed } sacrifice
+            && permanent.Controller is { } controller
+            && SacrificeChoice.Eligible(controller, sacrifice.Matches)
+                .Take(sacrifice.Count is QuantityDef.Fixed count ? count.Value : 1).Contains(permanent))
+            return ZoneType.Graveyard;
         if (effect.Removes is not { } sweep || sweep.ManaValue?.Value == QuantityDef.AnnouncedX
             || !sweep.Includes(permanent, you)) return null;
 

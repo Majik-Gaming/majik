@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "WingShards", "name": "Wing Shards",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Storm"}],
+    "spell": {
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Target", "slot": 0},
+        "what": {"$type": "And", "operands": ["IsAttackingNow", {"$type": "HasCardType", "type": "Creature"}]}
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

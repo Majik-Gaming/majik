@@ -1,0 +1,6 @@
+card	line	proved by	text
+Infectious Bloodlust	hash	295ac4db1f45b75c	
+Infectious Bloodlust	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Infectious Bloodlust	1	family:enchant-creature(creature)	Enchant creature
+Infectious Bloodlust	2	family:static-combat-restriction(declaration Enchanted creature gets +2/+1%2C has haste%2C and attacks each combat if able.)	Enchanted creature gets +2/+1, has haste, and attacks each combat if able.
+Infectious Bloodlust	3	family:triggered(watched-event;When enchanted creature dies^ you may search your library for a card named Infectious Bloodlust^ reveal it^ put it into your hand^ then shuffle.)	When enchanted creature dies, you may search your library for a card named Infectious Bloodlust, reveal it, put it into your hand, then shuffle.

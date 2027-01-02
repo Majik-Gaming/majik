@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flourishing Hunter	hash	dd6df72b42cfbc91	
+Flourishing Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Wolf Spirit 6/6
+Flourishing Hunter	1	family:triggered(watched-event;When ~ enters^ you gain life equal to the greatest toughness among other creatures you control.)	When this creature enters, you gain life equal to the greatest toughness among other creatures you control.

@@ -197,6 +197,8 @@ internal static class GraveyardTargetPhrase
             if (max > 1 && text.EndsWith(" each", StringComparison.Ordinal)) text = text[..^" each".Length];
         }
 
+        var named = NamedQualityWords.Split(text, context.Card);
+        if (named is { } quality) text = quality.Noun;
         var noun = max > 1 ? "cards" : "card";
         if (text != noun && !text.EndsWith(" " + noun, StringComparison.Ordinal)) return null;
         // The live comparison needs subtype exclusion. The unbounded form also reads Survivors' Bond,
@@ -205,6 +207,7 @@ internal static class GraveyardTargetPhrase
         if ((ReadNoun(description, allowSubtypeExclusion: live is not null)
             ?? (forLibrary ? ReadLibraryNoun(description) : null)) is not { } filter) return null;
         if (definedX is not null && (live is null || inline)) return null;
+        if (named is { } literal) filter = filter == ObjectFilter.Any ? literal.Name : filter & literal.Name;
         var cards = bound is { } most ? filter & ObjectFilter.CardManaValueAtMost(most) : filter;
         var zone = new ZoneSelector(ZoneType.Graveyard, owned ? ObjectFilter.OwnedByYou & cards : cards);
         var selector = announced ? zone.WithAnnouncedManaValue(atLeast: false)
@@ -351,9 +354,15 @@ internal static class GraveyardTargetPhrase
             bound = (spec.Max > 1 && !spec.CountIsX ? " each" : "") + ManaValue + value.AtMost.ToString(System.Globalization.CultureInfo.InvariantCulture) + OrLess;
         }
 
-        var noun = forExile ? PrintHandNoun(described) : PrintNoun(described) ?? (forLibrary ? PrintLibraryNoun(described) : null);
+        var (quality, name) = described switch
+        {
+            ObjectFilter.HasName named => (ObjectFilter.Any, " " + NamedQualityWords.Qualifier(named)),
+            ObjectFilter.And(var inner, ObjectFilter.HasName named) => (inner, " " + NamedQualityWords.Qualifier(named)),
+            _ => (described, ""),
+        };
+        var noun = forExile ? PrintHandNoun(quality) : PrintNoun(quality) ?? (forLibrary ? PrintLibraryNoun(quality) : null);
         if (count is null || noun is null) return null;
-        return count + Target + (noun.Length == 0 ? "" : noun + " ") + (spec.Max > 1 ? "cards" : "card") + bound + from;
+        return count + Target + (noun.Length == 0 ? "" : noun + " ") + (spec.Max > 1 ? "cards" : "card") + name + bound + from;
     }
 
     private static string? PrintLibraryNoun(ObjectFilter filter) => filter switch

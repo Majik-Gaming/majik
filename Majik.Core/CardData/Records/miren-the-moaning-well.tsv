@@ -1,0 +1,5 @@
+card	line	proved by	text
+Miren, the Moaning Well	hash	8acded41b5a0cb30	
+Miren, the Moaning Well	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Legendary Land
+Miren, the Moaning Well	1	family:tap-for-mana(C)	{T}: Add {C}.
+Miren, the Moaning Well	2	family:simple-activation(counted-gain-life;{3}%2C {T}%2C Sacrifice a creature: You gain life equal to the sacrificed creature's toughness.)	{3}, {T}, Sacrifice a creature: You gain life equal to the sacrificed creature's toughness.

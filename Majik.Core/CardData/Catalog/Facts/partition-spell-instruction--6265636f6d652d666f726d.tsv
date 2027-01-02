@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	become-form	Baseline	passed	BecomeFormSpellProofTests.BaseSizeChanges	-
+spell-instruction	become-form	ControlChange	passed	BecomeFormSpellProofTests.AnotherController	-
+spell-instruction	become-form	LastKnownInformation	passed	BecomeFormSpellProofTests.Countered	-
+spell-instruction	become-form	ThreeSeats	passed	BecomeFormSpellProofTests.ThreeSeats	-
+spell-instruction	become-form	Replacement	passed	BecomeFormSpellProofTests.GraveyardReplacement	-
+spell-instruction	become-form	Copy	passed	BecomeFormSpellProofTests.Copy	-

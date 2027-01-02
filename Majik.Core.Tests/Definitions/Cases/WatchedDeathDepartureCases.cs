@@ -9,6 +9,7 @@ internal sealed class WatchedDeathDepartureCases : DepartureCase.Named
         // Their own shadow or flying qualifies when the printed source and its copy die.
         new("Dauthi Ghoul", DepartureFirings.Dies),
         new("Archghoul of Thraben", DepartureFirings.Dies),
+        new("Butcher of Malakir", DepartureFirings.Dies),
         new("Headless Rider", DepartureFirings.Dies),
         new("Nick Valentine, Private Eye", DepartureFirings.Dies),
         new("Pawn of Ulamog", DepartureFirings.Dies),

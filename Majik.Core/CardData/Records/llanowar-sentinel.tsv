@@ -1,0 +1,4 @@
+card	line	proved by	text
+Llanowar Sentinel	hash	6e2fce8de326f1cd	
+Llanowar Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf 2/3
+Llanowar Sentinel	1	family:triggered(watched-event;When ~ enters^ you may pay {1}{G}. If you do^ search your library for a card named Llanowar Sentinel^ put that card onto the battlefield^ then shuffle.)	When this creature enters, you may pay {1}{G}. If you do, search your library for a card named Llanowar Sentinel, put that card onto the battlefield, then shuffle.

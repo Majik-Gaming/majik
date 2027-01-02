@@ -21,6 +21,10 @@ public abstract partial record Affected
         internal override string? AskedAbout(IReadOnlyList<Targeting.TargetSpec> targets) =>
             targets is [var target] ? target.Description : null;
 
+        internal override int? TargetSlot => Slot;
+
+        internal override Affected AtTargetSlot(int slot) => this with { Slot = slot };
+
         internal override bool OnlyWhileACreature => false;
 
         internal override string? DeclarationWords(IRenderer renderer) =>
@@ -30,6 +34,9 @@ public abstract partial record Affected
         internal override (Card? Card, ObjectRef? Object) NamedObject(EffectContext context) =>
             context.Target(Slot) is Permanent { IsPresentOnBattlefield: true } permanent
                 ? (permanent, permanent.Ref) : default;
+
+        internal override string DelayedWords(IRenderer renderer, string? earlierWord) =>
+            earlierWord ?? CardText.Families.RemovalPhrase.Write(this, renderer).Text;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             JoinedSource is null

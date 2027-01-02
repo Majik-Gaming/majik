@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DefilerOfSouls", "name": "Defiler of Souls",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}{R}", "types": ["Creature"], "subtypes": ["Demon"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachUpkeep", "namesEachPlayer": true},
+        "effect": {"$type": "PlayerSacrifices", "who": "TriggeringPlayer",
+          "what": {"$type": "And", "operands": [
+            {"$type": "ColorsCounted", "several": false},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}
+        }
+      }
+    ]
+  }]}
+}
