@@ -6,19 +6,20 @@ using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
-using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Players.Agents;
 
 /// <summary>Forecasts the layer 7d result from the live pair (CR 613.4d, 704.5f–g).</summary>
 internal static class SwitchPowerAndToughnessPolicy
 {
-    internal static EffectDef.SwitchPowerAndToughness? Find(EffectDef? effect) => effect switch
+    internal static EffectDef.SwitchPowerAndToughness? Find(EffectDef? effect)
     {
-        EffectDef.SwitchPowerAndToughness change => change,
-        EffectDef.Sequence sequence => sequence.Steps.Select(Find).FirstOrDefault(change => change is not null),
-        _ => null,
-    };
+        if (effect is EffectDef.SwitchPowerAndToughness change) return change;
+        if (effect is EffectDef.Sequence sequence)
+            for (var i = 0; i < sequence.Steps.Count; i++)
+                if (Find(sequence.Steps[i]) is { } found) return found;
+        return null;
+    }
 
     internal static double TargetValue(GameContext game, Permanent creature, bool beforeAttacks = false)
     {
@@ -66,17 +67,23 @@ internal static class SwitchPowerAndToughnessPolicy
     }
 
     internal static double Gain(GameContext game, ICard source, EffectDef.SwitchPowerAndToughness change,
-        IReadOnlyList<TargetSpec> specs, bool spell, bool beforeAttacks) => change.Who switch
+        IReadOnlyList<TargetSpec> specs, bool spell, bool beforeAttacks)
     {
-        Affected.ThisObject when source is Permanent self => TargetValue(game, self, beforeAttacks),
-        Affected.Each group => game.AllPlayers.Sum(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>()
-            .Where(permanent => group.Includes(permanent, game.Self, source as Permanent))
-            .Sum(permanent => TargetValue(game, permanent, beforeAttacks))),
-        Affected.Target target when (uint)target.Slot < specs.Count => WorthCandidates(game, specs[target.Slot],
-            TargetEvaluator.Candidates(specs[target.Slot], game, new TargetChooser(game.Self, source, SourceIsSpell: spell)),
-            beforeAttacks),
-        _ => 0,
-    };
+        if (change.Who.TargetSlot is { } slot && (uint)slot < specs.Count)
+        {
+            var spec = specs[slot];
+            var chooser = new TargetChooser(game.Self, source, SourceIsSpell: spell);
+            return WorthCandidates(game, spec, TargetEvaluator.Candidates(spec, game, chooser), beforeAttacks);
+        }
+        if (change.Who.FromSource(source) is { } self) return TargetValue(game, self, beforeAttacks);
+        if (change.Who is not Affected.Each group) return 0;
+        double gain = 0;
+        foreach (var seat in game.AllPlayers)
+            foreach (var card in seat.Zones.Battlefield.CardsView)
+                if (card is Permanent permanent && group.Includes(permanent, game.Self, source as Permanent))
+                    gain += TargetValue(game, permanent, beforeAttacks);
+        return gain;
+    }
 
     internal static double WorthCandidates(GameContext game, TargetSpec spec, IEnumerable<object> candidates, bool beforeAttacks)
     {
@@ -91,13 +98,14 @@ internal static class SwitchPowerAndToughnessPolicy
         // A second switch on the stack would often undo the first one before either changes the observed pair.
         if (game.Stack.ObjectsTopFirst.Any(item => item is ActivatedAbility waiting && waiting.Source == ability.Source
             && waiting.Definition is ActivatedAbilityDef other && Find(other.Effect) is not null)) return true;
-        var price = frame.Costs.Sum(cost => cost switch
+        if (ability.Source is not Permanent source) return true;
+        double price = 0;
+        foreach (var cost in frame.Costs)
         {
-            CostDef.Discard or CostDef.DiscardSelf => 4,
-            CostDef.Mana mana => 0.25 * ManaCost.Parse(mana.Cost).CheapestTotal,
-            _ => 0,
-        });
-        return ability.Source is not ICard source || Gain(game, source, change, frame.Targets, spell: false,
+            price += cost.PointsGivenUp(source);
+            if (cost.ResolutionPrice().Mana is { } mana) price += 0.25 * mana.CheapestTotal;
+        }
+        return Gain(game, source, change, frame.Targets, spell: false,
             beforeAttacks: frame.Timing != TimingDef.AnyTime) <= price;
     }
 
