@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "CruelEdict", "name": "Cruel Edict",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Target", "slot": 0},
+        "what": {"$type": "HasCardType", "type": "Creature"}
+      },
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}

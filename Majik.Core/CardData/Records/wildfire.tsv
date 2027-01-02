@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wildfire	hash	a6e77d5ab2ae39f8	
+Wildfire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Sorcery
+Wildfire	1	family:ordered-steps-spell(each player sacrifices four lands of their choice. Wildfire deals 4 damage to each creature)	Each player sacrifices four lands of their choice. Wildfire deals 4 damage to each creature.

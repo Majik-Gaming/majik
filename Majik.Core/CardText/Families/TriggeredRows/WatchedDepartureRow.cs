@@ -27,7 +27,7 @@ internal sealed class WatchedDepartureRow : TriggerEventRow
             ? TriggerOffer.Object | TriggerOffer.ObjectController
                 | (leaves.NamesPlayer ? TriggerOffer.Player : TriggerOffer.None)
                 | (leaves is { OrSelf: false, To: DepartureEvent.Dies } && OnlyCreatures(leaves.What)
-                    ? TriggerOffer.DamageDealer : TriggerOffer.None)
+                    ? TriggerOffer.DamageDealer | TriggerOffer.BattlefieldCreature : TriggerOffer.None)
             : TriggerOffer.None);
 
     internal override bool ReservesRecords => true;

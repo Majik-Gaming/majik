@@ -54,8 +54,14 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
     private const string Plus = " plus the number of ";
     internal const string ExiledPower = "the exiled card's power";
     private const string TheirTappedPower = "the greatest power among tapped creatures your opponents control";
-    private const string TriggeringSpellKicks = "times that spell was kicked";
     internal const string ColorsSpent = "colors of mana spent to cast this spell";
+    private const string TriggeringSpellKicks = "times that spell was kicked";
+    internal const string PermanentColor = "color among permanents you control";
+    internal const string PermanentColors = "colors among permanents you control";
+    internal const string OtherArtifactColors = "colors among other artifacts you control";
+    internal const string GreatestPermanentMana = "the greatest mana value among permanents you control";
+    internal const string GreatestHistoricMana = "the greatest mana value among historic permanents you control";
+    internal const string GreatestArtifactMana = "the greatest mana value among artifacts you control";
 
     [GeneratedRegex(@"^cards? named (?<name>.+) in (?<zone>your graveyard|all graveyards|each graveyard)$")]
     private static partial Regex NamedGraveyard();
@@ -68,6 +74,29 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
     internal void Arrange(TestGame game)
     {
         if (IsObjectAmount || Noun is ColorsSpent or TriggeringSpellKicks || FixedAmount(Noun) is not null) return;
+        if (Noun is PermanentColors or PermanentColor or OtherArtifactColors or "color among other artifacts you control")
+        {
+            foreach (var (seat, index) in game.Players.Select((seat, index) => (seat, index)))
+            {
+                Put(game, seat, CardDefinition.Artifact("Blue artifact", "{U}"));
+                if (index % 2 == 0) Put(game, seat, CardDefinition.Artifact("Two-color artifact", "{U}{B}"));
+                Put(game, seat, CardDefinition.Artifact("Colorless artifact", "{1}"));
+                Put(game, seat, CardDefinition.Enchantment("Green enchantment", "{G}"));
+            }
+            return;
+        }
+        if (Noun is GreatestPermanentMana or GreatestHistoricMana or GreatestArtifactMana)
+        {
+            foreach (var (seat, index) in game.Players.Select((seat, index) => (seat, index)))
+            {
+                Put(game, seat, CardDefinition.Artifact("Artifact witness", $"{{{4 + index}}}"));
+                Put(game, seat, CardDefinition.Artifact("Smaller artifact", "{2}"));
+                Put(game, seat, CardDefinition.Creature("Historic witness", $"{{{4 + index}}}{{G}}", 2, 3)
+                    .WithSupertype(CardSupertype.Legendary));
+                Put(game, seat, CardDefinition.Enchantment("Enchantment witness", $"{{{5 + index}}}{{G}}"));
+            }
+            return;
+        }
         if (Noun.Split(Plus) is [var first, var second])
         {
             new CountedBoostWords("", first).Arrange(game);
@@ -165,6 +194,9 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
         }
     }
 
+    private static void Put(TestGame game, Player seat, CardDefinitionBuilder card) =>
+        game.Place(seat, DefinitionBuild.Build(card.Build(), seat));
+
     private static string Witness(string noun) => noun switch
     {
         "creature you control" or "creatures you control" or "other creature you control"
@@ -219,7 +251,8 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
         }
     }
 
-    internal int Count(TestGame game, Player you, Permanent? source = null, Permanent? target = null)
+    internal int Count(TestGame game, Player you, Permanent? source = null, Permanent? target = null,
+        IReadOnlySet<Permanent>? excluded = null)
     {
         if (Noun is "its power" or "that creature's power" && target is not null)
             return Math.Max(0, target.GetEffectivePower());
@@ -248,12 +281,20 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
         if (Noun.EndsWith("'s power", StringComparison.Ordinal) && Noun != "that creature's power" && source is not null)
             return Math.Max(0, source.GetEffectivePower());
         var board = game.Players.Where(p => p.IsInGame).SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
-            .Where(p => p.IsPresentOnBattlefield).ToArray();
+            .Where(p => p.IsPresentOnBattlefield && excluded?.Contains(p) != true).ToArray();
         var ours = board.Where(p => p.Controller == you).ToArray();
         var grave = you.Zones.Graveyard.GetCards();
         var lands = ours.Where(p => CurrentCharacteristics.HasType(p, CardType.Land)).ToArray();
         return Noun switch
         {
+            PermanentColors or PermanentColor => ours.SelectMany(p => p.GetEffectiveColors()).Distinct().Count(),
+            OtherArtifactColors or "color among other artifacts you control" => ours
+                .Where(p => p != source && CurrentCharacteristics.HasType(p, CardType.Artifact))
+                .SelectMany(p => p.GetEffectiveColors()).Distinct().Count(),
+            GreatestPermanentMana => GreatestMana(ours),
+            GreatestHistoricMana => GreatestMana(ours.Where(p => CurrentCharacteristics.HasType(p, CardType.Artifact)
+                || CurrentCharacteristics.HasSupertype(p, CardSupertype.Legendary) || p.HasSubtype(CardSubtype.Saga))),
+            GreatestArtifactMana => GreatestMana(ours.Where(p => CurrentCharacteristics.HasType(p, CardType.Artifact))),
             "card in your hand" or "cards in your hand" => you.Zones.Hand.Count,
             "cards you've drawn this turn" => game.Services.TurnState.CardsDrawnByPlayer(you),
             "creature card in your graveyard" or "creature cards in your graveyard" => grave.Count(c => c.HasType(CardType.Creature)),
@@ -311,6 +352,9 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
                     .Where(c => c != source || !Noun.StartsWith("other ", StringComparison.Ordinal)), subtype),
             _ => throw new InvalidOperationException($"No expectation for the printed count '{Noun}'."),
         };
+
+        static int GreatestMana(IEnumerable<Permanent> cards) =>
+            cards.Select(p => p.GetEffectiveManaValue()).DefaultIfEmpty(0).Max();
 
         bool Theirs(Permanent card) => game.Game.AreOpponents(you.Id, card.Controller!.Id);
 

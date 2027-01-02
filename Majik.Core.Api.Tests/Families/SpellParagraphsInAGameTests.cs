@@ -216,6 +216,12 @@ public sealed partial class SpellParagraphsInAGameTests
         else if (lines is [var returnLine, var amass]
             && FixedKeywordWords.Read(amass.TrimEnd('.')) is { Game: AmassKeywordGame } action)
             await ReturnsThenAmasses(name, seats, returnLine, action.Count);
+        else if (Spells[name].Effect is EffectDef.Instructions
+                     { Steps: [EffectDef.PlayerSacrifices { Who: Drawers.Target }, EffectDef.CreateCreatureTokens] }
+                 && lines is [_, var creation]
+                 && QuotedTokenEvidence.Read(SliceInfo.Lower(creation)) is { } token
+                 && token.Quote == "Whenever you cast a noncreature spell, this token deals 1 damage to each opponent.")
+            await SacrificeThenWizard(name, seats, token);
         else if (JoinedBoardLine.ReadActionSpell(string.Join(" ", lines), name) is { } actions)
             await OrderedStepsSpellInAGameTests.PlayJoinedBoard(name, actions, seats);
         else if (LandfallAfterDamage(name) is { } landfall)
@@ -241,6 +247,32 @@ public sealed partial class SpellParagraphsInAGameTests
             await SpellRowGame.For(InstructionSpellFamily.PartitionOf(firstReading)).PlayCard(name, Variant.Plain, seats);
         }
         else throw new InvalidOperationException($"{name} prints lines with no game here: {string.Join(" / ", lines)}");
+    }
+
+    private static async Task SacrificeThenWizard(string name, int seats, QuotedTokenEvidence evidence)
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var foe = game.Bob;
+        var victims = game.Players.ToDictionary(player => player, player => game.Place(player, "Grizzly Bears"));
+        var spell = game.Place(you, name, ZoneType.Hand);
+        game.AddMana(you, FaceCast.PoolMana(Row(name).ManaCost!));
+        var moves = game.Record<CardMovedEvent>();
+        var losses = game.Players.ToDictionary(player => player, player => player.LifeTotal);
+
+        Assert.True(await game.CastAsync(you, spell, foe));
+        await game.ResolveAsync();
+
+        var death = moves.FindIndex(move => move.Card == victims[foe] && move.ToZone == ZoneType.Graveyard);
+        var birth = moves.FindIndex(move => move is { ToZone: ZoneType.Battlefield, Card: Permanent { IsToken: true } });
+        Assert.True(death >= 0 && death < birth, "CR 608.2c: the chosen creature is sacrificed before the token enters");
+        evidence.Check(you, [(Permanent)moves[birth].Card], evidence.Token.Count);
+        Assert.All(victims.Where(pair => pair.Key != foe), pair => Assert.Equal(ZoneType.Battlefield, pair.Value.Zone));
+        Assert.All(losses, pair => Assert.Equal(pair.Value, pair.Key.LifeTotal));
+
+        await ScenarioKit.Cast(game, you, "Opt", "U");
+        await game.ResolveAsync();
+        Assert.All(losses, pair => Assert.Equal(pair.Value - (pair.Key == you ? 0 : 1), pair.Key.LifeTotal));
     }
 
     private static async Task DamageThenLandfallToken(string name, int seats,

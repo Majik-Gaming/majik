@@ -424,7 +424,7 @@ internal static class ManaRead
     {
         Expression: Quantity.GreatestPowerOf
         {
-            Selector: ZoneSelector { Filter: ObjectFilter.And(_, ObjectFilter.EnteredThisTurn) } zone,
+            Selector: ZoneSelector { Filter: ObjectFilter.And(_, ObjectFilter.EnteredThisTurn) } zone, Toughness: false,
         } power,
     } && zone == Selector.Permanents(zone.Filter) ? power : null;
 

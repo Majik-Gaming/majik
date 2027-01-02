@@ -53,7 +53,6 @@ namespace Majik.Core.CardData.Factories;
 ///   creature list. A future revision could surface the choice to the
 ///   portal's decision panel.
 /// </summary>
-[CardName("Diabolic Edict")]
 public static class DiabolicEdictFactory
 {
     public const string CardName = "Diabolic Edict";

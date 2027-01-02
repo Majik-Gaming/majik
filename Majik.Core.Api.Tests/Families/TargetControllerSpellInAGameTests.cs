@@ -94,12 +94,12 @@ public sealed class TargetControllerSpellInAGameTests
         var debt = TargetControllerSpellGame.Owed(TargetControllerSpellGame.ParagraphOf(row));
         await ScenarioKit.Cast(game, game.Alice, name, mana, own);
         if (debt.SearchesTapped is not null) TargetControllerSpellGame.Searches(game, game.Alice);
-        var power = own is Creature creature ? creature.GetEffectivePower() : 0;
+        var counted = debt.AmountOf(own);
         var before = new TargetControllerSpellGame.Before(game);
         await game.ResolveAsync();
 
         own.Zone.Should().Be(ZoneType.Graveyard);
-        TargetControllerSpellGame.Paid(game, before, debt, game.Alice, power);
+        TargetControllerSpellGame.Paid(game, before, debt, game.Alice, counted);
     }
 
     [Fact]

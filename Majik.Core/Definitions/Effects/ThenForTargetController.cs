@@ -36,6 +36,9 @@ public abstract partial record EffectDef
         /// <summary>The words that name the target.</summary>
         public TargetNoun Noun { get; init; }
 
+        /// <summary>The rider names the original controller of the resolving spell or ability (CR 109.5).</summary>
+        public bool ForCaster { get; init; }
+
         internal override TriggerOffer EventAmountNeeds => First.EventAmountNeeds | Rider.EventAmountNeeds;
 
         // A target request says what happens to the target; the rider is done to its controller (CR 608.2c), so a life
@@ -61,7 +64,7 @@ public abstract partial record EffectDef
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             First.SourceIn(writer) is { } first && Rider.SourceIn(writer) is { } rider
                 ? $"new EffectDef.ThenForTargetController({DefinitionLiterals.Number(Slot)}, {first}, {rider})"
-                    + (Noun == TargetNoun.Its ? "" : $" {{ Noun = TargetNoun.{Noun} }}")
+                    + (ForCaster ? " { ForCaster = true }" : Noun == TargetNoun.Its ? "" : $" {{ Noun = TargetNoun.{Noun} }}")
                 : null;
 
         internal override async ValueTask Resolve(EffectContext context)
@@ -70,22 +73,21 @@ public abstract partial record EffectDef
 
             var reference = target.Ref;
             var before = target.Controller;
-            var gain = Rider is GainLife { Amount: QuantityDef.TargetPower power } named && power.Slot == Slot ? named : null;
-            var powerBefore = gain is null ? 0 : target.CurrentCreatureBody().Power ?? 0;
-            var manaGain = Rider is GainLife { Amount: QuantityDef.TargetPermanentManaValue mana } gains && mana.Slot == Slot ? gains : null;
-            // A leaving object is measured with the characteristics it had on the battlefield (CR 608.2h).
-            var manaBefore = manaGain is null ? 0 : target.GetEffectiveManaValue();
+            var amount = Rider.LifeQuantity;
+            var captured = amount?.ReadsTargetSlot == true ? amount.Evaluate(context) : 0;
             await First.Resolve(context).ConfigureAwait(false);
             var stayed = target.Ref == reference && target.IsPresentOnBattlefield;
             var left = stayed ? null : target.Memory?.Of(reference);
-            var controller = stayed ? target.Controller : left?.Controller ?? before;
+            var controller = ForCaster ? context.Controller : stayed ? target.Controller : left?.Controller ?? before;
             if (controller is null) return;
             var rider = Rider;
-            if (gain is not null)
-                rider = gain with { Amount = QuantityDef.Of(stayed ? target.CurrentCreatureBody().Power ?? 0 : left?.Power ?? powerBefore) };
-            if (manaGain is not null)
-                rider = manaGain with { Amount = QuantityDef.Of(stayed ? target.GetEffectiveManaValue()
-                    : left?.DamageCharacteristics?.ManaValue ?? manaBefore) };
+            if (amount is not null)
+            {
+                // Read "you control" with the original controller, and "it" in the original target slot (CR 608.2h).
+                var value = stayed || !amount.ReadsTargetSlot ? amount.Evaluate(context)
+                    : (left is null ? null : amount.FromLastTargetView(left)) ?? captured;
+                rider = Rider.WithFixedLifeQuantity(value);
+            }
             var chosen = context.WithChosenPlayer(controller);
             await rider.Resolve(rider is DealDamage ? chosen : chosen.ForTargetlessPlayer(controller)).ConfigureAwait(false);
         }

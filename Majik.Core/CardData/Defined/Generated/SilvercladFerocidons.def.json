@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SilvercladFerocidons", "name": "Silverclad Ferocidons",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}{R}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 8, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Each", "group": "Opponents"},
+        "what": "AnyObject"
+      },
+      "word": "Enrage"
+    }]
+  }]}
+}

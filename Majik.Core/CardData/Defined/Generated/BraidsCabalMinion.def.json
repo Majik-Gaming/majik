@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "BraidsCabalMinion", "name": "Braids, Cabal Minion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Minion"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachUpkeep", "namesEachPlayer": true},
+      "effect": {"$type": "PlayerSacrifices", "who": "TriggeringPlayer",
+        "what": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}
+      }
+    }]
+  }]}
+}

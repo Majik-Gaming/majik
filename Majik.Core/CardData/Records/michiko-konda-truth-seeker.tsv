@@ -1,0 +1,4 @@
+card	line	proved by	text
+Michiko Konda, Truth Seeker	hash	ad07f2465dc77b3b	
+Michiko Konda, Truth Seeker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Advisor 2/2
+Michiko Konda, Truth Seeker	1	family:triggered(watched-event;Whenever a source an opponent controls deals damage to you^ that player sacrifices a permanent of their choice.)	Whenever a source an opponent controls deals damage to you, that player sacrifices a permanent of their choice.

@@ -126,6 +126,39 @@ public static class EachPlayer
     }
 
     /// <summary>
+    /// CR 101.4 — each of <paramref name="players"/> makes <paramref name="choices"/> choices of permanents, all of them
+    /// before the next player, and the caller carries everything out together. <paramref name="decisionFor"/> gets the
+    /// choice's number, what the players before chose and what this player has chosen already; it returns null where
+    /// there is nothing to choose.
+    /// </summary>
+    internal static async Task<IReadOnlyList<Answered<IReadOnlyList<ICard>>>> ChooseEachInTurnAsync(
+        ResolutionContext rc,
+        IReadOnlyList<Player> players,
+        int choices,
+        Func<Player, int, IReadOnlyList<Answered<IReadOnlyList<ICard>>>, IReadOnlyList<ICard>, Decision<IReadOnlyList<ICard>>?> decisionFor)
+    {
+        // One choice: everybody in one round, so that the order is asked again where a player leaves.
+        if (choices == 1)
+            return await ChooseAsync<IReadOnlyList<ICard>>(rc, players,
+                (player, earlier) => decisionFor(player, 0, earlier, [])).ConfigureAwait(false);
+
+        var all = new List<Answered<IReadOnlyList<ICard>>>(players.Count);
+        foreach (var player in EachPlayer.Of(rc, players).Where(players.Contains))
+        {
+            var own = new List<ICard>();
+            for (var choice = 0; choice < choices && !player.HasLost; choice++)
+            {
+                var number = choice;
+                var answered = await ChooseAsync<IReadOnlyList<ICard>>(rc, [player],
+                    (asked, _) => decisionFor(asked, number, all, own)).ConfigureAwait(false);
+                if (answered.Count > 0) own.AddRange(answered[0].Answer);
+            }
+            all.Add(new Answered<IReadOnlyList<ICard>>(player, own));
+        }
+        return [.. all.Where(static answer => !answer.Player.HasLost)];
+    }
+
+    /// <summary>
     /// The decision that asks <paramref name="player"/> which of
     /// <paramref name="eligible"/> to sacrifice, through the battlefield
     /// prompt (CR 701.21a: the player who sacrifices chooses; it is not a

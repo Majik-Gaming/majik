@@ -11,9 +11,13 @@ public abstract partial record QuantityDef
     {
         internal override bool ReadsTargetSlot => true;
 
-        internal override string PrintedObjectAmount => ObjectAmountWords.ItsManaValue;
+        public bool SaysThatPermanent { get; init; }
+
+        internal override string PrintedObjectAmount => SaysThatPermanent ? ObjectAmountWords.PermanentManaValue : ObjectAmountWords.ItsManaValue;
 
         internal override int? ForecastOnTarget(Permanent target) => target.GetEffectiveManaValue();
+
+        internal override int? FromLastTargetView(ObjectSnapshot last) => last.DamageCharacteristics?.ManaValue;
 
         internal override int Evaluate(EffectContext context) =>
             context.Target(Slot) switch
@@ -24,6 +28,7 @@ public abstract partial record QuantityDef
             };
 
         internal override string SourceIn(DefinitionSourceWriter writer) =>
-            $"new QuantityDef.TargetPermanentManaValue({DefinitionLiterals.Number(Slot)})";
+            $"new QuantityDef.TargetPermanentManaValue({DefinitionLiterals.Number(Slot)})"
+            + (SaysThatPermanent ? " { SaysThatPermanent = true }" : "");
     }
 }

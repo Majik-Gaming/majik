@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "AbyssalGatekeeper", "name": "Abyssal Gatekeeper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Each", "group": "Each"},
+        "what": {"$type": "HasCardType", "type": "Creature"}
+      }
+    }]
+  }]}
+}

@@ -625,6 +625,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     internal void SetTriggeringObject(TriggeringObject named) => Firing = Firing with { Object = named };
 
+    internal void SetTriggeringDamageSource(TriggeringObject source) => Firing = Firing with { DamageSource = source };
+
     /// <summary>
     /// CR 603.2 / 119.9 / 608.2h — the "that much" / "that many" of the trigger
     /// event (the life gained or lost, the damage dealt), read at resolution
@@ -765,6 +767,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             var held = new List<ObjectRef>();
             if (SourceObject is { } current) held.Add(current);
             if (TriggeringObject is { } named) held.Add(named.Object);
+            if (Firing.DamageSource is { } dealer) held.Add(dealer.Object);
             foreach (var item in TriggeringObjects) held.Add(item.Object);
             if (Firing.Attack?.AttackedObject is { } attacked) held.Add(attacked);
             if (!ReadsCastSpellPower && Firing.CastSpell is IHoldsObjects spell) held.AddRange(spell.HeldObjects);
@@ -1415,6 +1418,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 Granter = (Program as Simulation.TriggerProgram.FrameProgram)?.Granter,
                 PreviousMonarch = Firing.PreviousMonarch,
                 TriggeringObject = TriggeringObject,
+                TriggeringDamageSource = Firing.DamageSource,
                 TriggeringObjects = TriggeringObjects,
                 TriggeringAmount = TriggeringAmount,
                 TriggeringCastManaSpent = TriggeringCastManaSpent,

@@ -89,9 +89,10 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
             ?? (optional && words.StartsWith(GoadKeywordCase.Word, StringComparison.Ordinal)
                 ? TriggerProduct.ReadExposed(body, session, trigger) : null)
             ?? on?.ReadSourceInstruction(words)
+            ?? (optional ? CountedAmountRow.ReadCounted(body, session) : null)
             ?? TriggerProduct.ReadOwnWords(body, session)
-            ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(words, phrase.Card, body.Referent))
-            ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(SliceInfo.Sentence(words), phrase.Card, body.Referent))
+            ?? session.Read<EffectDef>(NodeKind.Effect, body)
+            ?? session.Read<EffectDef>(NodeKind.Effect, body with { Text = SliceInfo.Sentence(words) })
             ?? TriggerProduct.ReadExposed(body, session, trigger);
         if (condition is ConditionDef.NoManaSpentOnTriggeringSpell && trigger is not TriggerDef.SpellCast) return null;
         if (condition is ConditionDef.TriggeringSpellWasKicked && (on is null || !TriggerProduct.Asks(on, trigger, condition)))

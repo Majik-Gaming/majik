@@ -49,8 +49,6 @@ public sealed class SacrificeChoiceEffectGuardTests
     private static readonly Dictionary<string, string> NotThroughTheChoice = new(StringComparer.Ordinal)
     {
         ["Archon of Cruelty"] = "#4063: asks a battlefield pick (FromBattlefieldAsync) over SacrificeChoice.Eligible, not the shared prompt",
-        ["Diabolic Edict"] = "#4063: asks a battlefield pick (FromBattlefieldAsync) over SacrificeChoice.Eligible, not the shared prompt",
-        ["Phyrexian Obliterator"] = "#4063: sacrifices N permanents; the shared choice picks one",
         ["Plaguecrafter"] = "#4063: asks a battlefield pick (FromBattlefieldAsync) over SacrificeChoice.Eligible, not the shared prompt",
         ["Priest of Forgotten Gods"] = "#4063: asks a battlefield pick (FromBattlefieldAsync) over SacrificeChoice.Eligible, not the shared prompt",
         ["Sudden Edict"] = "#4063: asks a battlefield pick (FromBattlefieldAsync) over SacrificeChoice.Eligible, not the shared prompt",
@@ -251,7 +249,7 @@ public sealed class SacrificeChoiceEffectGuardTests
     private static string? MissingChoice(IDefinitionData definition)
     {
         var routes = StoredDefinitionRecords.OfType<EffectDef>(definition).Where(effect =>
-            effect is EffectDef.MayPay { Price: CostDef.Sacrifice } or EffectDef.OpponentsSacrifice or EffectDef.SacrificeOne
+            effect is EffectDef.MayPay { Price: CostDef.Sacrifice } or EffectDef.SacrificeOne
                 or EffectDef.PlayerSacrifices
             || effect is EffectDef.CumulativeUpkeep upkeep && upkeep.Price.Any(cost => cost is CostDef.Sacrifice))
             .Select(effect => effect.GetType().Name).Distinct(StringComparer.Ordinal).ToArray();
@@ -348,7 +346,7 @@ public sealed class SacrificeChoiceEffectGuardTests
         const string delegates = @"\b(?<type>[A-Z][A-Za-z0-9]*(?:Factory|Templates?|Edict))\.[A-Z]"
             + @"|\bnew EffectDef\.(?<type>[A-Z][A-Za-z0-9]*)\("
             // "Sacrifices ... of their choice" for named players is the edict's judge.
-            + @"|\b(?<type>OpponentsSacrifice)\.SacrificeOfTheirChoice\(";
+            + @"|\b(?<type>PlayerSacrifices)\.SacrificeOfTheirChoice\(";
         foreach (Match m in Regex.Matches(code, delegates))
         {
             var target = FileDeclaring(m.Groups["type"].Value);

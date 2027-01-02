@@ -139,6 +139,26 @@ public sealed partial class ClassAndCasePrintsTests(ITestOutputHelper output)
                         SourceParagraph: { Number: 5 },
                     } }] && tokens.Token == PredefinedToken.Treasure, "printed Treasure triggers differ");
                 }
+                else if (row.Name == "Warlock Class")
+                {
+                    Check(triggers is [{ Section: "", Frame: TriggeredAbilityDef
+                    {
+                        When: TriggerDef.YourStep { Step: StepStateType.End },
+                        If: not null,
+                        Effect: EffectDef.LoseLife { Who: LifeLosers.EachOpponent, Amount: QuantityDef.Fixed { Value: 1 } },
+                        SourceParagraph: { Number: 1 },
+                    } }, { Section: "3", Frame: TriggeredAbilityDef
+                    {
+                        When: TriggerDef.YourStep { Step: StepStateType.End },
+                        If: null,
+                        Effect: EffectDef.LoseLife
+                        {
+                            Who: LifeLosers.EachOpponent,
+                            Amount: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.RecipientsLifeLost },
+                        },
+                        SourceParagraph: { Number: 5 },
+                    } }], "printed end-step triggers differ");
+                }
                 else
                 {
                     var expectedTriggers = row.Name switch
@@ -146,7 +166,6 @@ public sealed partial class ClassAndCasePrintsTests(ITestOutputHelper output)
                         "Artificer Class" => ("3", 5, StepStateType.End, typeof(EffectDef.CreateTokenCopies), false),
                         "Hunter's Talent" => ("3", 5, StepStateType.End, typeof(EffectDef.Draw), true),
                         "Innkeeper's Talent" => ("", 1, StepStateType.BeginningOfCombat, typeof(EffectDef.PutCounters), false),
-                        "Warlock Class" => ("", 1, StepStateType.End, typeof(EffectDef.LoseLife), true),
                         _ => default,
                     };
                     if (expectedTriggers.Item4 is null)

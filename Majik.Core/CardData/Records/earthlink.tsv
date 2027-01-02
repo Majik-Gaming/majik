@@ -1,0 +1,5 @@
+card	line	proved by	text
+Earthlink	hash	5926c8eb91816c8d	
+Earthlink	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{R}{G} Enchantment
+Earthlink	1	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {2}.)	At the beginning of your upkeep, sacrifice this enchantment unless you pay {2}.
+Earthlink	2	family:triggered(watched-event;Whenever a creature dies^ that creature's controller sacrifices a land of their choice.)	Whenever a creature dies, that creature's controller sacrifices a land of their choice.

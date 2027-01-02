@@ -47,6 +47,17 @@ internal static class ChosenSourceShieldWorth
         }
     }
 
+    /// <summary>Whether <paramref name="life"/> gained now is what <paramref name="you"/> survive the damage that is coming
+    /// with (CR 704.5a). A blocked attacker with trample isn't counted, so none may be there.</summary>
+    internal static bool LifeAvertsLoss(GameContext game, Player you, int life)
+    {
+        if (life <= 0) return false;
+        var total = Coming(game, you).Sum(hit => hit.Amount);
+        return OpponentThreat.TakesTheLastLife(you, total) && !OpponentThreat.TakesTheLastLife(you, total - life)
+            && !(game.Combat is { CombatDamageDealt: false } combat && combat.AttackingCreatures(you)
+                .Any(attacker => !combat.IsUnblocked(attacker) && CombatAbilities.HasKeyword(attacker, "Trample")));
+    }
+
     /// <summary>The life <paramref name="shield"/> would save its controller, twice that when the prevented amount is
     /// used again, and a win's worth when it is what keeps them alive. A shield of theirs on the stack takes its own hit.</summary>
     internal static int Of(GameContext game, EffectDef.PreventNextFromChosenSource shield, ICard source)

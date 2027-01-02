@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "StormFleetArsonist", "name": "Storm Fleet Arsonist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Orc", "Pirate"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayerSacrifices", "who": {"$type": "Target", "slot": 0}, "what": "AnyObject"},
+      "targets": [{"description": "target opponent"}],
+      "if": {"$type": "CountAtLeast", "count": {"$type": "TurnCount", "fact": "YourAttackers"}, "minimum": 1},
+      "word": "Raid"
+    }]
+  }]}
+}

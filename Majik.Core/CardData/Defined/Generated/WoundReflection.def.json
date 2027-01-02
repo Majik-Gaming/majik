@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "WoundReflection", "name": "Wound Reflection",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachPlayerStep", "step": "End", "wording": "Each"},
+      "effect": {"$type": "LoseLife", "who": "EachOpponent",
+        "amount": {"$type": "TurnCount", "fact": "RecipientsLifeLost"}
+      }
+    }]
+  }]}
+}

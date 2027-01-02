@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ThresherBeast", "name": "Thresher Beast",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "PlayerSacrifices", "who": "DefendingPlayer",
+        "what": {"$type": "HasCardType", "type": "Land"}
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bottle Golems	hash	a4a2fedb8e8d7e80	
+Bottle Golems	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Golem 3/3
+Bottle Golems	1	family:combat-keyword(trample)	Trample
+Bottle Golems	2	family:triggered(dies;When ~ dies^ you gain life equal to its power.)	When this creature dies, you gain life equal to its power.

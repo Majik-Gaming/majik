@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "Wildfire", "name": "Wildfire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Each", "group": "Each"},
+        "what": {"$type": "HasCardType", "type": "Land"},
+        "count": 4
+      }},
+      {
+        "effect": {"$type": "DealDamage", "amount": 4,
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+            "distributive": true
+          },
+          "printedSource": "Wildfire"
+        },
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

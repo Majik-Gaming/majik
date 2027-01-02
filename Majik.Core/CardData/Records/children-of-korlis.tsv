@@ -1,0 +1,4 @@
+card	line	proved by	text
+Children of Korlis	hash	6f92949fee86a7f6	
+Children of Korlis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Rebel Cleric 1/1
+Children of Korlis	1	family:simple-activation(counted-gain-life;Sacrifice this creature: You gain life equal to the life you've lost this turn.)	Sacrifice this creature: You gain life equal to the life you've lost this turn.

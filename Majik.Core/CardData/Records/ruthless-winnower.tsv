@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ruthless Winnower	hash	6f1607b7133c1dbb	
+Ruthless Winnower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Elf Rogue 4/4
+Ruthless Winnower	1	family:triggered(watched-event;At the beginning of each player's upkeep^ that player sacrifices a non-Elf creature of their choice.)	At the beginning of each player's upkeep, that player sacrifices a non-Elf creature of their choice.
