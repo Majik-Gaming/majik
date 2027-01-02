@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sleeper Agent	hash	cc97b2c0ab08622d	
+Sleeper Agent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Phyrexian Minion 3/3
+Sleeper Agent	1	family:triggered(watched-event;When ~ enters^ target opponent gains control of it.)	When this creature enters, target opponent gains control of it.
+Sleeper Agent	2	family:triggered(watched-event;At the beginning of your upkeep^ ~ deals 2 damage to you.)	At the beginning of your upkeep, this creature deals 2 damage to you.

@@ -132,6 +132,6 @@ public static class PairedDrawPolicy
     private static bool MayWinBy(Player player, int draws) =>
         draws > player.Zones.Library.Count && player.Replacements?.SavesFromEmptyLibrary(player) == true;
 
-    private static bool Decks(Player player, int draws) =>
+    internal static bool Decks(Player player, int draws) =>
         draws > player.Zones.Library.Count && player.Replacements?.SavesFromEmptyLibrary(player) != true;
 }

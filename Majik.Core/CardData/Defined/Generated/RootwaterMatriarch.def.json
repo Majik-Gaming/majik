@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "RootwaterMatriarch", "name": "Rootwater Matriarch",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Merfolk"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "GainControl",
+        "who": {"$type": "Target", "slot": 0},
+        "duration": {"$type": "Conditional", "conditions": [{"object": "Affected", "state": "Enchanted"}]}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

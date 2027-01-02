@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "MassMutiny", "name": "Mass Mutiny",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GainControl",
+          "who": {"$type": "Target", "slot": 0, "distributive": true, "noEach": true},
+          "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0, "distributive": true,
+            "noEach": true
+          }},
+          "join": "Sentence", "subject": "ThoseCreatures"
+        },
+        {
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0, "distributive": true, "noEach": true},
+            "keywords": [{"name": "Haste"}],
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence", "subject": "They"
+        }
+      ]},
+      "targets": [{
+        "description": "up to one target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0,
+        "seatBinding": {"eachOpponent": true, "seat": null, "printedSlot": null}
+      }]
+    }
+  }]}
+}

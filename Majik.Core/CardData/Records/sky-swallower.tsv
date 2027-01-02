@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sky Swallower	hash	c4239c6511eee07f	
+Sky Swallower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Leviathan 8/8
+Sky Swallower	1	family:combat-keyword(flying)	Flying
+Sky Swallower	2	GiveGroupControlInAGameTests.OnlyYourOtherPermanentsGoToTheChosenOpponent, family:triggered(watched-event;When ~ enters^ target opponent gains control of all other permanents you control.)	When this creature enters, target opponent gains control of all other permanents you control.

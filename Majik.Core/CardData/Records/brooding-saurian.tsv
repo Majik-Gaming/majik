@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brooding Saurian	hash	bfd8054cd5558b28	
+Brooding Saurian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Lizard 4/4
+Brooding Saurian	1	GiveGroupControlInAGameTests.EveryEndStepReturnsNontokensToTheirOwners, family:triggered(watched-event;At the beginning of each end step^ each player gains control of all nontoken permanents they own.)	At the beginning of each end step, each player gains control of all nontoken permanents they own.

@@ -16,7 +16,7 @@ namespace Majik.Core.Players.Agents;
 
 /// <summary>How both bots value control changes (CR 613.1b). A permanent grant is a change to both boards.
 /// A grant until end of turn must buy combat damage or a payment before cleanup (CR 514.2).</summary>
-public static class BorrowedCreaturePolicy
+public static partial class BorrowedCreaturePolicy
 {
     internal static EffectDef.GainControl? ControlOf(EffectDef? effect)
     {
@@ -31,8 +31,14 @@ public static class BorrowedCreaturePolicy
     /// <summary>Whether a spell that takes a permanent has a worthwhile legal target.</summary>
     public static bool WorthCasting(GameContext game, ICard card, SpellDefinition definition)
     {
-        if (definition.Effect is not { } effect
-            || ControlOf(effect)?.TargetSlot is not { } slot || (uint)slot >= (uint)definition.TargetRequests.Count)
+        if (definition.Effect is not { } effect) return true;
+        if (TradeSlot(effect) is { } swap && (uint)swap < (uint)definition.TargetRequests.Count)
+            return CanTrade(effect, game, card, definition.TargetRequests[swap].Spec);
+        if (GiftOf(effect) is { } gift)
+            return GiftGain(gift, effect, game, card, definition.TargetRequests.Select(request => request.Spec).ToArray(),
+                spell: true) > 0;
+        if (GroupControlOf(effect) is { } control) return GroupGain(control, effect, game, card) > 0;
+        if (ControlOf(effect)?.TargetSlot is not { } slot || (uint)slot >= (uint)definition.TargetRequests.Count)
             return true;
         var spec = definition.TargetRequests[slot].Spec;
         var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
@@ -48,6 +54,7 @@ public static class BorrowedCreaturePolicy
     internal static int ResolutionGain(EffectDef effect, EffectDef.GainControl control, EffectContext context)
     {
         if (control.Duration is DurationDef.Conditional conditional
+            && conditional.Conditions.Any(term => term.Object == DurationObject.Source)
             && (context.CurrentSource is not Permanent { IsPresentOnBattlefield: true } source
                 || conditional.Conditions.Any(term => term is { Object: DurationObject.Source, State: DurationState.ControlledByYou }
                     && source.Controller != context.Controller))) return 0;
@@ -61,13 +68,19 @@ public static class BorrowedCreaturePolicy
     /// <summary>The gain after giving up the activation's mana and permanents. Null for other abilities.</summary>
     public static int? ActivationGain(IActivatedAbility ability, GameContext game)
     {
-        if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent source } activation
-            || ControlOf(frame.Effect) is not { TargetSlot: { } slot } || (uint)slot >= (uint)frame.Targets.Count)
+        if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent source } activation)
             return null;
+        var gift = GiftOf(frame.Effect);
+        var slot = ControlOf(frame.Effect)?.TargetSlot;
+        var group = GroupControlOf(frame.Effect);
+        if (gift is null && group is null && (slot is not { } own || (uint)own >= (uint)frame.Targets.Count)) return null;
         if (SourceActionActivation.IsPending(activation, source, game)) return 0;
 
-        var (best, _) = BestTarget(frame.Targets[slot], game, source, frame.Effect);
-        if (best == 0) return 0;
+        var best = gift is { } named
+            ? GiftGain(named, frame.Effect, game, source, frame.Targets, spell: false)
+            : group is not null ? GroupGain(group, frame.Effect, game, source)
+            : BestTarget(frame.Targets[slot!.Value], game, source, frame.Effect).Value;
+        if (best <= 0) return 0;
         foreach (var cost in ability.Costs)
         {
             if (cost is SacrificeSelfCost) best -= SacrificeTradePolicy.CostOfGivingUp(source);
@@ -101,7 +114,13 @@ public static class BorrowedCreaturePolicy
             || self.Game?.AreOpponents(self.Id, holder.Id) == false) return -100;
         if (!creature.IsPresentOnBattlefield) return 0;
         if (ControlOf(effect) is { Duration: var duration } && duration != DurationDef.UntilEndOfTurn)
-            return 2 * Math.Max(1, SacrificeTradePolicy.GiveUpValue(creature));
+        {
+            if (duration is DurationDef.Conditional conditional
+                && conditional.Conditions.Any(term => term is { Object: DurationObject.Affected, State: DurationState.Enchanted })
+                && !BoundDuration.IsEnchanted(creature)) return 0;
+            var asset = Math.Max(1, SacrificeTradePolicy.GiveUpValue(creature));
+            return duration is DurationDef.Conditional ? asset : 2 * asset;
+        }
         var effects = self.Game?.Services.Effects;
         var added = 0;
         // The riders are read only for a permanent that could attack: most candidates of a full table could not.
@@ -111,8 +130,9 @@ public static class BorrowedCreaturePolicy
             var haste = CombatAbilities.HasHaste(creature);
             var power = 0;
             var instruction = effect is EffectDef.MayPay { Then: { } paid } ? paid : effect;
-            if (instruction.DescribeBorrowedTarget() is { } slot)
-                ReadRiders(instruction, slot, ref untaps, ref haste, ref power);
+            var named = ControlOf(instruction) is { Duration: var ends, Who: var who } && ends == DurationDef.UntilEndOfTurn
+                ? who : null;
+            if (named is not null) ReadRiders(instruction, named, ref untaps, ref haste, ref power);
             if (haste && (!creature.IsTapped || untaps && creature.Counters.Count(CounterType.Stun) == 0))
                 added = Math.Max(0, creature.CombatDamagePower() + power);
         }
@@ -122,7 +142,8 @@ public static class BorrowedCreaturePolicy
             if (CombatAbilities.HasDoubleStrike(creature)) added *= 2;
             treasures = added;
         }
-        if (!creature.IsTapped)
+        // In a trade the attackers this blocker could have stopped also change sides (CR 611.2c).
+        if (!creature.IsTapped && TradeSlot(effect) is null)
         {
             var stopped = 0;
             foreach (var card in self.Zones.Battlefield.CardsView)
@@ -150,20 +171,26 @@ public static class BorrowedCreaturePolicy
     }
 
     // A paragraph can group the borrow and its riders beside a separate instruction and target.
-    private static void ReadRiders(EffectDef effect, int slot, ref bool untaps, ref bool haste, ref int power)
+    private static void ReadRiders(EffectDef effect, Affected who, ref bool untaps, ref bool haste, ref int power)
     {
         if (effect is EffectDef.Sequence sequence)
         {
-            for (var i = 0; i < sequence.Steps.Count; i++) ReadRiders(sequence.Steps[i], slot, ref untaps, ref haste, ref power);
+            for (var i = 0; i < sequence.Steps.Count; i++) ReadRiders(sequence.Steps[i], who, ref untaps, ref haste, ref power);
         }
-        else if (effect is EffectDef.Untap { Who: Affected.Target target } && target.Slot == slot)
+        else if (effect is EffectDef.Untap untap && SameSubjects(untap.Who, who))
             untaps = true;
-        else if (TurnChangeRows.Of(effect, anySlot: true) is { Who: Affected.Target changed } change && changed.Slot == slot)
+        else if (effect is EffectDef.GrantKeywords grant && grant.Duration == DurationDef.UntilEndOfTurn
+            && SameSubjects(grant.Who, who))
+            haste |= grant.Keywords.Any(keyword => keyword.Name == "Haste");
+        else if (TurnChangeRows.Of(effect, anySlot: true) is { } change && SameSubjects(change.Who, who))
         {
             haste |= change.Keywords.Contains("Haste", StringComparer.Ordinal);
             power += change.Power;
         }
     }
+
+    private static bool SameSubjects(Affected first, Affected second) => first == second
+        || first is Affected.Target a && second is Affected.Target b && a.Slot == b.Slot;
 
     // CR 702.122a. The Vehicle can become a creature before attackers if its new controller can pay crew.
     private static bool Attacks(Permanent permanent, Player self, Effects.ContinuousEffectsService? effects)

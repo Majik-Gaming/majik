@@ -1326,8 +1326,8 @@ public sealed partial class CharacteristicsInAGameTests
 
     private static CardSnapshotDto Snapshot(LiveTable t, ICard card)
     {
-        var me = t.Facade.GetStateFor(t.Alice.Id)!.Players.Single(p => p.Id == t.Alice.Id);
-        return me.Battlefield.Cards.Single(c => c.InstanceId == card.InstanceId);
+        return t.Facade.GetStateFor(t.Alice.Id)!.Players.SelectMany(p => p.Battlefield.Cards)
+            .Single(c => c.InstanceId == card.InstanceId);
     }
 
     /// <summary>Lands that pay the card's price here, with X = 1.</summary>

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blatant Thievery	hash	db22a3b57502ad68	
+Blatant Thievery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U}{U} Sorcery
+Blatant Thievery	1	GiveGroupControlInAGameTests.ARequiredTargetMustExistForEveryOpponentAndSurvivingPicksResolve, family:spell-instruction(gain-control;for each opponent%2C gain control of target permanent that player controls)	For each opponent, gain control of target permanent that player controls.

@@ -590,7 +590,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(
                         product.Head == WatchedCombatDamageEventGame.EnchantedPlayer
                             ? EnchantCreatureFamily.Host.Player : EnchantCreatureFamily.Host.Creature))
-                : product.Head == AttachedAttackEventGame.Equipped
+                : product.Head is AttachedAttackEventGame.Equipped or WatchedDepartureEventGame.EquippedDeath
                     || product.Head.StartsWith("Whenever equipped creature deals ", StringComparison.Ordinal)
                     ? CardDefinition.Artifact("Fixture Source", "").WithSubtype(CardSubtype.Equipment)
                 : product.Kicked is { } kicked

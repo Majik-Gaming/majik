@@ -1,0 +1,4 @@
+card	line	proved by	text
+Insurrection	hash	f3a5b8e43d776955	
+Insurrection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R}{R} Sorcery
+Insurrection	1	GiveGroupControlInAGameTests.PrintedOrderAndPronounsKeepExactlyTheSameGroup, family:ordered-steps-spell(untap all creatures and gain control of them until end of turn. They gain haste until end of turn)	Untap all creatures and gain control of them until end of turn. They gain haste until end of turn.

@@ -1,5 +1,4 @@
 using Majik.Core.Cards.Types;
-using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
@@ -16,8 +15,7 @@ public sealed class ForbidAttackEffectFamily : INodeFamily<EffectDef.ForbidAttac
     private const string ThisCombat = " this combat";
     private const string UntilNextSuffix = " until your next turn";
     private const string TheirNextTurn = " during their next turn";
-    private const string While = " for as long as it has ";
-    private const string OnIt = " counter on it";
+    private const string While = " for as long as ";
 
     public string Id => "effect.forbid-attack";
     public NodeKind Kind => NodeKind.Effect;
@@ -112,16 +110,10 @@ public sealed class ForbidAttackEffectFamily : INodeFamily<EffectDef.ForbidAttac
             return DurationDef.UntilEndOfCombat;
         }
         var at = protectedWords.IndexOf(While, StringComparison.Ordinal);
-        if (at < 0 || !protectedWords.EndsWith(OnIt, StringComparison.Ordinal)) return null;
-        var named = protectedWords[(at + While.Length)..^OnIt.Length];
-        var name = named.StartsWith("an ", StringComparison.Ordinal) ? named[3..]
-            : named.StartsWith("a ", StringComparison.Ordinal) ? named[2..] : "";
-        var known = CounterWords.Of(name);
-        if (name.Length == 0 || (known is null && name.Any(c => !char.IsAsciiLetterLower(c)))
-            || named != $"{CounterWords.Article(name)} {name}") return null;
+        if (at < 0 || ConditionalDurationFamily.ReadAffected(protectedWords[(at + 1)..]) is not { } condition)
+            return null;
         protectedWords = protectedWords[..at];
-        var counter = known?.Counter ?? new CounterType(SliceInfo.Sentence(name));
-        return new DurationDef.Conditional([new(DurationObject.Affected, DurationState.HasCounter) { Counter = counter }]);
+        return condition;
     }
 
     public string Render(EffectDef.ForbidAttack node, IRenderer renderer) => Words(node, renderer)
@@ -138,12 +130,8 @@ public sealed class ForbidAttackEffectFamily : INodeFamily<EffectDef.ForbidAttac
         if (node.Duration == DurationDef.UntilEndOfTurn) return clause + ThisTurn;
         if (node.Duration == DurationDef.UntilEndOfCombat) return clause + ThisCombat;
         if (node.Duration == DurationDef.DuringTheirNextTurn && node.AttackingPlayer is not null) return clause + TheirNextTurn;
-        if (node.Exact && node.Duration is DurationDef.Conditional
-            { Conditions: [{ Object: DurationObject.Affected, State: DurationState.HasCounter, Counter: { } counter }] })
-        {
-            var name = SliceInfo.Lower(counter.Name);
-            return $"{clause}{While}{CounterWords.Article(name)} {name}{OnIt}";
-        }
+        if (node.Exact && node.Duration is DurationDef.Conditional condition
+            && ConditionalDurationFamily.PrintAffected(condition) is { } held) return clause + " " + held;
         return null;
     }
 

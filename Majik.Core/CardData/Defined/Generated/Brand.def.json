@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Brand", "name": "Brand",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}],
+    "spell": {"effect": {"$type": "GainControl", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "And", "operands": ["AnyObject", "OwnedByTheController"]}
+    }}}}
+  }]}
+}

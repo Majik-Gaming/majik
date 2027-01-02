@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GoblinCadets", "name": "Goblin Cadets",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 2, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "Either",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "GainControl",
+        "who": {"$type": "ThisObject", "printedReference": "it"},
+        "recipient": {"$type": "Target", "slot": 0}
+      },
+      "targets": [{"description": "target opponent"}]
+    }]
+  }]}
+}

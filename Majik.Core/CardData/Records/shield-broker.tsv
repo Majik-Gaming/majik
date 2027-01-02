@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shield Broker	hash	5e5e6af6e25c191f	
+Shield Broker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Octopus Advisor 3/4
+Shield Broker	1	GiveConditionalControlInAGameTests.TheLastShieldEndsControlEvenAfterTheBrokerLeaves, family:triggered(watched-event;When ~ enters^ put a shield counter on target noncommander creature you don't control. You gain control of that creature for as long as it has a shield counter on it.)	When this creature enters, put a shield counter on target noncommander creature you don't control. You gain control of that creature for as long as it has a shield counter on it.

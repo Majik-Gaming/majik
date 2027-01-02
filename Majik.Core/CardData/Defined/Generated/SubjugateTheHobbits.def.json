@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SubjugateTheHobbits", "name": "Subjugate the Hobbits",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "GainControl", "who": {"$type": "Each",
+      "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "Not", "a": "IsCommander"}
+      ]}},
+      "distributive": true,
+      "manaValue": {"value": 3, "atLeast": false}
+    }}}
+  }]}
+}

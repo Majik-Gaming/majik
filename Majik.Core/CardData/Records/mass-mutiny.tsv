@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mass Mutiny	hash	4ec03c04b9d29645	
+Mass Mutiny	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Sorcery
+Mass Mutiny	1	GiveGroupControlInAGameTests.OnlyTheSurvivingPicksAreReadiedAndGainHaste, family:ordered-steps-spell(for each opponent; gain control of up to one target creature that player controls until end of turn. Untap those creatures. They gain haste until end of turn)	For each opponent, gain control of up to one target creature that player controls until end of turn. Untap those creatures. They gain haste until end of turn.

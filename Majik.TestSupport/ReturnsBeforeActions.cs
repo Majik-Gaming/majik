@@ -19,7 +19,8 @@ public static class ReturnsBeforeActions
     ];
 
     // The places MJKB14 lets move a permanent because the game's next check settles the return.
-    private static readonly HashSet<string> SettledByTheNextCheck = ["Game.LeaveWithEverything", "ControlGrant.Settle"];
+    private static readonly HashSet<string> SettledByTheNextCheck =
+        ["Game.LeaveWithEverything", "ContinuousEffectsService.ExileForLostController"];
 
     /// <summary>Watch <paramref name="game"/>; <paramref name="report"/> gets each finding.</summary>
     public static void Observe(Game game, Action<string> report)

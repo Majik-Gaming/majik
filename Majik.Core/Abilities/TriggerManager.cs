@@ -1786,9 +1786,18 @@ public partial class TriggerManager
 
                     if (requests.Count > 0)
                     {
+                        // CR 603.3d, 601.2c: "for each opponent" announces a slot for each seat.
+                        var seats = TargetSeatLayout.Bind(requests, ctx, ta.Controller);
+                        var division = ta.DamageDivision;
+                        if (seats is not null)
+                        {
+                            requests = seats.Expand(requests);
+                            requirementTotal = requests.Count(request => request is { MaxTargets: > 0 });
+                            if (division is not null) division = division with { TargetSlotIndex = seats.PositionOf(division.TargetSlotIndex) };
+                        }
                         var targets = await TargetCollection.AnnounceAsync(requests, ta.Source as ICard,
                             ctx, agent, ta.Controller, ct, requirementTotal: requirementTotal,
-                            division: ta.DamageDivision, firing: ta)
+                            division: division, firing: ta)
                             .ConfigureAwait(false);
                         // Apply the old checkpoint for routes whose target
                         // collection does not own a retry.
@@ -1802,6 +1811,7 @@ public partial class TriggerManager
                         }
                         if (ta.IsReflexive && requests.Where((r, i) =>
                                 r is not null && targets.Targets[i].Count < r.MinTargets).Any()) continue;
+                        ta.TargetSeats = seats;
                         ta.SetChosenTargets(targets.Targets);
                         ta.AnnouncedTargetCeilings = targets.Ceilings;
                         ta.SetChosenDamageDivision(targets.Division);

@@ -8,7 +8,7 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>Gain control of one still-legal target for the stated duration (CR 608.2b, 611.2a-b, 613.1b).</summary>
+    /// <summary>The named player gains control of the affected permanents (CR 608.2b, 611.2a–b, 613.1b).</summary>
     public sealed record GainControl(Affected Who) : EffectDef, IChangesAGroup
     {
         public GainControl(int targetSlot) : this(new Affected.Target(targetSlot)) { }
@@ -17,21 +17,32 @@ public abstract partial record EffectDef
 
         public DurationDef? Duration { get; init; }
 
-        [DefinitionDerived("The target slot is part of the affected object.")]
-        public int? TargetSlot => JoinedTargetSlot;
+        public bool NamesYou { get; init; }
 
-        internal override BotIntent Intent => BotIntent.Removal;
+        [DefinitionDerived("The target slot is part of the affected object.")]
+        public int? TargetSlot => (Who as Affected.Target)?.Slot;
+
+        internal override BotIntent Intent => Recipient is Drawers.You ? BotIntent.Removal : BotIntent.None;
 
         private bool EndsThisTurn => Duration == DurationDef.UntilEndOfTurn;
 
-        internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
+        internal override int? TargetPlayerSlot => (Recipient as Drawers.Target)?.Slot;
 
-        internal override int? ChangedTargetSlot => JoinedTargetSlot;
+        internal override int? ChangedTargetSlot => TargetSlot;
 
-        internal override EffectDef? AtJoinedTarget(int slot) =>
+        internal override EffectDef? AtJoinedTarget(int slot)
+        {
+            if (JoinedTargetSlot is not { } first) return null;
+            var offset = slot - first;
+            return this with
+            {
+                Who = Who is Affected.Target target ? target with { Slot = target.Slot + offset } : Who,
+                Recipient = Recipient is Drawers.Target player ? player with { Slot = player.Slot + offset } : Recipient,
+            };
+        }
+
+        internal override EffectDef? OfEarlierTarget(int slot) =>
             Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
-
-        internal override EffectDef? OfEarlierTarget(int slot) => AtJoinedTarget(slot);
 
         internal override EffectDef ChangeAbout(Affected who) => this with { Who = who };
 
@@ -41,7 +52,7 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
-        public override int? DescribeBorrowedTarget() => EndsThisTurn && Recipient is Drawers.You ? JoinedTargetSlot : null;
+        public override int? DescribeBorrowedTarget() => EndsThisTurn && Recipient is Drawers.You ? TargetSlot : null;
 
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Who.AskedAbout(targets) is { } subject ? "gain control of " + subject : null;
@@ -65,6 +76,7 @@ public abstract partial record EffectDef
                 (_, null) => $" {{ Duration = {duration} }}",
                 _ => $" {{ Duration = {duration}, Recipient = {recipient} }}",
             };
+            if (NamesYou) assignments = assignments.Length == 0 ? " { NamesYou = true }" : assignments[..^2] + ", NamesYou = true }";
             return effect + assignments;
         }
 
@@ -75,20 +87,27 @@ public abstract partial record EffectDef
         private ValueTask Change(EffectContext context, IReadOnlyList<object> group)
         {
             if (group.Count == 0) return ValueTask.CompletedTask;
-            var recipient = Recipient is Drawers.You ? context.Controller
-                : Recipient.Resolve(context) is [var player] ? player : null;
-            if (recipient is null || recipient.HasLost) return ValueTask.CompletedTask;
+            var toOwners = Recipient is Drawers.Each { Group: DamagedPlayers.Each };
+            var trades = Who is Affected.ControlledByTarget { AlsoYou: true };
+            var recipient = trades ? context.Target(Who.TargetSlot!.Value) as Players.Player
+                : Recipient is Drawers.You ? context.Controller
+                : !toOwners && Recipient.Resolve(context) is [var player] ? player : null;
+            if (!toOwners && recipient is not { HasLost: false }) return ValueTask.CompletedTask;
 
             using var change = Affecting.ChangeTogether(group);
+            using var batch = context.Controller.Game?.Services.Effects.TransferTogether(group.Count > 1);
+            // CR 608.2h, 611.2c, 111.2. Resolve each object and its one recipient on the same board.
             foreach (var item in group)
             {
                 if (Affecting.Permanent(item, Who) is not { ActiveEffects: { } effects } permanent) continue;
+                var to = toOwners ? permanent.Owner : trades && permanent.Controller == recipient ? context.Controller : recipient;
+                if (to is not { HasLost: false } beneficiary) continue;
                 if (Duration is null)
-                    effects.Register(ControlEffects.Gain(permanent, recipient), context.Resolution);
+                    effects.Register(ControlEffects.Gain(permanent, beneficiary), context.Resolution);
                 else if (EndsThisTurn)
-                    effects.Register(ControlEffects.GainUntilEndOfTurn(permanent, recipient), context.Resolution);
+                    effects.Register(ControlEffects.GainUntilEndOfTurn(permanent, beneficiary), context.Resolution);
                 else if (Duration is DurationDef.Conditional condition)
-                    effects.Register(ControlEffects.GainWhile(permanent, recipient, context.CurrentSource, condition,
+                    effects.Register(ControlEffects.GainWhile(permanent, beneficiary, context.CurrentSource, condition,
                         context.Controller), context.Resolution);
             }
             return ValueTask.CompletedTask;

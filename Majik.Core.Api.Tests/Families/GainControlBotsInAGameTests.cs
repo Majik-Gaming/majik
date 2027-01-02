@@ -20,7 +20,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
-public sealed class GainControlBotsInAGameTests
+public sealed partial class GainControlBotsInAGameTests
 {
     [Theory]
     [InlineData(false, 2)]

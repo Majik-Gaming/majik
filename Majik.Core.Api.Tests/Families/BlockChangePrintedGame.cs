@@ -23,13 +23,18 @@ internal static class BlockChangePrintedGame
     internal static async Task PlayReading(TestGame game, string line, TriggeredAbilityDef? frame, bool sourceLeaves, bool doubled = false)
     {
         await PlayOnBoard(game, false);
+        if (GivesWhenBlockingOrBlocked(line))
+        {
+            using var onAttack = WatchedAttackCohortInAGameTests.Seats(game.Players.Count);
+            await PlayOnBoard(onAttack, false, asAttacker: true);
+        }
         if (line.Contains("one or more colorless creatures", StringComparison.Ordinal))
         {
             using var near = WatchedAttackCohortInAGameTests.Seats(game.Players.Count);
             await PlayOnBoard(near, true);
         }
 
-        Task PlayOnBoard(TestGame scenario, bool noMatch)
+        Task PlayOnBoard(TestGame scenario, bool noMatch, bool asAttacker = false)
         {
             var you = scenario.Alice;
             var fixture = line.StartsWith("Whenever enchanted creature ", StringComparison.Ordinal)
@@ -41,9 +46,13 @@ internal static class BlockChangePrintedGame
             if (line.Contains("blocking creatures with flying get ", StringComparison.Ordinal)) fixture.WithKeyword("Flying");
             if (frame is not null) fixture.WithAbility(frame);
             var source = (Permanent)scenario.Place(you, DefinitionBuild.Build(fixture.Build(), you));
-            return Play(scenario, source, line, sourceLeaves, noMatch: noMatch, doubled: doubled);
+            return Play(scenario, source, line, sourceLeaves, asAttacker: asAttacker, noMatch: noMatch, doubled: doubled);
         }
     }
+
+    private static bool GivesWhenBlockingOrBlocked(string line) =>
+        line.Contains(" blocks or becomes blocked, ", StringComparison.Ordinal)
+        && GainControlInstructionGame.Reads(line);
 
     internal static async Task<bool?> Asked(CardEntity card, string line)
     {
@@ -61,13 +70,22 @@ internal static class BlockChangePrintedGame
         return game.Script(table.You).YesNoAsked.Count > 0;
     }
 
-    internal static Task PlayCard(TestGame game, Table table, string card, string line)
+    internal static async Task PlayCard(TestGame game, Table table, string card, string line)
     {
-        if (!line.StartsWith("Whenever enchanted creature ", StringComparison.Ordinal)) return Play(game, table.Put(card), line);
+        if (!line.StartsWith("Whenever enchanted creature ", StringComparison.Ordinal))
+        {
+            await Play(game, table.Put(card), line);
+            if (GivesWhenBlockingOrBlocked(line))
+            {
+                using var onAttack = WatchedAttackCohortInAGameTests.Seats(game.Players.Count);
+                await Play(onAttack, Table.Of(onAttack).Put(card), line, asAttacker: true);
+            }
+            return;
+        }
         var opponent = game.Players.Last(player => player != table.You);
         var host = new WatchedCreatureFixtures.Creature().Place(game, opponent);
         var source = AttachedCombatRestrictionInAGameTests.PlaceAura(game, table, card, host, textRoute: false);
-        return Play(game, source, line);
+        await Play(game, source, line);
     }
 
     internal static async Task Play(TestGame game, Permanent source, string line, bool sourceLeaves = false, bool asAttacker = false, bool noMatch = false, bool doubled = false)
@@ -153,6 +171,8 @@ internal static class BlockChangePrintedGame
             for (var i = 0; i < pairs.Length; i++) shield.QueueTargets(game.Script(you));
         var target = instruction.Contains("target attacking creature", StringComparison.Ordinal) ? partners[0].Permanent
             : instruction.Contains("any target", StringComparison.Ordinal) ? spareBlocker : null;
+        var gives = GainControlInstructionGame.Reads(instruction);
+        if (gives) GainControlInstructionGame.QueuePlayer(game, you, instruction);
         if (target is not null)
             for (var i = 0; i < pairs.Length; i++) game.Script(you).QueueTargets([target]);
 
@@ -182,7 +202,14 @@ internal static class BlockChangePrintedGame
             times *= beyondFirst ? Math.Max(0, partners.Count - 1) : partners.Count;
         }
         if (firings is not null) Assert.Equal(noMatch ? 0 : 1, firings.Count(entry => entry.Ability.Source == source));
-        if (change.Power != 0 || change.Toughness != 0 || change.Keywords.Length != 0)
+        if (gives)
+        {
+            var recipient = GainControlInstructionGame.Recipient(game, you, instruction);
+            Assert.Same(times > 0 && !sourceLeaves ? recipient : you, subject.Controller);
+            if (times > 0 && recipient != you && !sourceLeaves)
+                Assert.False(Majik.Core.Combat.CombatStatus.IsAttackingOrBlocking(subject));
+        }
+        else if (change.Power != 0 || change.Toughness != 0 || change.Keywords.Length != 0)
         {
             var each = instruction.StartsWith("that creature ", StringComparison.Ordinal) && (self || equipment);
             foreach (var partner in partnerChanges)

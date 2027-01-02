@@ -123,6 +123,7 @@ internal static class OntoTheStack
             Targets = occurrence.Targets is { Slots.Count: > 0 } held
                 ? new HeldTargets(held.Slots.Select(slot => (IReadOnlyList<HeldTarget>)slot.ToArray()).ToArray())
                 : null,
+            Seats = occurrence.Seats?.ForCopyOf(controller),
             Mode = occurrence.Mode is { Trace: { } trace } mode
                 ? mode with { Trace = trace with { Modes = trace.Modes.ToArray() } } : occurrence.Mode,
             Division = occurrence.Division?.ToArray(),

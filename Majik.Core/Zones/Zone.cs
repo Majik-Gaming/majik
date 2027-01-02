@@ -321,6 +321,26 @@ public class Zone : IZone
         card.HeldBy = to;
     }
 
+    // All membership writes precede registration rebinding. Keep survivors and new arrivals in order (CR 110.2).
+    internal static void HandOverTogether(IReadOnlyList<(Permanent Card, Zone From, Zone To)> transfers)
+    {
+        if (transfers.Count == 0) return;
+        var leaving = new Dictionary<Zone, HashSet<ICard>>();
+        foreach (var (card, from, _) in transfers)
+        {
+            if (!leaving.TryGetValue(from, out var cards)) leaving.Add(from, cards = new(ReferenceEqualityComparer.Instance));
+            cards.Add(card);
+        }
+        foreach (var (zone, cards) in leaving) zone._cards.RemoveAll(cards.Contains);
+        foreach (var (card, from, to) in transfers)
+        {
+            to._cards.Add(card);
+            from.MembershipChanged(card);
+            to.MembershipChanged(card);
+            card.HeldBy = to;
+        }
+    }
+
     /// <summary>CR 734.1 — this list holds <paramref name="cards"/> again, in their order. Not a
     /// move: the caller restores the objects themselves.</summary>
     internal void HoldAgain(IReadOnlyList<ICard> cards)

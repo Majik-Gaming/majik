@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aura Thief	hash	9a1c4f19c6bbbc04	
+Aura Thief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Illusion 2/2
+Aura Thief	1	family:combat-keyword(flying)	Flying
+Aura Thief	2	GiveGroupControlInAGameTests.AnAuraChangesControllerWithoutChangingWhatItEnchants, family:triggered(watched-event;When ~ dies^ you gain control of all enchantments.)	When this creature dies, you gain control of all enchantments.

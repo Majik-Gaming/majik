@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BilbosBurglaring", "name": "Bilbo's Burglaring",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "GainControl", "who": {"$type": "Target", "slot": 0, "distributive": true,
+        "noEach": true
+      }},
+      "targets": [{
+        "description": "up to one target artifact",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+        "min": 0,
+        "seatBinding": {"eachOpponent": true, "seat": null, "printedSlot": null}
+      }]
+    }
+  }]}
+}

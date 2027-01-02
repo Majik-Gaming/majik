@@ -179,7 +179,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         && OptionalPrompt == program.Optional && (OnceEachTurnLine is not null) == (program.FiringFrame?.OnceEachTurn == true)
         && RoomDoorOrdinal is null && IsReflexive == program.IsReflexive
         && TargetRequests.Count == program.Targets && _targets.Count == 0
-        && (_held.Slots.Count == 0 || _held.Slots.Count == program.Targets || HasTypedMode)
+        && (_held.Slots.Count == 0 || _held.Slots.Count == program.Targets || HasTypedMode || TargetSeats is not null)
         && ActiveWhen is null && _targetRequestsFor is null
         && (_interveningIfFor is not null) == program.HasInterveningIf
         && (InterveningIf is not null) == program.HasInterveningIf;
@@ -270,7 +270,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             if (Resolving.Value is { } scope && !ReferenceEquals(scope.Ability, this)
                 && !ReferenceEquals(scope.Ability._firingOf, this) && !scope.SeatIsAnswering)
                 CrossTargetReads.Add($"{NameOf(scope.Ability.Source)} read {NameOf(Source)}'s targets");
-            return _held.Chosen;
+            return TargetSeats?.Combine(_held.Chosen) ?? _held.Chosen;
         }
     }
 
@@ -470,6 +470,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     // CR 603.3d. The counted target limits this firing was put on the stack with.
     internal TargetCeilings? AnnouncedTargetCeilings { get; set; }
+    internal TargetSeatLayout? TargetSeats { get; set; }
+    internal int? DamageDivisionSlot => DamageDivision is { TargetSlotIndex: var slot }
+        ? TargetSeats?.PositionOf(slot) ?? slot : null;
 
     // CR 700.2c. Outside the stack, the firing is announcing, copying or resolving its mode.
     internal IReadOnlyList<TargetRequest?> EffectiveTargetRequests
@@ -482,6 +485,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 var choice = _modalState is ModalStackState { Entry: { } entry } ? entry.Mode.Choice : _chosenModes;
                 if (choice is not null) requests = RequestsForMode(choice).Requests;
             }
+            if (TargetSeats is { } seats) requests = seats.Expand(requests);
             return AnnouncedTargetCeilings?.Apply(requests) ?? requests;
         }
     }
@@ -492,6 +496,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     // Check announcement shape without consulting current target legality (CR 400.7, 608.2b).
     internal bool TargetCountsFit(IReadOnlyList<TargetRequest?> requests, bool waiting = false)
     {
+        if (TargetSeats is { } seats)
+        {
+            if (waiting) return false;
+            requests = seats.Expand(requests);
+        }
         var slots = _held.Slots;
         if (!waiting && AnnouncedTargetCeilings is { } ceilings)
         {
@@ -528,7 +537,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     // Allocations are in declaration order, one for each position in the divided slot.
     private bool DivisionFits(Simulation.TriggerOccurrence occurrence)
     {
-        if (DamageDivision is not { TargetSlotIndex: var index } spec) return occurrence.Division is null;
+        if (DamageDivision is not { } spec || DamageDivisionSlot is not { } index) return occurrence.Division is null;
         var slots = _held.Slots;
         if ((uint)index >= (uint)slots.Count) return false;
         var slot = slots[index];
@@ -1025,7 +1034,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             modal?.Firing ?? Firing, modal?.CopyEffect ?? CopyEffect,
             modal is { } announced ? announced.CopiedFlipFace : CopiedFlipFace,
             GrantedByConditionalSelfGrant, IsGranted,
-            stacked ? _held : null, stacked ? AnnouncedTargetCeilings : null, modal?.Mode,
+            stacked ? _held : null, stacked ? AnnouncedTargetCeilings : null, stacked ? TargetSeats : null, modal?.Mode,
             stacked ? _chosenDamageDivision : null, stacked ? CopyState?.AbilityId : null);
     }
 
@@ -1035,6 +1044,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     {
         _held = occurrence.Targets ?? HeldTargets.None;
         AnnouncedTargetCeilings = occurrence.Ceilings;
+        TargetSeats = occurrence.Seats;
         _chosenDamageDivision = occurrence.Division;
         _chosenModes = occurrence.Mode?.Choice;
         if (occurrence.CopiedAbilityId is { } id)
@@ -1109,6 +1119,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         _resolutionState = ResolutionState.NotResolving();
         _held = HeldTargets.None;
         AnnouncedTargetCeilings = null;
+        TargetSeats = null;
         _chosenModes = null;
         _modalState = null;
         _chosenDamageDivision = null;
@@ -1161,6 +1172,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         copy.BeingAnnounced = false;
         copy._held = HeldTargets.None;
         copy.AnnouncedTargetCeilings = null;
+        copy.TargetSeats = null;
         copy._chosenModes = null;
         copy._modalState = null;
         copy._chosenDamageDivision = null;
@@ -1203,9 +1215,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     /// <summary>CR 608.2b (#4601) — this ability's targets still legal, per
     /// slot, as the objects they are now, and whether it resolves at all.</summary>
-    internal (IReadOnlyList<IReadOnlyList<object>> Legal, bool Resolves) RecheckTargets(GameContext? game) =>
-        TargetEvaluator.Recheck(EffectiveTargetRequests, _held, game,
-            TargetChooser.ForTrigger(this), DamageDivision?.TargetSlotIndex);
+    internal (IReadOnlyList<IReadOnlyList<object>> Legal, bool Resolves) RecheckTargets(GameContext? game)
+    {
+        var (legal, resolves) = TargetEvaluator.Recheck(EffectiveTargetRequests, _held, game,
+            TargetChooser.ForTrigger(this), DamageDivisionSlot);
+        return (resolves && TargetSeats is { } seats ? seats.Combine(legal) : legal, resolves);
+    }
 
     /// <summary>
     /// CR 700.2d / CR 603.3 — store the mode index(es) chosen by the
@@ -1514,7 +1529,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         // #4130 — a second firing lends its choices to the registered ability
         // while it resolves (see NewFiring), and takes the registered ability's
         // own back afterwards.
-        var lent = _firingOf?.Lend(_held, _chosenModes, _chosenDamageDivision, Firing,
+        var lent = _firingOf?.Lend(_held, TargetSeats, _chosenModes, _chosenDamageDivision, Firing,
             (SourceObject, ControllerWhenTriggered));
         var outer = Resolving.Value;
         Resolving.Value = new TargetReadScope(this);
@@ -1533,7 +1548,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             if (stack is not null) stack.CurrentResolutionController = previousResolutionController;
             Resolving.Value = outer;
             if (lent is { } back)
-                _firingOf!.Lend(back.Targets, back.Modes, back.Division, back.Firing, back.Stamp);
+                _firingOf!.Lend(back.Targets, back.Seats, back.Modes, back.Division, back.Firing, back.Stamp);
         }
 
         _resolutionState = ResolutionState.Resolved(DateTime.UtcNow);
@@ -1825,6 +1840,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         AnnouncedTargetCeilings = null;
         _chosenModes = null;
         if (_modalState is ModalStackState state) state.Trace = null;
+        TargetSeats = null;
         _chosenDamageDivision = null;
         // The stack object the firing held is not kept past it: a game copy would copy it.
         // The bots' chain of choices stays: this ability may have triggered again as it resolved (CR 603.3), the next
@@ -1835,18 +1851,19 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         ControllerWhenTriggered = null;
     }
 
-    private (HeldTargets Targets, IReadOnlyList<int>? Modes,
+    private (HeldTargets Targets, TargetSeatLayout? Seats, IReadOnlyList<int>? Modes,
         IReadOnlyList<Game.DamageAllocation>? Division, TriggerFiring Firing,
         (ObjectRef? Object, Player? Controller) Stamp) Lend(
-        HeldTargets targets, IReadOnlyList<int>? modes,
+        HeldTargets targets, TargetSeatLayout? seats, IReadOnlyList<int>? modes,
         IReadOnlyList<Game.DamageAllocation>? division, TriggerFiring firing,
         (ObjectRef? Object, Player? Controller) stamp)
     {
         // The source stamp too (#4179): an effect that reads the registered
         // ability (ExileUntilSourceLeaves.CanExile) sees the resolving firing's.
-        var mine = (_held, _chosenModes, _chosenDamageDivision, Firing, (SourceObject, ControllerWhenTriggered));
+        var mine = (_held, TargetSeats, _chosenModes, _chosenDamageDivision, Firing, (SourceObject, ControllerWhenTriggered));
         (SourceObject, ControllerWhenTriggered) = stamp;
         _held = targets;
+        TargetSeats = seats;
         _chosenModes = modes;
         _chosenDamageDivision = division;
         Firing = firing;

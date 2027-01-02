@@ -90,10 +90,16 @@ internal sealed class ControlGrant
         _ended = false;
         if (_alreadyApplied || !effect.IsLive()) return;
         var target = effect.Anchor!;
-        _withoutControlEffects =
-            OnTarget(target).FirstOrDefault(e => !ReferenceEquals(e, effect))?.Control!._withoutControlEffects
-            ?? target.Controller
-            ?? target.Owner;
+        var effects = service.ControlOn(target);
+        Player? without = null;
+        for (var i = 0; i < effects.Count; i++)
+        {
+            var other = effects[i];
+            if (ReferenceEquals(other, effect) || !IsLiveOn(other, target)) continue;
+            without = other.Control!._withoutControlEffects;
+            break;
+        }
+        _withoutControlEffects = without ?? target.Controller ?? target.Owner;
         Settle(effect);
     }
 
@@ -111,11 +117,10 @@ internal sealed class ControlGrant
         Settle(effect);
     }
 
-    private IEnumerable<DefinedEffect> OnTarget(Permanent target) =>
-        _service!.RegisteredEffects.OfType<DefinedEffect>()
-            .Where(e => e.Control is { _ended: false } && ReferenceEquals(e.Anchor, target)
-                // CR 702.26d,f. A phased-out object keeps every control effect that has not ended.
-                && (target.IsPhasedOut ? !e.HasEnded() && !e.TrackedObjectGone() : e.IsLive()));
+    private static bool IsLiveOn(DefinedEffect effect, Permanent target) =>
+        effect.Control is { _ended: false }
+        // CR 702.26d,f. A phased-out object keeps every control effect that has not ended.
+        && (target.IsPhasedOut ? !effect.HasEnded() && !effect.TrackedObjectGone() : effect.IsLive());
 
     /// <summary>Give the permanent the controller its effects say.</summary>
     private void Settle(DefinedEffect effect)
@@ -124,17 +129,18 @@ internal sealed class ControlGrant
         // CR 400.7 — an object that left is not the one this effect was about.
         if (_withoutControlEffects is null || target.Zone != ZoneType.Battlefield || effect.TrackedObjectGone()) return;
         // CR 800.4a-b — an effect naming a player who has left gives nothing.
-        var next = OnTarget(target).Where(e => !e.NamedPlayer!.HasLost).MaxBy(e => e.Timestamp)?.NamedPlayer
-            ?? _withoutControlEffects;
+        var effects = _service!.ControlOn(target);
+        DefinedEffect? latest = null;
+        for (var i = 0; i < effects.Count; i++)
+        {
+            var grant = effects[i];
+            if (grant.NamedPlayer is { HasLost: false } && IsLiveOn(grant, target)
+                && (latest is null || grant.Timestamp > latest.Timestamp)) latest = grant;
+        }
+        var next = latest?.NamedPlayer ?? _withoutControlEffects;
         // CR 800.4c — no effect gives it to a player in the game, and the player
         // it entered under has left: it is exiled as the effect ends. (What that
         // player owns left the game with them.)
-        if (next.HasLost && target.Controller is { HasLost: false } && !ReferenceEquals(target.Owner, next)
-            && target.Owner?.Game?.Services.Zones is { } zones)
-        {
-            zones.MoveCard(target, ZoneType.Battlefield, ZoneType.Exile);
-            return;
-        }
-        target.ChangeController(next);
+        _service.SettleControl(target, next);
     }
 }

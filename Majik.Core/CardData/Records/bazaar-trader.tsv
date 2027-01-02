@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bazaar Trader	hash	9726bc7d79e21b16	
+Bazaar Trader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin 1/1
+Bazaar Trader	1	family:simple-activation(gain-control;{T}: Target player gains control of target artifact%2C creature%2C or land you control.)	{T}: Target player gains control of target artifact, creature, or land you control.

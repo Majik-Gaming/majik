@@ -14,7 +14,7 @@ public abstract partial record EffectDef
 {
     /// <summary>"Gets +1/+1 and gains flying": the instructions in the order printed, each
     /// done in full before the next (CR 608.2c).</summary>
-    public record Sequence : EffectDef
+    public partial record Sequence : EffectDef
     {
         internal override bool WantsTopReveal(Game.GameContext game, ICard? source)
         {
@@ -261,6 +261,8 @@ public abstract partial record EffectDef
             Affected? who = null;
             IReadOnlyList<object> group = [];
             var joined = this as Instructions;
+            var readsGroup = joined is not null && HasGroupReference(joined.Subjects);
+            (Card Card, ObjectRef Reference)[]? heldGroup = null;
             // CR 400.7, 608.2b–c: keep the original incarnation across instructions, including when two
             // requests name the same card. A move by one step cannot give the next step a new target.
             var targets = joined is not null && context.Resolution.ChosenTargets is { Count: > 1 } chosen
@@ -269,6 +271,24 @@ public abstract partial record EffectDef
             {
                 if (index > 0 && targets is not null) context = RefreshTargets(context, targets);
                 var step = Steps[index];
+                if (readsGroup && step is IChangesAGroup fixedChange)
+                {
+                    if (IsGroupReference(joined!.Subjects[index]))
+                    {
+                        await fixedChange.Change(context, PresentGroup(heldGroup)).ConfigureAwait(false);
+                        who = null;
+                        continue;
+                    }
+                    if (fixedChange.Who is Affected.Each or Affected.Target { Distributive: true }
+                        or Affected.ControlledByTarget { AlsoYou: true })
+                    {
+                        var named = fixedChange.Who.Resolve(context);
+                        heldGroup = RememberGroup(named);
+                        await fixedChange.Change(context, named).ConfigureAwait(false);
+                        who = null;
+                        continue;
+                    }
+                }
                 if (step is ReturnFromGraveyard { To: ReturnTo.Battlefield } back
                     && joined is not null && index + 1 < Steps.Count && joined.Subjects.Count != 0
                     && joined.Subjects[index + 1] == StepSubject.It && Steps[index + 1] is CreateRole role
@@ -296,7 +316,7 @@ public abstract partial record EffectDef
                         || joined.Subjects.Count != 0 && joined.Subjects[index] == StepSubject.ExplicitGroup)) who = null;
                 // "Creatures you control with power 2 or less get +1/+1 and gain trample": what one subject names is fixed once for
                 // every change made to it (CR 611.2c), so the 3/3 the first change made of a 2/2 gains trample too.
-                if (step is IChangesAGroup change)
+                if (step is IChangesAGroup change && step is not Untap)
                 {
                     if (!change.Who.Equals(who)) (who, group) = (change.Who, change.Who.Resolve(context));
                     await change.Change(context, group).ConfigureAwait(false);
@@ -476,6 +496,10 @@ public abstract partial record EffectDef
         EachOfThoseCreatures,
         ThatPermanent,
         ThatArtifact,
+        Them,
+        They,
+        ThoseCreatures,
+        TheOtherControls,
         ThatPlayer,
     }
 
