@@ -1,8 +1,10 @@
+using System.Text.Json;
 using System.Threading.Channels;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Random;
 using Majik.TestSupport;
 using Xunit;
@@ -21,10 +23,11 @@ public sealed partial class PlayersDiscardInAGameTests
         GameFacade Table() => LiveTable.Create(
             new Seat(Hand: [name, "Plains", "Swamp", "Lightning Bolt"], Battlefield: ["Swamp", "Swamp", "Swamp"]),
             new Seat(Hand: ["Forest", "Forest", "Forest", "Fog"]),
-            new Seat(Hand: ["Island", "Island", "Island", "Island"]),
+            new Seat(Hand: ["Island", "Brainstorm", "Ponder", "Opt"]),
             new Seat(Hand: ["Mountain", "Mountain", "Mountain", "Mountain"])).Facade;
 
         using var stop = new CancellationTokenSource(HangGuard.Bound);
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         using var original = Table();
         var channel = Channel.CreateUnbounded<PromptDto>();
         using var watch = original.SubscribePrompts(prompt => channel.Writer.TryWrite(prompt));
@@ -57,34 +60,64 @@ public sealed partial class PlayersDiscardInAGameTests
         }
 
         Assert.Equal(choices.Length, chosen);
-        var replayedPrompts = Channel.CreateUnbounded<PromptDto>();
-        using var replay = await GameFacade.FromSnapshot(original.SaveSnapshot(), Table,
-            game => game.SubscribePrompts(p => replayedPrompts.Writer.TryWrite(p)), stop.Token).WaitAsync(stop.Token);
-        prompt = await replayedPrompts.Reader.ReadAsync(stop.Token);
-        while (replayedPrompts.Reader.TryRead(out var later)) prompt = later;
-        var chooser = replay.Seats[firstSlot];
-        var next = replay.Seats[firstSlot + 1];
-        Assert.Equal(next.Id, prompt.PlayerId);
-        var chosenCards = choices.Select(pickedName =>
-            Assert.Single(chooser.Zones.Hand.CardsView, card => card.Name == pickedName).InstanceId).ToArray();
-        foreach (var observer in replay.Seats.Where(seat => seat != chooser))
+        var save = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(original.SaveSnapshot()))!;
+        var expected = await Finish(original, channel.Reader, prompt, fromEnd: false);
+        foreach (var fromEnd in firstSlot == 0 ? new[] { false } : new[] { false, true })
         {
-            var hand = replay.GetStateFor(observer.Id)!.Players.Single(seat => seat.Id == chooser.Id).Hand;
-            Assert.DoesNotContain(hand.Cards, card => chosenCards.Contains(card.InstanceId));
-        }
-        var discarded = new List<DiscardedEvent>();
-        replay.EventBus.Subscribe<DiscardedEvent>(discarded.Add);
+            using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+            var replayedPrompts = Channel.CreateUnbounded<PromptDto>();
+            using var replay = await GameFacade.FromSnapshot(save, Table,
+                game => game.SubscribePrompts(p => replayedPrompts.Writer.TryWrite(p)), stop.Token).WaitAsync(stop.Token);
+            var restored = await replayedPrompts.Reader.ReadAsync(stop.Token);
+            while (replayedPrompts.Reader.TryRead(out var later)) restored = later;
+            Assert.Equal((prompt.PlayerId, prompt.Label), (restored.PlayerId, restored.Label));
+            Assert.Equal(prompt.Candidates!.Select(card => card.InstanceId),
+                restored.Candidates!.Select(card => card.InstanceId));
 
-        while (DiscardChoiceInAGameTests.IsDiscardQuestion(prompt))
+            var played = await Finish(replay, replayedPrompts.Reader, restored, fromEnd);
+            if (fromEnd)
+            {
+                Assert.NotEqual(expected.State, played.State);
+                Assert.NotEqual(expected.Cards[choices.Length], played.Cards[choices.Length]);
+            }
+            else
+            {
+                Assert.Equal(expected.State, played.State);
+                Assert.Equal(expected.Cards, played.Cards);
+            }
+        }
+
+        async Task<(string State, Guid[] Cards)> Finish(GameFacade game, ChannelReader<PromptDto> prompts,
+            PromptDto question, bool fromEnd)
         {
-            Assert.DoesNotContain(prompt.Candidates!, card => chosenCards.Contains(card.InstanceId));
-            await replay.SubmitAsync(new ChoiceCommand(prompt.ChoiceView!.Kind, [prompt.Candidates![0].InstanceId])
-                { PlayerId = prompt.PlayerId }, stop.Token).WaitAsync(stop.Token);
-            prompt = await replayedPrompts.Reader.ReadAsync(stop.Token);
-        }
+            var chooser = game.Seats[firstSlot];
+            Assert.Equal(game.Seats[firstSlot + 1].Id, question.PlayerId);
+            var chosenCards = choices.Select(pickedName =>
+                Assert.Single(chooser.Zones.Hand.CardsView, card => card.Name == pickedName).InstanceId).ToArray();
+            foreach (var observer in game.Seats.Where(seat => seat != chooser))
+            {
+                var hand = game.GetStateFor(observer.Id)!.Players.Single(seat => seat.Id == chooser.Id).Hand;
+                Assert.DoesNotContain(hand.Cards, card => chosenCards.Contains(card.InstanceId));
+            }
+            var discarded = new List<DiscardedEvent>();
+            game.EventBus.Subscribe<DiscardedEvent>(discarded.Add);
 
-        Assert.Equal(expectedDiscards, discarded.Count);
-        Assert.Single(discarded.Select(item => item.Together).Distinct());
-        Assert.All(chosenCards, pick => Assert.Contains(discarded, item => item.Card.InstanceId == pick));
+            while (DiscardChoiceInAGameTests.IsDiscardQuestion(question))
+            {
+                Assert.DoesNotContain(question.Candidates!, card => chosenCards.Contains(card.InstanceId));
+                var pick = question.Candidates![0];
+                if (fromEnd && question.PlayerId == game.Seats[firstSlot + 1].Id)
+                    pick = question.Candidates!.Last(card => card.Name != pick.Name);
+                await game.SubmitAsync(new ChoiceCommand(question.ChoiceView!.Kind, [pick.InstanceId])
+                    { PlayerId = question.PlayerId }, stop.Token).WaitAsync(stop.Token);
+                question = await prompts.ReadAsync(stop.Token);
+            }
+
+            Assert.Equal(expectedDiscards, discarded.Count);
+            Assert.Single(discarded.Select(item => item.Together).Distinct());
+            Assert.All(chosenCards, pick => Assert.Contains(discarded, item => item.Card.InstanceId == pick));
+            return (StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true),
+                discarded.Select(item => item.Card.InstanceId).ToArray());
+        }
     }
 }
