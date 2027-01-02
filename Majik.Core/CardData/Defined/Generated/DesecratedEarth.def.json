@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DesecratedEarth", "name": "Desecrated Earth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "PlayersDiscard", "who": "You", "count": 1}
+      },
+      "targets": [{
+        "description": "target land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+      }]
+    }
+  }]}
+}

@@ -449,6 +449,8 @@ public class PriorityPolicy
         // A draw that wins now is taken before anything else.
         if (Majik.Bot.Search.DrawRule.CastFinishes(ctx, self, card)) return current + 1_000_000;
         var futureValue = _weights.HandSize * FutureCastValue.Total(ClientBotPolicies.FutureCastValueList.Client, ctx, card, client: true);
+        if (DiscardWorth.JoinedSpellValue(ctx.SpellDefinitions?.Invoke(card, self), card, ctx) is > 0 and var joinedDiscard)
+            futureValue += _weights.HandSize * joinedDiscard / CreatureSacrificeActivationPolicy.PointsPerCard;
         if (TurnCastPrice.ManaOnly(alternative))
         {
             var normal = CostReduction.TotalCost(card, self, ctx.AllPlayers, activePlayer: ctx.ActivePlayer);

@@ -32,7 +32,9 @@ public sealed class TargetControllerSpellProofTests(ITestOutputHelper output)
         return data;
     }
 
-    public static TheoryData<string> Partitions() => [Creature, Predefined, Gains, Loses, Damage, Search];
+    private const string Discards = TargetControllerSpellFamily.Discards;
+
+    public static TheoryData<string> Partitions() => [Creature, Predefined, Gains, Loses, Damage, Search, Discards];
 
     [Theory]
     [MemberData(nameof(Readings))]
@@ -42,6 +44,7 @@ public sealed class TargetControllerSpellProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = Loses)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Damage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Search)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = Discards)]
     public Task Baseline_EveryReadingPaysTheTargetsController(string parameters, string? self) =>
         ProofRunner.For(Proof()).Baseline(new LineReading(TargetControllerSpellFamily.FamilyName, parameters, self));
 
@@ -54,6 +57,7 @@ public sealed class TargetControllerSpellProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ControlChange, Partition = Loses)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Damage)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Search)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = Discards)]
     public Task ControlChange_EveryCard_TheControllerIsPaidNotTheOwner(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, TargetControllerSpellGame.Plays, output);
 
@@ -66,6 +70,7 @@ public sealed class TargetControllerSpellProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Loses)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Damage)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Search)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = Discards)]
     public Task ThreeSeats_EveryCard(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, TargetControllerSpellGame.Plays, output);
 
@@ -78,6 +83,7 @@ public sealed class TargetControllerSpellProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Copy, Partition = Loses)]
     [ProvesFamily(F, Scenario.Copy, Partition = Damage)]
     [ProvesFamily(F, Scenario.Copy, Partition = Search)]
+    [ProvesFamily(F, Scenario.Copy, Partition = Discards)]
     public Task Copy_EveryCard_EachTargetsControllerIsPaid(string partition) =>
         Proof().Sweep(partition, Variant.Copy, TargetControllerSpellGame.Plays, output);
 
@@ -90,8 +96,13 @@ public sealed class TargetControllerSpellProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Loses)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Damage)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Search)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Discards)]
     public Task LastKnownInformation_EveryCard_CounteredAndBlinked(string partition) =>
         Proof().Sweep(partition, Variant.Plain, TargetControllerSpellGame.CounteredAndBlinked, output);
+
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = Discards)]
+    public Task Replacement_TheDiscardStillHappens() =>
+        TargetControllerDiscardGame.Play("Assassin's Strike", Variant.Plain, replace: true);
 
     // CR 614.6: Rest in Peace exiles the destroyed permanent and the resolved spell instead, and the controller is still paid.
     [Theory]

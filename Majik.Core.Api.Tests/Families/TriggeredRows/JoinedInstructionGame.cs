@@ -146,6 +146,15 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             _control.Arrange(game, you, source, head, words);
             return;
         }
+        if (JoinedInstructionObservation.Read(words) is { Discards: true } discard)
+        {
+            DiscardInstructionGame.FillHands(game);
+            foreach (var player in game.Players)
+                for (var i = 0; i < 14; i++) game.Place(player, "Island", ZoneType.Library);
+            if (discard.TargetsPlayer)
+                for (var i = 0; i < 8; i++) game.Script(you).QueueTargets([InstructionGame.Opponent(game, you)]);
+            return;
+        }
         if (JoinedInstructionObservation.Read(words) is { ChecksCounterThreshold: true })
         {
             using var scope = game.Game.EnterScope();
@@ -243,6 +252,8 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words)
     {
+        if (JoinedInstructionObservation.Read(words) is { Discards: true } discard)
+            return discard.WatchFirings(game, you, source, MillInstructionGame.EventRecipient(game, you, head));
         if (JoinedInstructionObservation.Read(words) is { WatchesOrderedHitSteps: true } joined
             && !Wordings.ContainsKey(words) && !Steps.ContainsKey(words) && words != CounterThenDraw)
             return ObserveJoined(game, you, source, joined);
