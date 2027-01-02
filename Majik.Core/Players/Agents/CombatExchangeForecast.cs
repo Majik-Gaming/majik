@@ -75,7 +75,7 @@ internal static class CombatExchangeForecast
                 var attacked = state?.IsAttacking(attacker) == true ? state.DefenderOf(attacker) : defending ?? defender;
                 if (attacked is Permanent permanent && dead.Contains(permanent)) attacked = null;
                 var wasBlocked = blocks.Contains(attacker) || state?.IsBlocked(attacker) == true;
-                var spill = !wasBlocked || changes?.GetValueOrDefault(attacker).Trample == true
+                var spill = !wasBlocked || DeclarationChange(attacker).Trample || changes?.GetValueOrDefault(attacker).Trample == true
                     || CombatAbilities.HasTrample(attacker) ? attacked : null;
                 Assign(attacker, blocks[attacker], spill, first, attacking: true, wasBlocked);
             }

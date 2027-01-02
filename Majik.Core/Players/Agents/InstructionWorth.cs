@@ -148,6 +148,8 @@ public static class InstructionWorth
 
     public static int? ActivationGain(IActivatedAbility ability, GameContext game)
     {
+        if (ability is ActivatedAbility delayed && EndStepActivationWorth.Best(delayed, game) is { } priced)
+            return priced.Value;
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Effect: var effect } } concrete
             || !effect.HasInstructionValue && GroupDamageWorth.SweepIn(effect) is null
                 && GroupDamageWorth.AnnouncedShapeOf(effect) is null

@@ -31,6 +31,7 @@ public sealed class JoinedActivationLineGames
             || PermanentRiderObservation.Read(Words(line.Text)) is not null
             || JoinedTurnDamageGame.Read(Words(line.Text)) is not null
             || DelayedCombatActivationGame.Reads(line.Text)
+            || DelayedEndStepActivationGame.Read(Words(line.Text)) is not null
             || GraveyardReturnThenExileGame.Reads(Words(line.Text))
             || JoinedBoardLine.Read(Words(line.Text), card.Name) is not null
             || ReadAttachedExile(Words(line.Text)) is not null || NamesARole(Words(line.Text)));
@@ -94,6 +95,11 @@ public sealed class JoinedActivationLineGames
         if (DelayedCombatActivationGame.Reads(line))
         {
             await DelayedCombatActivationGame.Play(game, you, source, line, ability);
+            return;
+        }
+        if (DelayedEndStepActivationGame.Read(Words(line)) is { } departure)
+        {
+            await departure.Play(game, you, source, ability, line);
             return;
         }
         game.Services.Triggers.AddAbilitySuppression(source, trigger => ReferenceEquals(trigger.Source, source));
