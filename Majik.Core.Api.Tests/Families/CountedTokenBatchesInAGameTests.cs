@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Keywords;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
@@ -53,6 +54,73 @@ public sealed class CountedTokenBatchesInAGameTests
             Assert.Equal("Elf Warrior Token", token.Name);
             Assert.Same(you, token.Controller);
         });
+    }
+
+    [Fact]
+    public async Task AReturnedProspectorIsAnotherCreatureToItsFirstTrigger()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var you = game.Alice;
+        game.SetTurn(you);
+        game.Place(you, "Grizzly Bears");
+        game.Place(game.Bob, "Grizzly Bears");
+        var source = await game.EnterAsync(you, "Great Desert Prospector");
+        var first = source.Ref;
+        game.CheckStateBasedActions();
+
+        var moves = game.Record<CardMovedEvent>();
+        await ScenarioKit.Cast(game, you, "Cloudshift", "W", source);
+        await game.ResolveAsync();
+
+        // CR 400.7 and 608.2h: the new trigger excludes the returned object. The first
+        // trigger counts it, since the permanent that produced that trigger has left.
+        Assert.NotEqual(first, source.Ref);
+        var entries = moves.Where(move => move.ToZone == ZoneType.Battlefield
+            && move.ArrivedCard is Permanent { IsToken: true }).ToArray();
+        Assert.Collection(entries.GroupBy(move => move.Simultaneous),
+            newer => Assert.Single(newer), older => Assert.Equal(2, older.Count()));
+        Assert.All(entries, move =>
+        {
+            var token = Assert.IsAssignableFrom<Permanent>(move.ArrivedCard);
+            Assert.Equal("Powerstone Token", token.Name);
+            Assert.True(token.IsTapped);
+            Assert.Same(you, token.Controller);
+        });
+    }
+
+    [Theory]
+    [InlineData(2, 0, null, 0)]
+    [InlineData(4, 2, null, 0)]
+    [InlineData(2, 2, 0, 2)]
+    [InlineData(4, 2, 1, 1)]
+    public async Task GatherTheWhiteLotusReplacesOneBatchAndStillScries(int seats, int plains, int? order, int foods)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        game.SetTurn(you);
+        for (var i = 0; i < plains; i++) game.Place(you, "Plains");
+        game.Place(game.Bob, "Plains");
+        await ScenarioKit.PutReplacement(game, you, "Parallel Lives");
+        await ScenarioKit.PutReplacement(game, you, order.HasValue ? "Peregrin Took" : "Doubling Season");
+        if (order is int pick) game.Script(you).QueueReplacementOrder(pick);
+        var moves = game.Record<CardMovedEvent>();
+        var keywordActions = game.Record<KeywordActionEvent>();
+
+        await ScenarioKit.Cast(game, you, "Gather the White Lotus", "4W");
+        await game.ResolveAsync();
+
+        var entries = moves.Where(move => move.ToZone == ZoneType.Battlefield
+            && move.ArrivedCard is Permanent { IsToken: true }).ToArray();
+        Assert.Equal(plains * (order.HasValue ? 2 : 4),
+            entries.Count(move => move.ArrivedCard.Name == "Ally Token"));
+        Assert.Equal(foods, entries.Count(move => move.ArrivedCard.Name == "Food Token"));
+        if (plains == 0)
+            Assert.Empty(game.Script(you).ReplacementOrdersAsked);
+        else
+            Assert.NotNull(Assert.Single(entries.Select(move => move.Simultaneous).Distinct()));
+        var scry = Assert.Single(keywordActions, action => action.Action == KeywordActionFamilies.Scry);
+        Assert.Equal(2, scry.Amount);
+        Assert.Same(you, scry.Player);
     }
 
     [Theory]

@@ -339,6 +339,10 @@ public sealed class EntersTriggerLookBackInventoryTests
         // CR 608.2h, 700.5. The 2/2 still dies with two other black symbols after the source leaves.
         if (oracle.Contains("gets -X/-X until end of turn, where X is your devotion to black", StringComparison.Ordinal))
             board = [.. board, "Walking Corpse", "Walking Corpse"];
+        // CR 608.2h, 700.5. A token-making trigger still has black devotion to count after its source leaves.
+        if (entryEffects.Any(effect => effect is EffectDef.CreateCreatureTokens
+            { Count: QuantityDef.DevotionCount { Color: Majik.Core.ValueObjects.ManaColor.Black } }))
+            board = [.. board, "Walking Corpse"];
         // CR 603.4. The condition is true when the source arrives and remains true after it leaves.
         var needsBlackPermanent = Regex.IsMatch(oracle, EntersSelf + ", if you control a black permanent,", EntersSelf.Options);
         if (needsBlackPermanent) board = [.. board, "Walking Corpse"];

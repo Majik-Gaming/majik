@@ -13,7 +13,7 @@ public sealed class CountedTokenBatchReaderTests
     [InlineData("Converge — Create a 1/1 white Kor Ally creature token for each color of mana spent to cast this spell.")]
     public void TheWordingSurvivesStorageForANewName(string words)
     {
-        var row = WriterTestKit.Row("Fixture counted batch", "Sorcery", text: words);
+        var row = WriterTestKit.Row("Fixture counted batch", "Sorcery", text: words, power: null, toughness: null);
         var generated = WriterTestKit.Written(row);
         Assert.Equal(generated.Definition, DefinitionText.Read(
             DefinitionText.Write(generated.ClassName, generated.Definition), generated.ClassName, row.Name));
@@ -25,6 +25,10 @@ public sealed class CountedTokenBatchReaderTests
     [InlineData("Sorcery", "Create a Treasure token for each land you control unless it is a Forest.")]
     [InlineData("Sorcery", "Create X 2/2 white Cat creature tokens, where X is that much.")]
     [InlineData("Creature — Bird", "When this creature enters, create a Treasure token for each color of mana spent to cast this spell.")]
-    public void AChangedRoleAmountRiderOrHostIsRefused(string type, string words) =>
-        Assert.NotEmpty(WriterTestKit.Refused(WriterTestKit.Row("Fixture counted batch", type, text: words)));
+    public void AChangedRoleAmountRiderOrHostIsRefused(string type, string words)
+    {
+        var body = type == "Sorcery" ? null : "2";
+        var row = WriterTestKit.Row("Fixture counted batch", type, text: words, power: body, toughness: body);
+        Assert.Contains(WriterTestKit.Refused(row), refusal => refusal.Contains("read", StringComparison.OrdinalIgnoreCase));
+    }
 }

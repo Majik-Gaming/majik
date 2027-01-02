@@ -76,7 +76,7 @@ public sealed class CommanderChoiceSpellWriterTests
         headers.Should().HaveCount(14);
         headers.Should().OnlyContain(pair => ordinary.Read(pair.Card, pair.Line) == null);
         headers.Where(pair => family.Read(pair.Card, pair.Line) != null).Select(pair => pair.Card.Name)
-            .Should().BeEquivalentTo(["Collective Override", "Will of the Jeskai", "Will of the Temur"]);
+            .Should().BeEquivalentTo(["Will of the Jeskai", "Will of the Temur"]);
     }
 
     [Fact]

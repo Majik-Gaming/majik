@@ -1,3 +1,4 @@
+# Cards that create a batch of tokens based on what they count as they resolve.
 Broodspinner
 Cadira, Caller of the Small
 Chittering Witch

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardText.Families.SpellInstructionRows;
@@ -28,7 +29,17 @@ internal sealed class VariableTokenBatchSpellGame : BoardSpellGame
         "create X tapped Treasure tokens",
     ];
 
-    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
+    private protected override string FixtureMana(string words) =>
+        TokenBatchWords.Read(words) is { ColorsPaid: true } ? "WUB" : base.FixtureMana(words);
+
+    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words) =>
+        Arrange(game, casters, words, FixtureMana(words).Count(pip => "WUBRG".Contains(pip)));
+
+    private protected override Board ArrangePrinted(TestGame game, IReadOnlyList<Player> casters, Player foe,
+        CardEntity card, string words) =>
+        Arrange(game, casters, words, "WUBRG".Count(pip => (card.ManaCost ?? "").Contains(pip)));
+
+    private static Board Arrange(TestGame game, IReadOnlyList<Player> casters, string words, int colors)
     {
         var batch = TokenBatchWords.Read(words) ?? throw new ArgumentException("The game needs a board for " + words);
         var counted = batch.Count;
@@ -46,11 +57,11 @@ internal sealed class VariableTokenBatchSpellGame : BoardSpellGame
         var printed = creature && quoted is null ? PrintedCohort.Read("Create three " + replacement + ".") : null;
         var before = Tokens(game).ToHashSet();
         var expected = new List<(Player Caster, int Count)>();
-        foreach (var caster in casters.Reverse())
+        for (var i = casters.Count - 1; i >= 0; i--)
         {
-            // The copier hasn't paid any mana (CR 707.10). The cast fixture supplies colorless for generic.
-            var count = batch.ColorsPaid ? caster == casters[0] && expected.All(first => first.Caster != caster) ? 1 : 0
-                : (counted?.Count(game, caster) ?? X) * batch.Each;
+            var caster = casters[i];
+            // Converge counts only the colors actually spent. Copies never pay (CR 601.2h, 707.10).
+            var count = batch.ColorsPaid ? (i == 0 ? colors : 0) : (counted?.Count(game, caster) ?? X) * batch.Each;
             if (counted?.CountsMatchingNewCreatures == true && creature
                 && words.EndsWith("on the battlefield", StringComparison.Ordinal))
                 count += expected.Sum(earlier => earlier.Count) * batch.Each;
