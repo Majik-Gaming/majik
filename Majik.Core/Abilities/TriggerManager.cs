@@ -490,7 +490,7 @@ public partial class TriggerManager
         if (timing == ZoneTriggerTiming.LookBack && _lookBack.Add(ability))
         {
             _lookBackSnapshot = null;
-            if (ability is TriggeredAbility { Definition.When: TriggerDef.ObjectLeaves }) _watchedDepartures++;
+            if (ability is TriggeredAbility departure && DepartureConditions.Forecasts(departure.Definition)) _watchedDepartures++;
         }
         if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering++;
         if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment++;
@@ -531,7 +531,7 @@ public partial class TriggerManager
             if (_lookBack.Remove(ability))
             {
                 _lookBackSnapshot = null;
-                if (ability is TriggeredAbility { Definition.When: TriggerDef.ObjectLeaves }) _watchedDepartures--;
+                if (ability is TriggeredAbility departure && DepartureConditions.Forecasts(departure.Definition)) _watchedDepartures--;
             }
             if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering--;
             if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment--;
@@ -1098,27 +1098,20 @@ public partial class TriggerManager
         var value = new Players.Agents.DepartureWatchValue(viewer, leaving.Controller);
         if (!HasWatchedDepartures) return value;
         ZoneType? destination = null, secondDestination = null;
+        var conditions = new DepartureConditions(leaving, simultaneous, null, 0, 0);
         foreach (var ability in _lookBackSnapshot ??= _lookBack.ToArray())
         {
-            if (ability is not TriggeredAbility { Source: Permanent source, Definition:
-                { When: TriggerDef.ObjectLeaves departure, Effect: var effect, If: null, Optional: var optional } } trigger
-                || !TriggeredAbility.ActiveInSourceZone(trigger, source)
+            if (ability is not TriggeredAbility { Source: Permanent source, Definition: { } frame } trigger
+                || !DepartureConditions.Forecasts(frame) || !TriggeredAbility.ActiveInSourceZone(trigger, source)
                 || !trigger.IsActiveFace() || source.Controller is not { } watcher
                 || trigger.OnceEachTurnLine is not null && UsedUp(trigger, source.TurnLedger)) continue;
-            var first = Matches(leaving, ref destination);
-            var watcherSurvives = source != leaving && source != simultaneous;
-            if (first) effect.ProjectDepartureWorth(ref value, new(departure, leaving, watcher, optional, watcherSurvives, source));
-            if (simultaneous is not null && !(first && (departure.OneOrMore || trigger.OnceEachTurnLine is not null))
-                && Matches(simultaneous, ref secondDestination))
-                effect.ProjectDepartureWorth(ref value, new(departure, simultaneous, watcher, optional, watcherSurvives, source));
-
-            bool Matches(Permanent card, ref ZoneType? zone)
-            {
-                if (card.IsPhasedOut || !departure.NamesLeaving(card, source, card.Owner, card.Controller, watcher,
-                    departure.Host is null || source.AttachedTo == card)) return false;
-                zone ??= Players.Agents.ReturningCreaturePolicy.IsExiledInstead(card) ? ZoneType.Exile : ZoneType.Graveyard;
-                return departure.LeavesFor(zone.Value);
-            }
+            var first = Matches(leaving, ref destination, frame, source, watcher, conditions);
+            var survives = source != leaving && source != simultaneous;
+            if (first) frame.Effect.ProjectDepartureWorth(ref value, new(frame, leaving, watcher, frame.Optional, survives, source, conditions));
+            if (simultaneous is not null && !(first && (frame.When is TriggerDef.ObjectLeaves { OneOrMore: true }
+                    || trigger.OnceEachTurnLine is not null))
+                && Matches(simultaneous, ref secondDestination, frame, source, watcher, conditions))
+                frame.Effect.ProjectDepartureWorth(ref value, new(frame, simultaneous, watcher, frame.Optional, survives, source, conditions));
         }
         return value;
     }
@@ -1131,11 +1124,12 @@ public partial class TriggerManager
         if (leaving.Count == 0 || !HasWatchedDepartures) return value;
         Span<ZoneType?> zones = leaving.Count <= 64 ? stackalloc ZoneType?[leaving.Count] : new ZoneType?[leaving.Count];
         zones.Clear();
+        var firstBatch = new DepartureConditions(null, null, leaving, 0, secondBatchAt == 0 ? leaving.Count : secondBatchAt);
+        var secondBatch = new DepartureConditions(null, null, leaving, secondBatchAt, leaving.Count);
         foreach (var ability in _lookBackSnapshot ??= _lookBack.ToArray())
         {
-            if (ability is not TriggeredAbility { Source: Permanent source, Definition:
-                { When: TriggerDef.ObjectLeaves departure, Effect: var effect, If: null, Optional: var optional } } trigger
-                || !TriggeredAbility.ActiveInSourceZone(trigger, source)
+            if (ability is not TriggeredAbility { Source: Permanent source, Definition: { } frame } trigger
+                || !DepartureConditions.Forecasts(frame) || !TriggeredAbility.ActiveInSourceZone(trigger, source)
                 || !trigger.IsActiveFace() || source.Controller is not { } watcher
                 || trigger.OnceEachTurnLine is not null && UsedUp(trigger, source.TurnLedger)) continue;
             var survives = !leaving.Contains(source);
@@ -1150,17 +1144,23 @@ public partial class TriggerManager
                 }
                 var card = leaving[i];
                 sourceLeftInFirstBatch |= i < secondBatchAt && card == source;
-                if (matchedBatch && departure.OneOrMore) continue;
-                if (card.IsPhasedOut || !departure.NamesLeaving(card, source, card.Owner, card.Controller, watcher,
-                    departure.Host is null || source.AttachedTo == card)) continue;
-                zones[i] ??= Players.Agents.ReturningCreaturePolicy.IsExiledInstead(card) ? ZoneType.Exile : ZoneType.Graveyard;
-                if (!departure.LeavesFor(zones[i].GetValueOrDefault())) continue;
-                effect.ProjectDepartureWorth(ref value, new(departure, card, watcher, optional, survives, source));
+                if (matchedBatch && frame.When is TriggerDef.ObjectLeaves { OneOrMore: true }) continue;
+                var conditions = i < secondBatchAt ? firstBatch : secondBatch;
+                if (!Matches(card, ref zones[i], frame, source, watcher, conditions)) continue;
+                frame.Effect.ProjectDepartureWorth(ref value, new(frame, card, watcher, frame.Optional, survives, source, conditions));
                 matchedBatch = true;
                 if (trigger.OnceEachTurnLine is not null) break;
             }
         }
         return value;
+    }
+
+    private static bool Matches(Permanent card, ref ZoneType? zone, TriggeredAbilityDef frame, Permanent source,
+        Player watcher, DepartureConditions conditions)
+    {
+        if (card.IsPhasedOut) return false;
+        zone ??= ReturningCreaturePolicy.IsExiledInstead(card) ? ZoneType.Exile : ZoneType.Graveyard;
+        return conditions.Matches(frame, source, watcher, card, zone.Value);
     }
 
     // CR 603.10a. Inspect the indexed listeners once per simultaneous event.

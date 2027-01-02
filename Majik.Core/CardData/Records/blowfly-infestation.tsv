@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blowfly Infestation	hash	a431d2cad08de3c5	
+Blowfly Infestation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment
+Blowfly Infestation	1	family:triggered(watched-event;Whenever a creature dies^ if it had a -1/-1 counter on it^ put a -1/-1 counter on target creature.)	Whenever a creature dies, if it had a -1/-1 counter on it, put a -1/-1 counter on target creature.

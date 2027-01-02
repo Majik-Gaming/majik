@@ -30,6 +30,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     private const string Expected = "expected";
     private const string DiscoveredReading = "discovered-reading";
     private const string LandAndTurnFacts = "land-and-turn-facts";
+    private const string DepartureCondition = "departure-condition";
     private const string KickedEntryReward = "kicked-entry-reward";
     private const string KickedSweep = "kicked-sweep";
     private const string KickedCastReward = "kicked-cast-reward";
@@ -111,6 +112,11 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             scene.Facts[KickedSweep] = Line(node).Contains("destroy all lands", StringComparison.Ordinal);
             return;
         }
+        if (frame is not null && DepartureConditionCardGame.Plays(frame))
+        {
+            scene.Facts[DepartureCondition] = frame;
+            return;
+        }
         if (frame is not null && LandAndTurnFactTriggerCardGame.PlanFixture(scene.Game, frame, frame) is not null)
         {
             scene.Facts[LandAndTurnFacts] = frame;
@@ -172,6 +178,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return KickedEntryRewardInAGameTests.PlayReading(scene.Game, entrant, omitLine ? null : frame);
         if (scene.Facts.TryGetValue(KickedSweep, out var sweep) && sweep is bool sweepsLand)
             return KickedEntryReplacementInAGameTests.PlayReading(scene.Game, node.Rest!, sweepsLand, omitLine ? null : frame);
+        if (scene.Facts.TryGetValue(DepartureCondition, out var condition) && condition is TriggeredAbilityDef departure)
+            return DepartureConditionCardGame.PlayFixture(scene.Game, departure, omitLine ? null : frame);
         if (scene.Facts.TryGetValue(LandAndTurnFacts, out var wording) && wording is TriggeredAbilityDef expected)
             return LandAndTurnFactTriggerCardGame.PlanFixture(scene.Game, expected, omitLine ? null : frame)!();
         if (scene.Facts.TryGetValue(DiscoveredReading, out var original) && original is LineReading printed)
@@ -825,6 +833,13 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is { When: TriggerDef.WatchedDamage } damage)
             {
                 await WatchedDamagePrintedGames.PlayDeclared(game, name, damage, TriggeredLineProof.Line(line.Reading));
+                continue;
+            }
+            if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is { } departure
+                && DepartureConditionCardGame.Plays(departure))
+            {
+                IsolatePrintedTrigger(game, line, lines);
+                await DepartureConditionCardGame.PlayCard(game, table, name, departure);
                 continue;
             }
             if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is { } frame

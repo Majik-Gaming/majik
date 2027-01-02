@@ -1,0 +1,10 @@
+# A condition checked when a permanent dies or leaves and again as its trigger resolves.
+Angelic Sleuth
+Attendant of Vraska
+Basri's Lieutenant
+Blowfly Infestation
+Deathknell Berserker
+Dragonfly Swarm
+Promising Duskmage
+Slaughterhouse Bouncer
+Walltop Sentries

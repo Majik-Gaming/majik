@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AngelicSleuth", "name": "Angelic Sleuth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Angel", "Advisor"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You", "what": "AnyObject", "to": "Leaves", "another": true
+        },
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true},
+        "if": {"$type": "DepartingPermanent", "test": {"$type": "WithCounters", "kind": null}}
+      }
+    ]
+  }]}
+}

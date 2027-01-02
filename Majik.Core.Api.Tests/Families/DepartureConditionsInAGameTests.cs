@@ -1,4 +1,6 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardText.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -12,6 +14,29 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class DepartureConditionsInAGameTests
 {
+    [Theory]
+    [InlineData("Angelic Sleuth")]
+    [InlineData("Attendant of Vraska")]
+    [InlineData("Basri's Lieutenant")]
+    [InlineData("Blowfly Infestation")]
+    [InlineData("Deathknell Berserker")]
+    [InlineData("Dragonfly Swarm")]
+    [InlineData("Promising Duskmage")]
+    [InlineData("Slaughterhouse Bouncer")]
+    [InlineData("Walltop Sentries")]
+    public async Task ThePrintedConditionAndInstructionHaveAGame(string name)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var line = Assert.Single(PrintedLines.Of(card), line => line.RecordText.Contains(" dies, if ", StringComparison.Ordinal)
+            || line.RecordText.Contains(" leaves the battlefield, if ", StringComparison.Ordinal));
+        var reading = Assert.IsType<LineReading>(new TriggeredLineFamily().Read(card, line));
+        var frame = Assert.IsType<TriggeredAbilityDef>(TriggeredLineFamily.FrameOn(card, reading));
+        Assert.True(DepartureConditionCardGame.Plays(frame));
+
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        await DepartureConditionCardGame.PlayFixture(game, frame, frame);
+    }
+
     private const string Duskmage = "Promising Duskmage";
     private const string Draw = "When this creature dies, if it had a +1/+1 counter on it, draw a card.";
 

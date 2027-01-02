@@ -8,13 +8,13 @@ using Majik.Core.Rules;
 
 namespace Majik.Core.Players.Agents;
 
-internal readonly record struct DepartureForecast(TriggerDef.ObjectLeaves Trigger, Permanent Leaving, Player Watcher,
-    bool Optional, bool WatcherSurvives, Permanent Source)
+internal readonly record struct DepartureForecast(TriggeredAbilityDef Frame, Permanent Leaving, Player Watcher,
+    bool Optional, bool WatcherSurvives, Permanent Source, DepartureConditions Conditions)
 {
-    internal Player? NamedPlayer => !Trigger.NamesPlayer ? null
-        : Trigger.GraveyardOf == TriggerPlayer.APlayer ? Leaving.Owner : Leaving.Controller;
+    internal Player? NamedPlayer => Frame.When is not TriggerDef.ObjectLeaves { NamesPlayer: true } trigger ? null
+        : trigger.GraveyardOf == TriggerPlayer.APlayer ? Leaving.Owner : Leaving.Controller;
 
-    internal int Amount(QuantityDef quantity) => Math.Max(0, quantity.ForecastFromDeparture(Leaving));
+    internal int Amount(QuantityDef quantity) => Math.Max(0, quantity is QuantityDef.SourcePower ? Source.GetEffectivePower() : quantity.ForecastFromDeparture(Leaving));
 }
 
 internal struct DepartureWatchValue(Player viewer, Player? controller)

@@ -19,7 +19,7 @@ public abstract partial record ConditionDef
             {
                 TriggerDef.ObjectLeaves when firing.TriggeringObject is TriggeringObject.Departure departed =>
                     Matches(departed.Card, departed.Object),
-                TriggerDef.DiesSelf or TriggerDef.LeavesSelf or TriggerDef.EntersOrDiesSelf
+                TriggerDef.DiesSelf or TriggerDef.LeavesSelf
                     when firing.Source is Permanent source && firing.SourceObject is { } original => Matches(source, original),
                 _ => false,
             };

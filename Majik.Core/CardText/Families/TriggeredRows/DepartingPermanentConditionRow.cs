@@ -9,7 +9,7 @@ internal sealed class DepartingPermanentConditionRow : TriggerConditionRow
     internal override bool LooksBack => true;
     internal override bool Matches(ConditionDef condition) => condition is ConditionDef.DepartingPermanent;
     internal override bool AcceptsEvent(TriggerDef trigger) =>
-        trigger is TriggerDef.DiesSelf or TriggerDef.LeavesSelf or TriggerDef.EntersOrDiesSelf
+        trigger is TriggerDef.DiesSelf or TriggerDef.LeavesSelf
             or TriggerDef.ObjectLeaves { OneOrMore: false };
 
     internal override TriggerOffer Needs(TriggerDef trigger, ConditionDef condition) =>

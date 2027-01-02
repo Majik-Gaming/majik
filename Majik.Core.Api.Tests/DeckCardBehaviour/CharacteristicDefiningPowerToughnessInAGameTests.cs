@@ -59,6 +59,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Dakmor Sorceress"] = ((1, 4), (1, 4), (1, 4)),
             ["Dauntless Dourbark"] = ((2, 2), (1, 1), (1, 1)), // one Forest, and itself on the battlefield
             ["Doubtless One"] = ((1, 1), (0, 0), (0, 0)),
+            ["Dragonfly Swarm"] = ((2, 3), (2, 3), (2, 3)), // Bolt and Divination in Alice's graveyard.
             ["Drift of the Dead"] = ((0, 0), (0, 0), (0, 0)),
             ["Drove of Elves"] = ((2, 2), (1, 1), (1, 1)),
             ["Squawkroaster"] = ((2, 4), (1, 4), (1, 4)), // Green Bears and the red source itself.
