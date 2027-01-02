@@ -418,6 +418,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static async Task PlayEntryOrAttackWithReplacements(TestGame game, LineReading reading)
     {
         var line = TriggeredLineProof.Line(reading);
+        if (TriggeredLineFamily.Frame(reading) is { } host && ReturnHostInstructionGame.Plays(host))
+        {
+            await ReturnHostInstructionGame.PlayFixture(game, host, replace: true);
+            return;
+        }
         if (WatchedTapPrintedGame.Knows(line))
         {
             await WatchedTapPrintedGame.PlayReading(game, line, TriggeredLineFamily.Frame(reading),
@@ -514,6 +519,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
+        if (ReturnHostInstructionGame.Plays(TriggeredLineFamily.Frame(printed)))
+            return ReturnHostInstructionGame.PlayFixture(game, frame, sourceLeaves);
         if (TriggeredLineFamily.Frame(printed) is { } coin
             && CoinFlipEffectGame.SpecialFixture(game, coin, frame, sourceLeaves, replaced: doubled) is { } flip)
             return flip;
@@ -1150,6 +1157,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 using var next = i == 0 ? null : Table.New(table.Variant, ScenarioKit.Library);
                 var game = next ?? first;
                 var at = next is null ? table : Table.Of(next);
+                var row = EmbeddedCardRepository.Shared.GetByName(card)!;
+                if (ReturnHostInstructionGame.Plays(TriggeredLineFamily.FrameOn(row, lines[i].Reading)))
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await ReturnHostInstructionGame.PlayCard(game, at, card);
+                    continue;
+                }
                 if (TriggeredLineFamily.Frame(lines[i].Reading) is
                     { Effect: EffectDef.FlipCoins, When: TriggerDef.HitsCreatureSelf or TriggerDef.SpellCast } coin)
                 {

@@ -525,6 +525,9 @@ public sealed class TotalCostKeywordsInAGameTests
         game.Place(table.Foe, "Hill Giant");
         game.Place(table.Foe, "Craw Wurm");
         game.Place(table.Foe, "Ornithopter");
+        if ((card as Card)?.Definition?.Faces[0].Spell is { Effect: EffectDef.ReturnToOwnersHand } returnSpell
+            && returnSpell.Targets.Any(t => t.Description.EndsWith("nonland permanent you control", StringComparison.Ordinal)))
+            game.Place(caster, "Memnite");
         game.Place(table.Foe, "Grizzly Bears", ZoneType.Graveyard);
         game.Place(caster, "Grizzly Bears", ZoneType.Graveyard);
         var payments = new Dictionary<string, ICard>(StringComparer.Ordinal);

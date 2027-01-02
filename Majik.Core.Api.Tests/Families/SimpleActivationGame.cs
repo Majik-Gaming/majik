@@ -1338,6 +1338,11 @@ internal sealed partial class SimpleActivationGame
         _kept.Should().OnlyContain(card => card.Zone == ZoneType.Hand, _line);
     }
 
+    internal int ReturnMoveCount =>
+        (_printed.Returns is not null && _chosen is not null ? 1 : 0)
+        + (_secondReturn is not null ? 1 : 0)
+        + (_printed.ReturnsSelf && !ReferenceEquals(_chosen, _source) ? 1 : 0);
+
     // The cards this seat's hand gains: the chosen permanent or the source, when the seat owns it. A token in a hand ceases
     // to exist (CR 111.7, 704.5d).
     private int Returned(Player seat) =>
