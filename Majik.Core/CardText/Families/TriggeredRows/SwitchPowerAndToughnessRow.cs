@@ -97,15 +97,11 @@ internal sealed class SwitchPowerAndToughnessRow : TriggerInstructionRow
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {
         if (effect is not EffectDef.SwitchPowerAndToughness change || !Matches(change)) return null;
-        var body = change.Who switch
-        {
-            Affected.Target { Distributive: true } target => SeveralTargets + TargetPhraseFamily.Print(renderer.Target(target.Slot)),
-            Affected.Target target => TargetPhraseFamily.Print(renderer.Target(target.Slot)) + Possessive,
-            Affected.ThisObject { PrintedReference: "it" } => Its,
-            Affected.ThisObject source => source.PrintedReference + Possessive,
-            Affected.Each group when AffectedGroupFamily.PrintInstructionGroup(group) is { } words => words + Possessive,
-            _ => null,
-        };
+        if (change.Who is Affected.Target { Distributive: true } group)
+            return Prefix + SeveralTargets + TargetPhraseFamily.Print(renderer.Target(group.Slot)) + EndOfTurn;
+        var subject = change.Who.TargetSlot is { } slot ? TargetPhraseFamily.Print(renderer.Target(slot))
+            : change.Who.SelfWords ?? change.Who.DeclarationWords(renderer);
+        var body = subject == "it" ? Its : subject is null ? null : subject + Possessive;
         return body is null ? null : Prefix + body + EndOfTurn;
     }
 }
