@@ -920,7 +920,9 @@ public sealed record TriggeredAbilityDef : FrameDef
 
         var condition = When.Bind(card, builtFor);
         if (RequiredAnchor is { } anchor) condition = new LinkedAnchorCondition(anchor, condition);
-        var body = new Effect(description, resolution => effect.Resolve(new EffectContext(resolution, card)));
+        var body = new Effect(description, resolution => effect is EffectDef.MayPay payment
+            ? payment.Resolve(new EffectContext(resolution, card), Targets)
+            : effect.Resolve(new EffectContext(resolution, card)));
         if (delayed is { } registration)
             return new RepeatingDelayedTriggeredAbility(restored, registration.Operands, builtFor, condition, [body],
                 targetRequests, prompt, If?.BindTriggerCheck())

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "MasterThief", "name": "Master Thief",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GainControl",
+        "who": {"$type": "Target", "slot": 0},
+        "duration": {"$type": "Conditional",
+          "conditions": [{"object": "Source", "state": "ControlledByYou"}],
+          "sourceWords": "this creature"
+        }
+      },
+      "targets": [{
+        "description": "target artifact",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+      }]
+    }]
+  }]}
+}

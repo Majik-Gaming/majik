@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragonlord Silumgar	hash	31d140f79437f20f	
+Dragonlord Silumgar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{B} Legendary Creature — Elder Dragon 3/5
+Dragonlord Silumgar	1	family:combat-keyword(flying;deathtouch)	Flying, deathtouch
+Dragonlord Silumgar	2	family:triggered(watched-event;When ~ enters^ gain control of target creature or planeswalker for as long as you control ~.)	When Dragonlord Silumgar enters, gain control of target creature or planeswalker for as long as you control Dragonlord Silumgar.

@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "DragonlordSilumgar", "name": "Dragonlord Silumgar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{B}", "types": ["Creature"], "subtypes": ["Elder", "Dragon"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Dragonlord Silumgar"},
+        "effect": {"$type": "GainControl",
+          "who": {"$type": "Target", "slot": 0},
+          "duration": {"$type": "Conditional",
+            "conditions": [{"object": "Source", "state": "ControlledByYou"}],
+            "sourceWords": "Dragonlord Silumgar"
+          }
+        },
+        "targets": [{
+          "description": "target creature or planeswalker",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Planeswalker"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

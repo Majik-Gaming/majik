@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dominate	hash	50b51bdbf9b0be97	
+Dominate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{1}{U}{U} Instant
+Dominate	1	family:spell-instruction(gain-control;gain control of target creature with mana value X or less)	Gain control of target creature with mana value X or less.

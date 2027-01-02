@@ -32,6 +32,7 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
     private static readonly string[] Own = [ByOpponents, ByYourSpell, ByAnAura, Whenever];
 
     // The watched heads as cards print them. Only printed lines are played on them: they stay out of the product.
+    internal const string OpposingCreature = "Whenever a creature an opponent controls becomes the target of a spell or ability you control";
     private const string AnyCreature = "Whenever a creature becomes the target of a spell or ability";
     private const string Another = "Whenever another permanent you control becomes the target of a spell or ability an opponent controls";
     private const string Cleric = "Whenever a Cleric creature you control becomes the target of a spell or ability";
@@ -57,7 +58,7 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
     [
         AnyCreature, Another, Cleric, CreatureOrWalker, YouAndYours, YourAbility, YourCreature, Wolf, Countered,
         CounteredByAnything, YourPermanent, YourCreatureBySpell, YourCreatureByInstant, Dragon,
-        Sliver,
+        Sliver, OpposingCreature,
     ];
 
     internal static bool IsWatched(string head) => Watched.Contains(head, StringComparer.Ordinal);
@@ -178,7 +179,8 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
 
     private static async Task CauseWatched(TestGame game, Player you, string head, Func<Action<int>> watch)
     {
-        var witness = Matching(game, you, head, Witness, SubtypesOf(head));
+        var foe = game.Players.Last(seat => seat != you);
+        var witness = Matching(game, head == OpposingCreature ? foe : you, head, Witness, SubtypesOf(head));
 
         if (head == YourAbility)
         {
@@ -188,7 +190,7 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
         }
         else
         {
-            var actor = game.Players.Last(seat => seat != you);
+            var actor = head == OpposingCreature ? you : foe;
             var spell = Hold(game, actor, targetSpec: TargetSpec.Permanent());
             game.Script(actor).QueueNextTargets([witness]);
             Assert.True(await game.ActAsync(actor, new PriorityAction.CastSpell(spell, [])));
@@ -237,7 +239,7 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
         var countered = head is Countered or CounteredByAnything;
 
         var foe = game.Players.Last(seat => seat != you);
-        var main = head == YourAbility ? you : foe;
+        var main = head is YourAbility or OpposingCreature ? you : foe;
         var how = head == YourAbility ? With.Ability : With.Instant;
         bool Fires(Player actor, With with) => (actor == you ? byYou : byOpponents)
             && (with == With.Ability ? abilities : spells && (with == With.Instant || !instantsOnly));
@@ -281,11 +283,13 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
         Permanent Fresh(Player owner) => Matching(game, owner, head, "Fixture Match", subtypes);
 
         // Still in the turn of the first aim.
-        await Aim(main, how, Fresh(you), !limited, "a second aim in one turn", sameTurn: true);
+        var targetSeat = head == OpposingCreature ? foe : you;
+        await Aim(main, how, Fresh(targetSeat), !limited, "a second aim in one turn", sameTurn: true);
         foreach (var actor in new[] { foe, you })
             foreach (var with in new[] { With.Instant, With.Aura, With.Ability })
-                await Aim(actor, with, Fresh(you), Fires(actor, with), $"{with} of {(actor == you ? "yours" : "theirs")}");
-        await Aim(main, how, Fresh(foe), theirsToo, "another player's permanent");
+                await Aim(actor, with, Fresh(targetSeat), Fires(actor, with), $"{with} of {(actor == you ? "yours" : "theirs")}");
+        await Aim(main, how, Fresh(head == OpposingCreature ? you : foe), theirsToo && head != OpposingCreature,
+            "the other controller's permanent");
         await Aim(main, how, game.Place(you, "Forest"), anyPermanent, "a land");
         if (subtypes.Length > 0)
             await Aim(main, how, Matching(game, you, head, "Fixture Typeless"), false, "a creature of no such type");
@@ -309,7 +313,7 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
         var ofTheNoun = anyPermanent || source.IsEffectivelyCreature()
             && (subtypes.Length == 0 || subtypes.Any(source.HasSubtype)
                 || head == Wolf && source.HasSubtype(CardSubtype.Werewolf));
-        await Aim(main, how, source, ofTheNoun && !another, "the source itself");
+        await Aim(main, how, source, ofTheNoun && !another && head != OpposingCreature, "the source itself");
     }
 
     internal static Card Hold(TestGame game, Player owner, bool uncounterable = false, bool twice = false,

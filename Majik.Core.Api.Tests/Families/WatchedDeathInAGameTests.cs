@@ -775,6 +775,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         string? controlCondition = null;
         string? damageCondition = null;
         var kicked = frame.Effect is EffectDef.RestrictCombat { Requirement: not null }
+            || frame.Effect.DescribeBorrowedTarget() is not null
             ? frame.If as ConditionDef.SourceWasKicked : null;
         if (words.StartsWith("if ", StringComparison.Ordinal) && words.IndexOf(", ", StringComparison.Ordinal) is > 3 and var comma)
         {
@@ -783,6 +784,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 || frame is { Effect: EffectDef.SacrificeSource, If: ConditionDef.YouControl or ConditionDef.YouControlNone }
                 || frame.When is TriggerDef.EachPlayerStep && condition == "you gained life this turn")
                 controlCondition = condition;
+            if (GainControlInstructionGame.Reads(words) && condition == "you control two or more Gates")
+                damageCondition = condition;
             if (frame.When is TriggerDef.DamageDealtSelf && TriggeredIfWitness.Knows(condition))
                 damageCondition = condition;
             if (condition == OpponentLostLifeConditionGame.Text && frame.When is TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
@@ -813,6 +816,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers } or TriggerDef.SpellCast { SaysWhen: true } };
         var instruction = words.TrimEnd('.');
         if (!KeywordActionGame.Designation(instruction) && !JoinedInstructionGame.Designation(instruction)
+            && !GainControlInstructionGame.Reads(instruction)
             && FixedKeywordWords.Read(instruction)?.Game is not RingKeywordGame
             && frame.When is not TriggerDef.RingTempts
             && !(on is SelfDeathRow && then is CountedAmountRow && CountedInstructionGame.ReadsSourcePower(instruction))
@@ -929,7 +933,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (sourceBody && source.IsPresentOnBattlefield) ObjectAmountWitness.SeparateBody(game, source);
         if (tapped) source.Tap();
         if (words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal))
-            for (var pick = 0; pick < (on is WatchedCombatDamageEventGame ? 2 : 1); pick++)
+            for (var pick = 0; pick < (on is WatchedCombatDamageEventGame
+                || on is WatchedEntryEventGame && then is GainControlInstructionGame ? 2 : 1); pick++)
                 game.Script(you).QueueYesNo(true);
         then.ArrangeFor(on, game, you, source, head, words);
         Action<int> Watch() => Observe(allowDeparture: true);
@@ -1229,7 +1234,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                         var spell = (Permanent)game.Place(caster, card, ZoneType.Hand);
                         await PlayProductLine(game, at.You, spell, product, caster: caster);
                     }
-                    else if (product.Event is SelfCastOrAttackEventGame)
+                    else if (product.Event is SelfCastOrAttackEventGame or SelfCastEventGame)
                     {
                         var spell = (Permanent)game.Place(at.Owner, card, ZoneType.Hand);
                         await PlayProductLine(game, at.You, spell, product);

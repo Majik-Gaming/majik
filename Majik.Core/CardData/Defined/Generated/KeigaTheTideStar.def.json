@@ -9,7 +9,7 @@
       {"$type": "Keyword", "name": "Flying"},
       {"$type": "TriggeredAbilityDef",
         "when": {"$type": "DiesSelf", "printedReference": "Keiga"},
-        "effect": {"$type": "GainControl", "targetSlot": 0},
+        "effect": {"$type": "GainControl", "who": {"$type": "Target", "slot": 0}},
         "targets": [{
           "description": "target creature",
           "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}

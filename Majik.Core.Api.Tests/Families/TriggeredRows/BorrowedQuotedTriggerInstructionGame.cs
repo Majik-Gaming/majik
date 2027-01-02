@@ -16,6 +16,8 @@ internal sealed class BorrowedQuotedTriggerInstructionGame : TriggerInstructionG
         + "Until end of turn, it gains trample, haste, and "
         + "\"Whenever this creature deals combat damage to a player, create that many tapped Treasure tokens.\"";
 
+    private readonly PerGame<Permanent> _targets = new();
+
     internal override string Id => "borrowed-quoted-trigger";
     internal override IReadOnlyList<string> Words => [WordsExample];
 
@@ -28,12 +30,17 @@ internal sealed class BorrowedQuotedTriggerInstructionGame : TriggerInstructionG
         var opponent = Opponents(game, you)[0];
         var target = TriggerEventGame.Creature(game, opponent);
         Fx.Tap(target, opponent);
-        game.Script(you).QueueTargets([target]);
+        _targets[game] = target;
+        game.Script(you).OtherTargets = request =>
+        {
+            Assert.Contains(target, request.LegalCandidates);
+            return [target];
+        };
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        var target = Opponents(game, you)[0].Zones.Battlefield.CardsView.OfType<Permanent>().Single(card => card.IsTapped);
+        var target = _targets[game];
         return times =>
         {
             Assert.Equal(1, times);
