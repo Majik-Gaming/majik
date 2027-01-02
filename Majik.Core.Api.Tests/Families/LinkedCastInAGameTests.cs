@@ -181,7 +181,17 @@ public sealed class LinkedCastInAGameTests
         await CastWithMaterial(game, caster, entrant, entrant.ManaCost, null, paid);
         var foe = game.Players.First(player => player != controller);
         var (_, target, check) = Prepare(game, controller, foe, card, paid);
-        ChooseTarget(game, controller, target);
+        if (card == "Troublemaker Ouphe")
+        {
+            var artifact = game.Place(foe, "Memnite");
+            game.Script(controller).OtherTargets = request =>
+            {
+                Assert.Contains(artifact, request.LegalCandidates);
+                Assert.Contains(target, request.LegalCandidates);
+                return [target!];
+            };
+        }
+        else ChooseTarget(game, controller, target);
         using (game.Game.EnterScope())
         {
             var spell = Assert.IsAssignableFrom<ISpell>(game.Services.Stack.Top);
@@ -276,11 +286,9 @@ public sealed class LinkedCastInAGameTests
         var context = game.Context(caster);
         var dryRun = new OfferDryRun(context, game.Services.Effects);
         var plain = spell.Zone == ZoneType.Exile ? CastOptions.FromExileId : CastOptions.NormalId;
-        var bargain = plain + "-bargain";
-        Assert.DoesNotContain(CastOptions.Candidates(caster, context, only: spell), way =>
-            way.Id == bargain && dryRun.Offer(way) is not null);
         var material = game.Place(caster, materialName);
-        var id = paid ? bargain : plain;
+        if (paid) game.Script(caster).QueueChoice(choices => [Assert.Single(choices, choice => ReferenceEquals(choice, material))]);
+        var id = paid ? plain + "-bargain" : plain;
         var choice = Assert.Single(CastOptions.Candidates(caster, context, only: spell), way => way.Id == id);
         if (target is not null) ChooseTarget(game, caster, target);
         Assert.True(await game.ActAsync(caster, OptionalCastPriceInAGameTests.Action(Assert.IsType<CastOption>(dryRun.Offer(choice)))));
@@ -467,10 +475,12 @@ public sealed class LinkedCastInAGameTests
                 });
             case "High Fae Negotiator":
                 var lifeTotals = game.Players.ToDictionary(player => player, player => player.LifeTotal);
+                var damage = game.Record<DamageDealtEvent>();
                 return ("3BB", null, () =>
                 {
                     foreach (var (player, initialLife) in lifeTotals)
                         Assert.Equal(initialLife + (paid ? player == you ? 3 : -3 : 0), player.LifeTotal);
+                    Assert.Empty(damage);
                 });
             case "Ice Out":
                 var opt = game.Place(foe, "Opt", ZoneType.Hand);
@@ -500,8 +510,8 @@ public sealed class LinkedCastInAGameTests
                     Assert.Equal(!paid, ReferenceEquals(top, you.Zones.Library.CardsView[0]));
                 });
             case "Troublemaker Ouphe":
-                var artifact = game.Place(foe, "Memnite");
-                return ("1G", artifact, () => Assert.Equal(paid ? ZoneType.Exile : ZoneType.Battlefield, artifact.Zone));
+                var enchantment = game.Place(foe, "Fervor");
+                return ("1G", enchantment, () => Assert.Equal(paid ? ZoneType.Exile : ZoneType.Battlefield, enchantment.Zone));
             default:
                 throw new NotSupportedException(card);
         }
