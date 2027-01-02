@@ -43,9 +43,19 @@ public sealed class LandAnimationQuotedActivationFamily : WholeLineFamily, IAbil
     {
         if (LandAnimationFamily.ReadFrame(null, plain)
                 is not { Effect: EffectDef.AnimateSelf { Keywords.Count: 0, DurationLast: false, AllCreatureTypes: false } animation } frame
-            || QuotedAbility.Read(quote, new CardEntity { Name = "", TypeLine = "Land Creature" }) is not ActivatedAbilityDef
+            || ReadQuotedActivation(quote) is not ActivatedAbilityDef
                 { Targets.Count: 0 } activation) return null;
         return WithEffect(frame, animation with { Grants = activation });
+    }
+
+    internal static FrameDef? ReadQuotedActivation(string quote)
+    {
+        var bearer = new CardEntity { Name = "", TypeLine = "Land Creature", OracleText = quote };
+        if (QuotedAbility.Read(quote, bearer) is { } frame) return frame;
+        return PrintedLines.Of(bearer) is [var line]
+            && SimpleActivationFamily.ReadSharedFrame(bearer, line) is
+                { Effect: EffectDef.SwitchPowerAndToughness { Who: Affected.ThisObject } } activation
+            && StaticActivatedAbilityGrant.Words(activation) == quote ? activation : null;
     }
 
     private static ActivatedAbilityDef? FrameOf(LineReading reading) =>

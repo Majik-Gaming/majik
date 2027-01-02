@@ -22,16 +22,52 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(LandAnimationQuotedActivationFamily.FamilyName)]
 public sealed class LandAnimationQuotedActivationInAGameTests
 {
+    private const string Fumarole = "Wandering Fumarole";
+    private const string Switch = "{0}: Switch this creature's power and toughness until end of turn.";
     private const string Lavaclaw = "Lavaclaw Reaches";
     private const string Quoted = "{X}: This creature gets +X/+0 until end of turn.";
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    public static bool Selects(CardEntity card) => card.Name == Lavaclaw;
+    public static bool Selects(CardEntity card) => card.Name is Lavaclaw or Fumarole;
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(
-        _ => new LandAnimationQuotedActivationInAGameTests().TheAnimatedLandHasTheQuotedAbilityUntilCleanup(2),
-        canPlay: name => name == Lavaclaw);
+        name => name == Fumarole
+            ? new LandAnimationQuotedActivationInAGameTests().FumaroleGrantsAFreeSwitchUntilCleanup(2)
+            : new LandAnimationQuotedActivationInAGameTests().TheAnimatedLandHasTheQuotedAbilityUntilCleanup(2),
+        canPlay: name => name is Lavaclaw or Fumarole);
+
+    [Theory, InlineData(2), InlineData(4)]
+    public async Task FumaroleGrantsAFreeSwitchUntilCleanup(int seats)
+    {
+        using var game = new TestGame(carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null);
+        var land = (Permanent)game.Place(game.Alice, Fumarole);
+        land.ClearSummoningSickness();
+        var animate = Assert.Single(land.Abilities.OfType<ActivatedAbility>());
+
+        game.AddMana(game.Alice, "2UR");
+        Assert.True(await game.ActivateAsync(game.Alice, animate));
+        await game.ResolveAsync();
+
+        Assert.True(CurrentCharacteristics.HasType(land, CardType.Land));
+        Assert.True(CurrentCharacteristics.HasType(land, CardType.Creature));
+        Assert.True(land.HasSubtype(CardSubtype.Elemental));
+        Assert.Equal(new[] { ManaColor.Blue, ManaColor.Red }, CurrentCharacteristics.Colors(land).OrderBy(color => color));
+        Assert.Equal((1, 4), (land.GetEffectivePower(), land.GetEffectiveToughness()));
+        var swap = Assert.Single(land.Abilities.OfType<ActivatedAbility>(), ability => ability.Label == Switch);
+
+        for (var activation = 1; activation <= 2; activation++)
+        {
+            Assert.True(await game.ActivateAsync(game.Alice, swap));
+            await game.ResolveAsync();
+            Assert.Equal(activation == 1 ? (4, 1) : (1, 4), (land.GetEffectivePower(), land.GetEffectiveToughness()));
+        }
+
+        await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 1);
+
+        Assert.False(CurrentCharacteristics.HasType(land, CardType.Creature));
+        Assert.DoesNotContain(land.Abilities.OfType<ActivatedAbility>(), ability => ability.Label == Switch);
+    }
 
     [Theory]
     [InlineData(2)]

@@ -587,6 +587,8 @@ internal sealed partial class SimpleActivationGame
             _instructionTarget = GainControlInstructionGame.PutTarget(_game, _you, control);
         if (_printed.SharedInstruction is { } instruction)
         {
+            if (instruction.Words.StartsWith("Switch ", StringComparison.OrdinalIgnoreCase))
+                SwitchPowerAndToughnessInstructionGame.Stock(_game);
             FixedGroupDamageWords.Read(instruction.Words)?.Arrange(_game, _you);
             instruction.Keyword?.Arrange(_game, _you);
             if (instruction.Keyword?.Game is GoadKeywordGame) _game.Place(_you, "Grizzly Bears");

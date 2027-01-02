@@ -72,7 +72,13 @@ internal sealed partial record InstructionGame(string Words)
 
     internal bool CreatesRole => RoleWords().IsMatch(Words);
 
-    internal string? PermanentTarget => FormTarget ?? (ColorChangeWitness.Read(Words) is { TargetsOnlySpell: false, Target: { } target }
+    private bool SwitchesPowerAndToughness => ReadsSwitch(Words);
+
+    private static bool ReadsSwitch(string words) => words.StartsWith("Switch ", StringComparison.OrdinalIgnoreCase)
+        && words.EndsWith(" power and toughness until end of turn", StringComparison.Ordinal);
+
+    internal string? PermanentTarget => SwitchesPowerAndToughness && Words.StartsWith("Switch target creature's ", StringComparison.Ordinal)
+        ? "creature" : FormTarget ?? (ColorChangeWitness.Read(Words) is { TargetsOnlySpell: false, Target: { } target }
         ? target == "spell or permanent" ? "permanent" : target
         : AttachmentTarget ?? Keyword?.Target ?? (
         RoleWords().Match(Words) is { Success: true } role ? role.Groups["host"].Value :
@@ -133,6 +139,7 @@ internal sealed partial record InstructionGame(string Words)
 
     internal Permanent PutTarget(TestGame game, Player you, int offset)
     {
+        if (SwitchesPowerAndToughness) return (Permanent)game.Place(Opponent(game, you), "Storm Crow");
         var noun = PermanentTarget!;
         var control = noun.EndsWith(" you control", StringComparison.Ordinal);
         if (control) noun = noun[..^" you control".Length];
@@ -151,6 +158,10 @@ internal sealed partial record InstructionGame(string Words)
 
     internal Action<int> Watch(TestGame game, Player you, Permanent? source, object? chosen)
     {
+        if (SwitchesPowerAndToughness)
+            return SwitchPowerAndToughnessInstructionGame.WatchBoard(game, card =>
+                Words.StartsWith("Switch each creature's ", StringComparison.Ordinal) ? card.IsEffectivelyCreature()
+                    : card == (chosen as Permanent ?? source));
         if (ColorChangeWitness.Read(Words) is { } color)
         {
             var affected = chosen ?? (Words.StartsWith("enchanted ", StringComparison.OrdinalIgnoreCase) ? source?.AttachedTo : source);
