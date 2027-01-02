@@ -10,6 +10,8 @@ public abstract partial record TriggerDef
 {
     public sealed partial record SpellCast
     {
+        internal bool SaysBothColors { get; init; }
+
         internal override string? PrintedSourceReference =>
             (TargetsAtCast as AnnouncedTargetTest.Matching)?.Source?.PrintedReference
             ?? (ManaValue as ManaValueTest.EqualsCounters)?.PrintedReference;

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MirrorEntity", "name": "Mirror Entity",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Changeling"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{X}"}],
+        "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "durationFirst": true,
+          "gainsAllCreatureTypes": true, "power": "X", "saysBaseSize": true,
+          "subject": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "toughness": "X"
+        }
+      }
+    ]
+  }]}
+}

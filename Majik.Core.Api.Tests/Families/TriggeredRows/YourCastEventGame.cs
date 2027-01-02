@@ -26,11 +26,19 @@ internal sealed class YourCastEventGame : TriggerEventGame
     private const string OpponentNoncreature = "Whenever an opponent casts a noncreature spell";
 
     internal const string TargetsOpposingCreature = "Whenever you cast a spell that targets a creature you don't control";
+    private const string BothColors = "Whenever you cast a spell that's both ";
+    private static readonly IReadOnlyDictionary<string, string> Hybrid = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["red and white"] = "{R/W}", ["white and black"] = "{W/B}", ["blue and red"] = "{U/R}",
+        ["green and blue"] = "{G/U}", ["black and green"] = "{B/G}",
+    };
 
     private const string TargetsSource = "Whenever you cast a spell that targets this creature";
 
     internal override bool PlaysPrintedHead(string head) =>
-        head is OpponentNoncreature or TargetsOpposingCreature or TargetsSource || base.PlaysPrintedHead(head);
+        head is OpponentNoncreature or TargetsOpposingCreature or TargetsSource
+        || head.StartsWith(BothColors, StringComparison.Ordinal) && Hybrid.ContainsKey(head[BothColors.Length..])
+        || base.PlaysPrintedHead(head);
 
     internal static bool CountsSpellTargets(string head) => head == CastWithTargetsInAGameTests.Head;
 
@@ -55,6 +63,25 @@ internal sealed class YourCastEventGame : TriggerEventGame
         var caster = ownCast ? you : game.Players.Last(seat => seat != you);
         var other = ownCast ? game.Players.First(seat => seat != you) : you;
         game.SetTurn(caster, StepStateType.PreCombatMain);
+        if (head.StartsWith(BothColors, StringComparison.Ordinal) && Hybrid.TryGetValue(head[BothColors.Length..], out var hybrid))
+        {
+            var colors = new CastSpells.Spell(hybrid, CardType.Instant, []);
+            var single = colors with { Cost = "{" + hybrid[1] + "}" };
+            var check = watch();
+            await CastSpells.Cast(game, caster, CastSpells.Hold(game, caster, single));
+            game.AddMana(other, single.Cost);
+            Assert.True(await game.CastAsync(other, CastSpells.Hold(game, other, colors)));
+            var secondColor = single with { Cost = "{" + hybrid[3] + "}" };
+            await CastSpells.Cast(game, caster, CastSpells.Hold(game, caster, secondColor));
+            await game.ResolveAsync();
+            check(0);
+            var matchingCast = CastSpells.Hold(game, caster, colors);
+            game.AddMana(caster, "{" + hybrid[3] + "}");
+            Assert.True(await game.CastAsync(caster, matchingCast));
+            await game.ResolveAsync();
+            check(1);
+            return;
+        }
         if (OrdinalCastGame.IsOrdinal(head))
         {
             await OrdinalCastGame.Cause(game, caster, other, source, head, watch);

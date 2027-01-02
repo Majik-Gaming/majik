@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "RiptideMangler", "name": "Riptide Mangler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Beast"], "power": 0, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{U}"}],
+      "effect": {"$type": "BecomeForm", "printedReference": "This creature",
+        "power": {"$type": "TargetPower", "slot": 0},
+        "saysBaseSize": true, "sizeSyntax": "Possessive"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

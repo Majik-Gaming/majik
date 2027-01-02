@@ -1,0 +1,5 @@
+card	line	proved by	text
+Genemorph Imago	hash	2fe0ac74dcd29adc	
+Genemorph Imago	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Creature — Insect Druid 1/3
+Genemorph Imago	1	family:combat-keyword(flying)	Flying
+Genemorph Imago	2	family:triggered(watched-event;Landfall — Whenever a land you control enters^ target creature has base power and toughness 3/3 until end of turn. If you control six or more lands^ that creature has base power and toughness 6/6 until end of turn instead.)	Landfall — Whenever a land you control enters, target creature has base power and toughness 3/3 until end of turn. If you control six or more lands, that creature has base power and toughness 6/6 until end of turn instead.

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "WingsOfVelisVel", "name": "Wings of Velis Vel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant", "Kindred"], "subtypes": ["Shapeshifter"]},
+    "abilities": [{"$type": "Keyword", "name": "Changeling"}],
+    "spell": {
+      "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "durationFirst": true,
+        "gainsAllCreatureTypes": true, "keywords": ["Flying"], "power": 4, "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "toughness": 4
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

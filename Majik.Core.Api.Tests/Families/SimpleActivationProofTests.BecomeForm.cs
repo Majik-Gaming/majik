@@ -3,6 +3,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -27,6 +28,30 @@ public sealed partial class SimpleActivationProofTests
     [Trait("ReleaseCohortFiltered", "check")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = BecomeForm)]
     public Task ACopyTakesItsOwnNewForm() => Sweep(BecomeForm, Variant.Copy);
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task FinkChecksForOkoWhenItActivatesAndKeepsItsCounter(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var you = game.Alice;
+        var fink = (Permanent)game.Place(you, "Bramblefort Fink");
+        var ability = fink.Abilities.OfType<ActivatedAbility>().Single();
+        game.SetTurn(you);
+        game.AddMana(you, "8");
+        game.Place(game.Players[^1], "Oko, Thief of Crowns");
+        Assert.False(await game.ActivateAsync(you, ability));
+        var oko = (Permanent)game.Place(you, "Oko, Thief of Crowns");
+        using (game.Game.EnterScope()) fink.Counters.Add(CounterType.PlusOnePlusOne);
+        Assert.True(await game.ActivateAsync(you, ability));
+        game.Leave(oko, ZoneType.Exile);
+        await game.ResolveAsync();
+
+        // CR 602.5b and 613.4b–c: the restriction has been met, and the counter applies after base size.
+        Assert.Equal((11, 11), (fink.GetEffectivePower(), fink.GetEffectiveToughness()));
+    }
 
     [Fact]
     public async Task FigureOfDestinyKeepsEachNewFormThroughCleanup()

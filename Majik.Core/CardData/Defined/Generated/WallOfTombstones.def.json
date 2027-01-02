@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "WallOfTombstones", "name": "Wall of Tombstones",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "BecomeForm", "printedReference": "this creature", "saysBaseSize": true,
+          "sizeSyntax": "Possessive",
+          "toughness": {"$type": "InView", "expression": {"$type": "Sum", "a": 1,
+            "b": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "HasCardType", "type": "Creature"}
+              ]},
+              "zone": "Graveyard"
+            }}
+          }}
+        }
+      }
+    ]
+  }]}
+}

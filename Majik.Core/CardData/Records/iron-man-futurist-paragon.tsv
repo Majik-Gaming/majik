@@ -1,0 +1,5 @@
+card	line	proved by	text
+Iron Man, Futurist Paragon	hash	12f3e155f00514ae	
+Iron Man, Futurist Paragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Legendary Artifact Creature — Human Hero 5/5
+Iron Man, Futurist Paragon	1	family:combat-keyword(flying)	Flying
+Iron Man, Futurist Paragon	2	family:triggered(watched-event;At the beginning of combat on your turn^ target artifact or creature becomes an artifact creature with base power and toughness 5/5 and gains flying.)	At the beginning of combat on your turn, target artifact or creature becomes an artifact creature with base power and toughness 5/5 and gains flying.

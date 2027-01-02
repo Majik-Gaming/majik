@@ -15,7 +15,7 @@ namespace Majik.Core.CardData.Factories;
 /// <summary>
 /// Named-card factory for Restless Spire (The Lost Caverns of Ixalan
 /// "Restless" creature-land cycle, blue/red member — sibling of
-/// <c>RestlessBivouacFactory</c> / <see cref="RestlessVinestalkFactory"/>).
+/// Restless Bivouac / Restless Vinestalk).
 /// Land.
 ///
 /// Oracle text (verified against Scryfall 2026-05-29):
