@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "AetherGale", "name": "Aether Gale",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "six target nonland permanents",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "AnyObject"
+        ]}},
+        "min": 6, "max": 6
+      }]
+    }
+  }]}
+}

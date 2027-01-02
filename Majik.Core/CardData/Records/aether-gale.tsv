@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aether Gale	hash	07a68ea05cb036b8	
+Aether Gale	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Sorcery
+Aether Gale	1	family:spell-instruction(return-to-hand;return six target nonland permanents to their owners' hands)	Return six target nonland permanents to their owners' hands.

@@ -40,10 +40,14 @@ internal sealed class ReturnToHandSpellGame : BoardSpellGame
             "target tapped creature" => Is(c, "Creature") && ((Permanent)c).IsTapped,
             "target enchanted permanent" => ReferenceEquals(c, enchanted),
             "target permanent" => true,
-            "target nonland permanent" or "X target nonland permanents" => !Is(c, "Land"),
+            "target nonland permanent" or "X target nonland permanents" or "six target nonland permanents"
+                or "up to two target nonland permanents" => !Is(c, "Land"),
             "target permanent you control" => ReferenceEquals(c.Controller, me),
             "target artifact" => Is(c, "Artifact"),
-            "two target creatures" or "up to two target creatures" or "up to three target creatures" => Is(c, "Creature"),
+            "target artifact, enchantment, or land" => Is(c, "Artifact") || Is(c, "Enchantment") || Is(c, "Land"),
+            "two target creatures" or "up to two target creatures" or "up to three target creatures"
+                or "one or two target creatures" => Is(c, "Creature"),
+            "any number of target creatures you control" => Is(c, "Creature") && ReferenceEquals(c.Controller, me),
             "up to three target creatures and/or enchantments" => Is(c, "Creature") || Is(c, "Enchantment"),
             "up to three target artifacts and/or creatures" => Is(c, "Artifact") || Is(c, "Creature"),
             "target creature or enchantment an opponent controls" =>
@@ -52,7 +56,10 @@ internal sealed class ReturnToHandSpellGame : BoardSpellGame
         };
         var named = all.Where(Named).ToList();
         // As many as the words ask for, another player's first.
-        var count = phrase.StartsWith("two ", StringComparison.Ordinal) || phrase.StartsWith("up to two ", StringComparison.Ordinal) ? 2
+        var count = phrase.StartsWith("two ", StringComparison.Ordinal) || phrase.StartsWith("up to two ", StringComparison.Ordinal)
+            || phrase.StartsWith("one or two ", StringComparison.Ordinal) ? 2
+            : phrase.StartsWith("six ", StringComparison.Ordinal) ? 6
+            : phrase.StartsWith("any number of ", StringComparison.Ordinal) ? named.Count
             : phrase.StartsWith("up to three ", StringComparison.Ordinal) ? 3
             : phrase.StartsWith("X ", StringComparison.Ordinal) ? X : 1;
         var chosen = named.OrderByDescending(c => ReferenceEquals(c.Controller, foe)).Take(count).ToArray();

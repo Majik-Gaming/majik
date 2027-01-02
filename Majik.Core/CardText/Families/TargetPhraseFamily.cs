@@ -533,6 +533,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         "nonwhite" or "nonblue" or "nonblack" or "nonred" or "nongreen" =>
             !ObjectFilter.Is(Enum.Parse<ManaColor>(word[3..], true)),
         "nonlegendary" => !ObjectFilter.Is(CardSupertype.Legendary),
+        "nonsnow" => !ObjectFilter.Is(CardSupertype.Snow),
         "nonbasic" => !ObjectFilter.Is(CardSupertype.Basic),
         "nontoken" => !ObjectFilter.Token,
         _ => null,

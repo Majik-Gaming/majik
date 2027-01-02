@@ -722,9 +722,10 @@ internal sealed partial class SimpleActivationGame
         var side = returned.Who == "you control" ? _you : foe;
         // "Nonland permanent": an artifact is one.
         var noun = returned.Noun == "nonland permanent" ? "artifact" : returned.Noun;
-        _chosen = TapNouns.Fodder(_game, side, noun, 3);
+        _chosen = noun == "nonsnow land" ? (Permanent)_game.Place(side, "Forest") : TapNouns.Fodder(_game, side, noun, 3);
         if (returned.WithCounter) Majik.Core.Services.CountersService.Add(_chosen, Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
-        _decoy = returned.WithCounter ? TapNouns.Fodder(_game, foe, noun, 4)
+        _decoy = noun == "nonsnow land" ? (Permanent)_game.Place(side, "Snow-Covered Forest")
+            : returned.WithCounter ? TapNouns.Fodder(_game, foe, noun, 4)
             : returned.Who.Length > 0 ? TapNouns.Fodder(_game, ReferenceEquals(side, _you) ? foe : _you, noun, 4)
             : returned.Noun == "permanent" ? null
             // A subtype's decoy is a creature without it, so a reading of any creature shows.

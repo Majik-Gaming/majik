@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hallowed Ground	hash	f675ef01de9aa6ff	
+Hallowed Ground	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Hallowed Ground	1	family:simple-activation(return-target;{W}{W}: Return target nonsnow land you control to its owner's hand.)	{W}{W}: Return target nonsnow land you control to its owner's hand.

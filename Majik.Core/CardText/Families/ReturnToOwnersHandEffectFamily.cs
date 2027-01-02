@@ -14,6 +14,11 @@ public sealed class ReturnToOwnersHandEffectFamily : INodeFamily<EffectDef.Retur
     private const string Many = " to their owners' hands";
     private const string SharedOwner = " to their owner's hand";
 
+    internal static bool HasReturnWords(string text) =>
+        text.StartsWith("Return ", StringComparison.Ordinal)
+        && (text.EndsWith(One + ".", StringComparison.Ordinal) || text.EndsWith(Many + ".", StringComparison.Ordinal)
+            || text.EndsWith(SharedOwner + ".", StringComparison.Ordinal));
+
     public string Id => "effect.return-to-owners-hand";
 
     public NodeKind Kind => NodeKind.Effect;
@@ -42,11 +47,10 @@ public sealed class ReturnToOwnersHandEffectFamily : INodeFamily<EffectDef.Retur
         var subject = text[Verb.Length..^suffix.Length];
         if (!several && AffectedAttachedFamily.ReadForSource(grammar, phrase, subject) is { } host)
             return new EffectDef.ReturnToOwnersHand(host);
-        var mark = grammar.Targets.Count;
-        if (RemovalPhrase.Read(phrase, subject, grammar) is not { } who
-            || grammar.Targets[mark].Max > 1 != several
-            || shared && !text.Contains(" you control to ", StringComparison.Ordinal)) return null;
-        return new EffectDef.ReturnToOwnersHand(who) { OneOwner = shared };
+        if (shared && !subject.EndsWith(" you control", StringComparison.Ordinal)
+            || RemovalPhrase.ReadTarget(phrase, subject, grammar, exactX: true) is not { } spec
+            || spec.Max > 1 != several) return null;
+        return new EffectDef.ReturnToOwnersHand(RemovalPhrase.Declare(grammar, spec)) { OneOwner = shared };
     }
 
     public string Render(EffectDef.ReturnToOwnersHand node, IRenderer renderer)
