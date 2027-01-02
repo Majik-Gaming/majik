@@ -15,8 +15,9 @@ internal static partial class StaticClause
     private const string AddsColorsAndTypes = " in addition to its other colors and types";
     private const string AddsTypes = " in addition to its other types";
     private const string AddsCreatureTypes = " in addition to its other creature types";
+    private const string LosesOtherTypes = ", and it loses all other abilities, card types, and creature types";
 
-    [GeneratedRegex(@"(?:, and |, | and |\. It )(?=(?:gets|has|is|loses|can't) )", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?:, and |, | and |\. It )(?=(?:gets|has|is|loses|get|have|are|lose|can't) )", RegexOptions.CultureInvariant)]
     private static partial Regex TransformJoin();
 
     internal static bool StartsAttachedTransform(string line) =>
@@ -27,34 +28,40 @@ internal static partial class StaticClause
 
     // A transformation extends the ordinary attached bonus. Require at least one
     // characteristic the bonus family does not read, and carry every clause or none.
-    internal static LayerPart[]? ReadTransformParts(string body)
+    internal static LayerPart[]? ReadTransformParts(string body, bool plural = false)
     {
         if (!body.EndsWith('.')) return null;
+        var losesOtherTypes = !plural && body.AsSpan(0, body.Length - 1).EndsWith(LosesOtherTypes, StringComparison.Ordinal);
+        if (losesOtherTypes) body = body[..^(LosesOtherTypes.Length + 1)] + ", and loses all other abilities.";
+        var get = plural ? "get " : "gets ";
+        var have = plural ? "have " : "has ";
+        var lose = plural ? "lose " : "loses ";
+        var be = plural ? "are " : "is ";
         List<LayerPart> parts = [];
         var removesOtherAbilities = false;
         var hasTransform = false;
         foreach (var clause in TransformJoin().Split(body[..^1]))
         {
-            if (clause.StartsWith("gets ", StringComparison.Ordinal))
+            if (clause.StartsWith(get, StringComparison.Ordinal))
             {
-                var amounts = clause["gets ".Length..].Split('/');
+                var amounts = clause[get.Length..].Split('/');
                 if (amounts is not [var power, var toughness] || Change.Read(power, toughness) is not { } bonus) return null;
                 parts.Add(bonus.LayerPart());
             }
-            else if (clause.StartsWith("has " + BaseSize, StringComparison.Ordinal))
+            else if (clause.StartsWith(have + BaseSize, StringComparison.Ordinal))
             {
-                if (ReadBaseSize(clause[("has " + BaseSize).Length..]) is not { } size) return null;
+                if (ReadBaseSize(clause[(have.Length + BaseSize.Length)..]) is not { } size) return null;
                 parts.Add(size);
                 hasTransform = true;
             }
-            else if (clause.StartsWith("has ", StringComparison.Ordinal))
+            else if (clause.StartsWith(have, StringComparison.Ordinal))
             {
-                if (StaticBonusFamily.KeywordsOf(clause["has ".Length..]) is not { } keywords) return null;
+                if (StaticBonusFamily.KeywordsOf(clause[have.Length..]) is not { } keywords) return null;
                 parts.Add(new LayerPart.Abilities(AbilityChange.AddKeywords([.. keywords.Select(SliceInfo.Sentence)])));
             }
-            else if (clause.StartsWith("loses ", StringComparison.Ordinal))
+            else if (clause.StartsWith(lose, StringComparison.Ordinal))
             {
-                var lost = clause["loses ".Length..];
+                var lost = clause[lose.Length..];
                 if (lost is "all abilities" or "all other abilities")
                 {
                     removesOtherAbilities = lost == "all other abilities";
@@ -65,9 +72,12 @@ internal static partial class StaticClause
                 else return null;
                 hasTransform = true;
             }
-            else if (clause.StartsWith("is ", StringComparison.Ordinal))
+            else if (!plural && clause == "is goaded")
+                parts.Add(new LayerPart.Rule(new RuleChange.Goad()));
+            else if (clause.StartsWith(be, StringComparison.Ordinal))
             {
-                if (!ReadForm(clause["is ".Length..], parts)) return null;
+                if (!(plural ? ReadAddedGroupType(clause[be.Length..], parts) : ReadForm(clause[be.Length..], parts)))
+                    return null;
                 hasTransform = true;
             }
             else if (clause is "can't attack" or "can't attack or block")
@@ -81,6 +91,7 @@ internal static partial class StaticClause
         // Only the contributions of this effect survive "all other abilities" (CR 613.1f).
         var hasGrant = parts.Any(part => part is LayerPart.Abilities { Change: AbilityChange.AddAbilities });
         if (!hasTransform || removesOtherAbilities != (hasGrant && parts.Any(IsBlanketRemoval))
+            || losesOtherTypes != parts.Any(p => p is LayerPart.Type { Change: TypeChange.CreatureForm { KeepsArtifact: true } })
             || !parts.GroupBy(part => part.GetType()).All(group => group.Key == typeof(LayerPart.Abilities)
                 || group.Key == typeof(LayerPart.Rule) || group.Count() == 1
                 || group.Key == typeof(LayerPart.Type) && group.Count() == 2
@@ -93,6 +104,18 @@ internal static partial class StaticClause
     }
 
     private static bool IsBlanketRemoval(LayerPart part) => part is LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities };
+
+    private static bool ReadAddedGroupType(string clause, List<LayerPart> parts)
+    {
+        const string others = " in addition to their other ";
+        var at = clause.IndexOf(others, StringComparison.Ordinal);
+        if (at <= 0 || clause[(at + others.Length)..] is not ("types" or "creature types")) return false;
+        var noun = clause[..at];
+        if ((noun == "Heroes" ? CardSubtype.Hero : AffectedGroupFamily.SubtypeByPlural(noun)) is not { } type
+            || !CreatureTypes.IsCreatureType(type) || StaticBaseAndTypeFamily.AddedTypePlural(type) != noun) return false;
+        parts.Add(new LayerPart.Type(TypeChange.Add(subtypes: [type])));
+        return true;
+    }
 
     private static LayerPart.PtSet? ReadBaseSize(string text)
     {
@@ -151,20 +174,13 @@ internal static partial class StaticClause
         }
         var setsCardType = words.EndsWith(" creature", StringComparison.Ordinal);
         if (setsCardType) words = words[..^" creature".Length];
-        List<CardSubtype> subtypes = [];
-        for (var remaining = words; remaining.Length > 0;)
-        {
-            var end = remaining.Length;
-            while (!TryCreatureType(remaining[..end], out _) && (end = remaining.LastIndexOf(' ', end - 1)) > 0) { }
-            if (end <= 0 || !TryCreatureType(remaining[..end], out var subtype) || subtypes.Contains(subtype)) return false;
-            subtypes.Add(subtype);
-            remaining = end == remaining.Length ? "" : remaining[(end + 1)..];
-        }
-        if (subtypes.Count == 0) return false;
+        var keepsArtifact = setsCardType && suffix is null && words.EndsWith(" artifact", StringComparison.Ordinal);
+        if (keepsArtifact) words = words[..^" artifact".Length];
+        if (ReadCreatureSubtypes(words) is not { Count: > 0 } subtypes) return false;
         if (suffix is null && setsCardType)
         {
             if (subtypes is not [var subtype]) return false;
-            parts.Add(new LayerPart.Type(TypeChange.SetCreatureForm(subtype)));
+            parts.Add(new LayerPart.Type(keepsArtifact ? TypeChange.SetArtifactCreatureForm(subtype) : TypeChange.SetCreatureForm(subtype)));
             return true;
         }
         // CR 205.1a,b. A creature subtype by itself leaves the other card types and
@@ -172,6 +188,20 @@ internal static partial class StaticClause
         if (suffix is null) parts.Add(new LayerPart.Type(TypeChange.Remove(subtypes: CreatureTypes.AllSubtypes)));
         parts.Add(new LayerPart.Type(TypeChange.Add(types: setsCardType ? [CardType.Creature] : [], subtypes: subtypes)));
         return true;
+    }
+
+    internal static List<CardSubtype>? ReadCreatureSubtypes(string words)
+    {
+        List<CardSubtype> subtypes = [];
+        for (var remaining = words; remaining.Length > 0;)
+        {
+            var end = remaining.Length;
+            while (!TryCreatureType(remaining[..end], out _) && (end = remaining.LastIndexOf(' ', end - 1)) > 0) { }
+            if (end <= 0 || !TryCreatureType(remaining[..end], out var subtype) || subtypes.Contains(subtype)) return null;
+            subtypes.Add(subtype);
+            remaining = end == remaining.Length ? "" : remaining[(end + 1)..];
+        }
+        return subtypes;
     }
 
     private static bool TryCreatureType(string word, out CardSubtype subtype) =>
@@ -201,6 +231,8 @@ internal static partial class StaticClause
         LayerPart.Abilities { Change: AbilityChange.AddAbilities grant } when grant.Added.All(a => a is AbilityDef.Keyword { Value: null }) =>
             $"new LayerPart.Abilities(AbilityChange.AddKeywords({string.Join(", ", grant.Added.Cast<AbilityDef.Keyword>()
                 .Select(keyword => DefinitionLiterals.Literal(keyword.Name)))}))",
+        LayerPart.Type { Change: TypeChange.CreatureForm { KeepsArtifact: true } form } =>
+            $"new LayerPart.Type(TypeChange.SetArtifactCreatureForm(CardSubtype.{form.Subtype}))",
         LayerPart.Type { Change: TypeChange.CreatureForm form } =>
             $"new LayerPart.Type(TypeChange.SetCreatureForm(CardSubtype.{form.Subtype}))",
         LayerPart.Type { Change: TypeChange.AddTypes added } =>

@@ -37,7 +37,15 @@ public sealed partial class StaticBaseAndTypeLinesInAGameTests
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
-    public Task TheGroupChangesOnlyWhileTheSourceIsPresent(string name) => PlayLines(name, Family.LinesOf(name));
+    public async Task TheGroupChangesOnlyWhileTheSourceIsPresent(string name)
+    {
+        var lines = Family.LinesOf(name);
+        await PlayLines(name, lines);
+        if (lines.Any(IsLinked))
+            using (Table.SeatAtLeast(4)) await PlayLines(name, lines);
+    }
+
+    private static bool IsLinked(FoundLine line) => line.Reading.Parameters.StartsWith("linked ", StringComparison.Ordinal);
 
     private static async Task PlayLines(string name, IReadOnlyList<FoundLine> lines)
     {
@@ -58,6 +66,11 @@ public sealed partial class StaticBaseAndTypeLinesInAGameTests
 
     private static async Task Play(string? name, FoundLine line)
     {
+        if (IsLinked(line))
+        {
+            await PlayLinked(name, line);
+            return;
+        }
         if (line.Text == StaticBaseAndTypeFamily.AllColorsText)
         {
             await PlayAllColors(name, line);

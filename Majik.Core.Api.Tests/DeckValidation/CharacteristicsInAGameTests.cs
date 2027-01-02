@@ -394,12 +394,12 @@ public sealed partial class CharacteristicsInAGameTests
             || hasCoinReturn || ReturnsItselfOnEntry().IsMatch(EmbeddedCardRepository.Shared.GetByName(printed.Name)!.OracleText ?? "")))
         {
             asEntered.Should().NotBeNull($"{printed.Name} entered before it was returned");
-            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));
+            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownStatic: OwnStatic(printed, asEntered!.Tapped, boardOnEntry));
         }
         else if (sacrificesOnDecline)
         {
             asEntered.Should().NotBeNull($"{printed.Name} entered before the sacrifice");
-            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));
+            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownStatic: OwnStatic(printed, asEntered!.Tapped, boardOnEntry));
             card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} is sacrificed after declining its entry price (CR 701.21a)");
         }
         else if (printed.IsPermanent && (HasDepartureTrigger(face, card.Zone, diedAtEndStep) || TookItsOtherForm(face, card)))
@@ -407,7 +407,7 @@ public sealed partial class CharacteristicsInAGameTests
             // The line is checked when the permanent enters, before its own state or end-step trigger removes or changes it.
             asEntered.Should().NotBeNull($"{printed.Name} entered before its own trigger resolved");
             Matches(asEntered!, printed, stackX: null, where: "on the battlefield",
-                ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));
+                ownStatic: OwnStatic(printed, asEntered!.Tapped, boardOnEntry));
         }
         else if (mayCopy && printed.Toughness == 0)
         {
@@ -431,7 +431,7 @@ public sealed partial class CharacteristicsInAGameTests
             if (card is Permanent { IsPhasedOut: true })
             {
                 asEntered.Should().NotBeNull($"{printed.Name} entered before phasing out");
-                Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));
+                Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownStatic: OwnStatic(printed, asEntered!.Tapped, boardOnEntry));
                 return;
             }
 
@@ -451,7 +451,7 @@ public sealed partial class CharacteristicsInAGameTests
             }
 
             Matches(snapshot, printed, stackX: null, where: "on the battlefield", counters: counters,
-                setBase: cursed ? (1, 1) : null, ownBonus: OwnStaticBonus(printed, snapshot.Tapped, Board(t), entryTriggersResolved: true));
+                setBase: cursed ? (1, 1) : null, ownStatic: OwnStatic(printed, snapshot.Tapped, Board(t), entryTriggersResolved: true));
         }
         else
         {
@@ -1409,36 +1409,45 @@ public sealed partial class CharacteristicsInAGameTests
 
     // ── printed vs observed ─────────────────────────────────────────────
 
-    // CR 611.3a and 613.4c: a static bonus affects its own source when the source is in the printed group.
-    private readonly record struct CastBoard((int You, int Opponent) Hands, bool HasUntappedLand, bool OpponentHasWhiteOrBlueCreature);
+    // CR 611.3a, 613.4b–c: a printed static ability can set or modify its own source.
+    private readonly record struct CastBoard((int You, int Opponent) Hands, bool HasUntappedLand, bool OpponentHasWhiteOrBlueCreature,
+        bool YourTurn);
+
+    private readonly record struct OwnForm(ConditionalSelfStaticFamily.BaseForm? Base, int PowerBonus, int ToughnessBonus);
 
     private static CastBoard Board(LiveTable table) => new(
         (table.Alice.Zones.Hand.Count, table.Bob.Zones.Hand.Count),
         table.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Any(card => card.IsPresentOnBattlefield && !card.IsTapped
             && table.Facade.ContinuousEffects.EffectiveTypes(card).Contains(CardType.Land)),
         table.Bob.Zones.Battlefield.CardsView.OfType<Permanent>().Any(card => card.IsPresentOnBattlefield
-            && card.IsEffectivelyCreature() && card.GetEffectiveColors().Any(color => color is ManaColor.White or ManaColor.Blue)));
+            && card.IsEffectivelyCreature() && card.GetEffectiveColors().Any(color => color is ManaColor.White or ManaColor.Blue)),
+        table.AliceTurn);
 
-    private static (int Power, int Toughness) OwnStaticBonus(Printed printed, bool tapped, CastBoard board,
+    private static OwnForm OwnStatic(Printed printed, bool tapped, CastBoard board,
         bool entryTriggersResolved = false)
     {
-        if (!printed.Types.Contains("Creature") || Repo.GetByName(printed.Name) is not { } row) return (0, 0);
+        if (!printed.Types.Contains("Creature") || Repo.GetByName(printed.Name) is not { } row) return default;
         var family = new StaticBonusFamily();
         var conditional = new ConditionalSelfStaticFamily();
         var (power, toughness) = (0, 0);
+        ConditionalSelfStaticFamily.BaseForm? baseForm = null;
         var lines = PrintedLines.Of(row);
         var investigated = entryTriggersResolved && lines.Any(line => line.Text is "When this creature enters, investigate."
             || line.Text == $"When {row.Name} enters, investigate.");
         foreach (var line in lines)
         {
             if (conditional.Read(row, line.Text) is { } conditionalReading
-                && ConditionalSelfStaticFamily.Parse(conditionalReading.Parameters) is { Change: { } bonus } parts
-                && StaticClause.ReadCondition(parts.Condition, row) is { } condition
+                && ConditionalSelfStaticFamily.Parse(conditionalReading.Parameters) is { } parts
+                && ConditionalSelfStaticFamily.ReadCondition(parts.Condition, row) is { } condition
                 && (HoldsOnCastingTurn(parts.Condition, condition, tapped, board)
                     || investigated && condition.AsFilter() is ObjectFilter.YouControlOne { Matching: ObjectFilter.IsAToken }))
             {
-                power += bonus.Power;
-                toughness += bonus.Toughness;
+                if (parts.Change is { } bonus)
+                {
+                    power += bonus.Power;
+                    toughness += bonus.Toughness;
+                }
+                if (parts.Becomes is { } form) baseForm = form;
             }
             if (family.Read(row, line.Text) is not { } reading || family.Define(reading) is not { } defined) continue;
             IEnumerable<AbilityDef> abilities = defined;
@@ -1451,17 +1460,18 @@ public sealed partial class CharacteristicsInAGameTests
                 toughness += t.Value;
             }
         }
-        return (power, toughness);
+        return new(baseForm, power, toughness);
     }
 
-    // The cast fixture reads the creature on its controller's turn outside combat, with an empty graveyard.
+    // The cast fixture reads the creature outside combat, with an empty graveyard.
     private static bool HoldsOnCastingTurn(string words, ConditionDef condition, bool tapped, CastBoard board) => words switch
     {
         "you control no untapped lands" => !board.HasUntappedLand,
         "no opponent controls a white or blue creature" => !board.OpponentHasWhiteOrBlueCreature,
         _ => condition switch
         {
-            ConditionDef.YourTurn or ConditionDef.StaticStatus { Status: StaticStatusKind.NeitherAttackingNorBlocking }
+            ConditionDef.YourTurn => board.YourTurn,
+            ConditionDef.StaticStatus { Status: StaticStatusKind.NeitherAttackingNorBlocking }
                 or ConditionDef.GraveyardCount { Comparison: ConditionDef.CountComparison.None } => true,
             ConditionDef.SourceTapState state => state.Tapped == tapped,
             ConditionDef.PlayerCount count => HoldsForHands(count, board.Hands),
@@ -1496,7 +1506,7 @@ public sealed partial class CharacteristicsInAGameTests
         });
 
     private static void Matches(CardSnapshotDto snap, Printed printed, int? stackX, string where, int counters = 0,
-        (int Power, int Toughness)? setBase = null, (int Power, int Toughness) ownBonus = default)
+        (int Power, int Toughness)? setBase = null, OwnForm ownStatic = default)
     {
         var because = $"{printed.Name} {where} shows its printed characteristics (CR 109.3)";
         snap.Name.Should().Be(printed.Name, because);
@@ -1509,7 +1519,12 @@ public sealed partial class CharacteristicsInAGameTests
         // in addition to its other types" (Grist, #4171): outside the battlefield only.
         var off = printed.OffBattlefield is { } ob && !where.StartsWith("on the battlefield", StringComparison.Ordinal) ? ob : null;
         snap.Types.Should().BeEquivalentTo(printed.Types.Concat(off is null ? [] : ["Creature"]).Distinct(), because);
-        (snap.Subtypes ?? Array.Empty<string>()).Should().BeEquivalentTo(printed.Subtypes.Concat(off?.Subtypes ?? []).Distinct(), because);
+        // CR 205.1a. A form that supplies creature types replaces only the printed creature subtypes.
+        var subtypes = ownStatic.Base is { Types.IsEmpty: false } form
+            ? printed.Subtypes.Where(word => !SubtypeNames.TryParse(word, out var type) || !CreatureTypes.IsCreatureType(type))
+                .Concat(form.Types.Select(SubtypeNames.Printed))
+            : printed.Subtypes;
+        (snap.Subtypes ?? Array.Empty<string>()).Should().BeEquivalentTo(subtypes.Concat(off?.Subtypes ?? []).Distinct(), because);
         if (off is not null)
         {
             snap.Power.Should().Be(off.Power, because);
@@ -1526,9 +1541,11 @@ public sealed partial class CharacteristicsInAGameTests
             // CR 208.2a — a printed "*" is set by the card's own ability, which is a
             // printed line with its own proof: line 0 shows that a value is there.
             if (printed.StarPower || CountsItsOwnBonus(printed.Name)) snap.Power.Should().NotBeNull(because);
-            else snap.Power.Should().Be((setBase?.Power ?? printed.Power) + counters + ownBonus.Power, $"{because}, with its counters and static bonus (CR 613.4c)");
+            else snap.Power.Should().Be((setBase?.Power ?? ownStatic.Base?.Power ?? printed.Power) + counters + ownStatic.PowerBonus,
+                $"{because}, with its base change, counters and static bonus (CR 613.4b–c)");
             if (printed.StarToughness || CountsItsOwnBonus(printed.Name)) snap.Toughness.Should().NotBeNull(because);
-            else snap.Toughness.Should().Be((setBase?.Toughness ?? printed.Toughness) + counters + ownBonus.Toughness, $"{because}, with its counters and static bonus (CR 613.4c)");
+            else snap.Toughness.Should().Be((setBase?.Toughness ?? ownStatic.Base?.Toughness ?? printed.Toughness) + counters + ownStatic.ToughnessBonus,
+                $"{because}, with its base change, counters and static bonus (CR 613.4b–c)");
         }
         snap.Loyalty.Should().Be(printed.Loyalty, because);
     }

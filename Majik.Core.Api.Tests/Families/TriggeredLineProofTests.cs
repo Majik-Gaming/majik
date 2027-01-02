@@ -258,6 +258,18 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var partition = node.Parameters[..at];
         var line = node.Parameters[at..];
         LineReading With(string changed) => node with { Parameters = partition + changed };
+        if (Regex.IsMatch(line, @"\bcreatures? you control with base power and toughness ")
+            && PrintedBaseSize.Of(line) is { } baseSize)
+        {
+            yield return With(PrintedBaseSize.Phrase().Replace(line, $"with base power and toughness {baseSize.Power + 1}/{baseSize.Toughness}"));
+            yield return With(PrintedBaseSize.Phrase().Replace(line, $"with base power and toughness {baseSize.Power}/{baseSize.Toughness + 1}"));
+            if (line.StartsWith("Whenever one or more other creatures ", StringComparison.Ordinal))
+            {
+                yield return With(line.Replace("one or more other creatures", "one or more creatures", StringComparison.Ordinal));
+                yield return With(line.Replace("one or more other creatures", "another creature", StringComparison.Ordinal)
+                    .Replace(" enter^", " enters^", StringComparison.Ordinal));
+            }
+        }
         if (line.Contains("you skip your next two turns", StringComparison.Ordinal))
             yield return With(line.Replace("you skip your next two turns", "you skip your next turn", StringComparison.Ordinal));
         else if (line.Contains("you skip your next turn", StringComparison.Ordinal))
@@ -666,6 +678,31 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         (await runner.KillsLineRemoval(reading)).Should().BeTrue();
         foreach (var mutant in mutants)
             (await runner.Kills(reading, mutant)).Should().BeTrue($"the proof rejects {mutant}");
+    }
+
+    [Fact]
+    public async Task TheAuditDistinguishesBothCoordinatesAndTheSourceInBaseSizeReadings()
+    {
+        var runner = ProofRunner.For(Proof());
+        var readings = new[] { "Bess, Soul Nourisher", "Duskana, the Rage Mother" }
+            .SelectMany(name => Family.LinesOf(name)).Select(claim => claim.Reading).ToArray();
+        readings.Should().HaveCount(4);
+        foreach (var reading in readings)
+        {
+            var line = TriggeredLineProof.Line(reading);
+            var size = PrintedBaseSize.Of(line)!.Value;
+            var mutations = runner.Mutations(reading).Cast<LineReading>().ToArray();
+            await runner.Baseline(reading);
+            (await runner.KillsLineRemoval(reading)).Should().BeTrue(line);
+            foreach (var pair in new[] { $"{size.Power + 1}/{size.Toughness}", $"{size.Power}/{size.Toughness + 1}" })
+            {
+                var expected = PrintedBaseSize.Phrase().Replace(line, $"with base power and toughness {pair}");
+                var mutant = Assert.Single(mutations, mutation => TriggeredLineProof.Line(mutation) == expected);
+                await runner.Baseline(mutant);
+            }
+            foreach (var mutant in mutations)
+                (await runner.Kills(reading, mutant)).Should().BeTrue(mutant.Parameters);
+        }
     }
 
     [Fact]

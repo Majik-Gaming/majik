@@ -61,6 +61,9 @@ public sealed class AttachedLayerTransformationFamily : WholeLineFamily, IAbilit
         if (parts is [LayerPart.Type { Change: TypeChange.AddTypes { Types: [CardType.Creature] } }, LayerPart.PtSet])
             return null;
         var rules = parts.OfType<LayerPart.Rule>().Select(part => part.Change).ToArray();
+        if (rules is [RuleChange.Goad])
+            return Seq.Of<AbilityDef>(RuleEffects.StaticGoad(subject, Seq.Of(parts.Where(part => part is not LayerPart.Rule).ToArray())));
+        if (rules.Any(rule => rule is RuleChange.Goad)) return null;
         if (rules.Length != 0)
             return Seq.Of<AbilityDef>(new RuleEffects.StaticCombatRule(subject, Seq.Of(rules),
                 Seq.Of(parts.Where(part => part is not LayerPart.Rule).ToArray())));
@@ -75,6 +78,8 @@ public sealed class AttachedLayerTransformationFamily : WholeLineFamily, IAbilit
                 => frame.Effect,
             RuleEffects.StaticCombatRule { Affects: AttachedToSelector } rule when rule.Characteristics.Count > 0
                 => ContinuousEffectDef.Of(rule.Affects, [.. rule.Characteristics]),
+            RuleEffects.GoadDesignation { Definition.Affects: AttachedToSelector } goad when goad.Characteristics.Count > 0
+                => ContinuousEffectDef.Of(goad.Definition.Affects, [.. goad.Characteristics]),
             _ => null,
         };
         if (stats is null || stats.Duration != DurationDef.WhileAbilityExists
@@ -95,7 +100,9 @@ public sealed class AttachedLayerTransformationFamily : WholeLineFamily, IAbilit
                 ? $"new RuleChange.{change.GetType().Name}()" : null).ToArray()
             : [];
         if (ruleText.Any(rule => rule is null)) return null;
-        var call = ruleText.Length == 0
+        var call = ability is RuleEffects.GoadDesignation
+            ? $"WithAbility(RuleEffects.StaticGoad({selector}, Seq.Of<LayerPart>(\n            {calls})))"
+            : ruleText.Length == 0
             ? $"WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of({selector},\n            {calls})))"
             : $"WithAbility(new RuleEffects.StaticCombatRule({selector}, Seq.Of<RuleChange>({string.Join(", ", ruleText)}),"
                 + $" Seq.Of<LayerPart>(\n            {calls})))";

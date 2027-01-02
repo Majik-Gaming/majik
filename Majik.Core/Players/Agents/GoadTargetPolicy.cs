@@ -8,17 +8,21 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Use goad to send an opponent's attacker at a different opponent.</summary>
 public static class GoadTargetPolicy
 {
-    internal static int Value(GameContext context, Player self, Permanent creature)
+    internal static int Value(GameContext context, Player self, Permanent creature) =>
+        Value(self, creature, context.AllPlayers);
+
+    internal static int Value(Player self, Permanent creature, IReadOnlyList<Player> players, int? powerOverride = null,
+        bool alreadyAttached = false)
     {
         if (self.Game is not { } game || creature.Controller is not { } controller
-            || !game.AreOpponents(self.Id, controller.Id) || game.IsGoadedBy(self, creature)) return 0;
+            || !game.AreOpponents(self.Id, controller.Id) || !alreadyAttached && game.IsGoadedBy(self, creature)) return 0;
         var effects = game.Services.Effects;
         var restrictions = game.Services.AttackRestrictions;
-        var power = creature.CombatDamagePower();
+        var power = powerOverride ?? creature.CombatDamagePower();
         if (power <= 0 || BlockLegality.DefenderStopsAttack(creature, effects)
             || CombatDeclarationRules.ForbiddenToAttack(creature, effects)) return 0;
 
-        var defenders = CombatDeclarationRules.LegalDefenders(controller, context.AllPlayers);
+        var defenders = CombatDeclarationRules.LegalDefenders(controller, players);
         var bestRival = -1;
         var bestOther = -1;
         foreach (var defender in CombatDeclarationRules.DefendersFor(creature, defenders, effects))

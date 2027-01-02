@@ -49,7 +49,10 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ObjectFilter.AnyObject => "ObjectFilter.Any",
             ObjectFilter.HasName n => $"ObjectFilter.Named({Self(n.Name)})",
             ObjectFilter.AttachedToMatching item when Filter(item.Host) is { } host => $"new ObjectFilter.AttachedToMatching({host})",
-            ObjectFilter.WithAttached w => Filter(w.Attachment) is { } worn ? $"ObjectFilter.HasAttached({worn})" : null,
+            ObjectFilter.WithAttached w when Filter(w.Attachment) is { } worn =>
+                w is { AtLeast: 1, AtMost: null } ? $"ObjectFilter.HasAttached({worn})"
+                    : $"ObjectFilter.HasAttached({worn}, {DefinitionLiterals.Number(w.AtLeast)}"
+                        + (w.AtMost is { } upper ? $", {DefinitionLiterals.Number(upper)})" : ")"),
             ObjectFilter.And(var left, var right) => Join(left, "&", right),
             ObjectFilter.Or(var left, var right) => Join(left, "|", right),
             ObjectFilter.Not(var inner) => Filter(inner) is { } negated ? $"!{negated}" : null,
@@ -125,6 +128,7 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ObjectFilter.PowerCompared p =>
                 $"ObjectFilter.PowerAt{(p.AtLeast ? "Least" : "Most")}({DefinitionLiterals.Number(p.Value)})",
             ObjectFilter.PowerEqualsToughness => "new ObjectFilter.PowerEqualsToughness()",
+            ObjectFilter.BaseSize b => $"new ObjectFilter.BaseSize({DefinitionLiterals.Number(b.Power)}, {DefinitionLiterals.Number(b.Toughness)})",
             ObjectFilter.ToughnessCompared t =>
                 $"ObjectFilter.ToughnessAt{(t.AtLeast ? "Least" : "Most")}({DefinitionLiterals.Number(t.Value)})",
             _ => null,

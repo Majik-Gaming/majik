@@ -1,0 +1,46 @@
+{
+  "version": 1, "classKey": "TimberPaladin", "name": "Timber Paladin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature", "Artifact"], "subtypes": ["Knight"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "WithAttached",
+          "attachment": {"$type": "HasCardSubtype", "subtype": "Aura"},
+          "atMost": 1
+        }},
+        "parts": [{"$type": "PtSet", "formula": {"power": 3, "toughness": 3}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "WithAttached",
+          "attachment": {"$type": "HasCardSubtype", "subtype": "Aura"},
+          "atLeast": 2, "atMost": 2
+        }},
+        "parts": [
+          {"$type": "PtSet", "formula": {"power": 5, "toughness": 5}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Vigilance"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "WithAttached",
+          "attachment": {"$type": "HasCardSubtype", "subtype": "Aura"},
+          "atLeast": 3
+        }},
+        "parts": [
+          {"$type": "PtSet", "formula": {"power": 10, "toughness": 10}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+            {"$type": "Keyword", "name": "Vigilance"},
+            {"$type": "Keyword", "name": "Trample"}
+          ]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

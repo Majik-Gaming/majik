@@ -1,0 +1,6 @@
+card	line	proved by	text
+Timber Paladin	hash	26a8f71cee77d5b5	
+Timber Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Artifact Creature — Knight 1/1
+Timber Paladin	1	family:conditional-self-static(first;3/3;;this creature is enchanted by exactly one Aura;)	As long as this creature is enchanted by exactly one Aura, it has base power and toughness 3/3.
+Timber Paladin	2	family:conditional-self-static(first;5/5;vigilance;this creature is enchanted by exactly two Auras;)	As long as this creature is enchanted by exactly two Auras, it has base power and toughness 5/5 and vigilance.
+Timber Paladin	3	family:conditional-self-static(first;10/10;vigilance|trample;this creature is enchanted by three or more Auras;)	As long as this creature is enchanted by three or more Auras, it has base power and toughness 10/10, vigilance, and trample.

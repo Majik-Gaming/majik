@@ -1,0 +1,6 @@
+card	line	proved by	text
+Eye of Nidhogg	hash	afdd2fe40d5a46c8	
+Eye of Nidhogg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Enchantment — Aura
+Eye of Nidhogg	1	family:enchant-creature(creature)	Enchant creature
+Eye of Nidhogg	2	AttachedLayerTransformationInAGameTests.TheEyeGoadsAnOpponentEvenIfTheHostLosesItsAbilities, family:attached-layer-transformation(Enchanted creature is a black Dragon with base power and toughness 4/2%2C has flying and deathtouch%2C and is goaded.)	Enchanted creature is a black Dragon with base power and toughness 4/2, has flying and deathtouch, and is goaded.
+Eye of Nidhogg	3	AttachedLayerTransformationInAGameTests.TheEyeReturnsWhenTheCreatureItEnchantsStopsBeingACreature, family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ return it to its owner's hand.)	When Eye of Nidhogg is put into a graveyard from the battlefield, return it to its owner's hand.

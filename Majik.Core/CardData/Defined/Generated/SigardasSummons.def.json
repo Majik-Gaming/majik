@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SigardasSummons", "name": "Sigarda's Summons",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou",
+        {"$type": "WithCounters", "kind": {"name": "+1/+1"}}
+      ]}},
+      "parts": [
+        {"$type": "Type", "change": {"$type": "AddTypes", "types": [], "subtypes": ["Angel"], "supertypes": []
+        }},
+        {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Flying"
+        }]}},
+        {"$type": "PtSet", "formula": {"power": 4, "toughness": 4}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

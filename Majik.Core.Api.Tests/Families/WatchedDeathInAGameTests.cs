@@ -1083,6 +1083,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             : words.Own is TapHostEffectGame && words.Subject != "~"
             ? CardDefinition.Enchantment("Fixture Source", "").WithSubtypes(CardSubtype.Aura)
                 .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+            : (PrintedBaseSize.Of(words.Trigger) ?? PrintedBaseSize.Of(words.Subject)) is { } size
+            ? CardDefinition.Creature("Fixture Source", "", size.Power, size.Toughness)
             // "power 2 or less" and "power 5 or greater" are ones the source meets, so that "another" has it to leave out.
             : EventCounterGames.SourceDefinition(words,
                 // Match the source colour so "another" has a qualified object to leave out.

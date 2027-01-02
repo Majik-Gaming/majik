@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -14,6 +15,7 @@ public sealed class ObjectEntersTriggerFamily : INodeFamily<TriggerDef.ObjectEnt
     private const string When = "When ";
     private const string OrAnother = " or another ";
     private const string OneOrMore = "one or more ";
+    internal const string Other = "other ";
 
     public string Id => "trigger.object-enters";
 
@@ -48,7 +50,10 @@ public sealed class ObjectEntersTriggerFamily : INodeFamily<TriggerDef.ObjectEnt
             subject = subject[(join + " or ".Length)..];
         }
 
-        if (PermanentPhrase.Read(subject, phrase.Card, plural, either: true) is not { } read) return null;
+        var other = plural && subject.StartsWith(Other, StringComparison.Ordinal);
+        if (other) subject = subject[Other.Length..];
+        if (PermanentPhrase.Read(subject, phrase.Card, plural, either: true) is not { } read
+            || other && !ObjectEntersWords.BaseSizedCreatures(read.What)) return null;
         if (self is not null && !read.Another) return null;
         var whose = read.Whose;
         if (placed is { } after)
@@ -58,7 +63,7 @@ public sealed class ObjectEntersTriggerFamily : INodeFamily<TriggerDef.ObjectEnt
             whose = after;
         }
 
-        return new TriggerDef.ObjectEnters(whose, read.What, read.Another, OrSelf: self is not null, OneOrMore: plural,
+        return new TriggerDef.ObjectEnters(whose, read.What, read.Another || other, OrSelf: self is not null, OneOrMore: plural,
             PrintedReference: self, Under: placed is not null) { SaysWhen = saysWhen };
     }
 
@@ -80,6 +85,9 @@ internal static class ObjectEntersWords
     internal const string UnderYou = " under your control";
     internal const string UnderOpponent = " under an opponent's control";
 
+    internal static bool BaseSizedCreatures(ObjectFilter filter) =>
+        filter is ObjectFilter.And(ObjectFilter.HasCardType { Type: Majik.Core.Cards.Types.CardType.Creature }, ObjectFilter.BaseSize);
+
     /// <summary>"a land you control enters", "this creature or another Dragon you control enters", "one or more creatures you
     /// control enter"; null when the record is not words a line can say.</summary>
     internal static string? Of(TriggerDef.ObjectEnters trigger)
@@ -87,11 +95,13 @@ internal static class ObjectEntersWords
         var under = !trigger.Under ? ""
             : trigger.Whose switch { TriggerPlayer.You => UnderYou, TriggerPlayer.AnOpponent => UnderOpponent, _ => null };
         if (under is null) return null;
-        var noun = PermanentPhrase.Print(new PermanentPhrase(trigger.What, trigger.Whose, trigger.Another),
+        var other = trigger.OneOrMore && trigger.Another && BaseSizedCreatures(trigger.What);
+        var noun = PermanentPhrase.Print(new PermanentPhrase(trigger.What, trigger.Whose, trigger.Another && !other),
             trigger.OneOrMore, controller: !trigger.Under, either: true);
         if (noun is null) return null;
         if (trigger.OneOrMore)
-            return trigger.OrSelf || trigger.PrintedReference is not null ? null : $"one or more {noun} enter{under}";
+            return trigger.OrSelf || trigger.PrintedReference is not null ? null
+                : $"one or more {(other ? ObjectEntersTriggerFamily.Other : "")}{noun} enter{under}";
         if (trigger.OrSelf)
         {
             if (!trigger.Another || trigger.PrintedReference is null) return null;
