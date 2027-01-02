@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gridlock	hash	ab794fd57b8d47bb	
+Gridlock	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{U} Instant
+Gridlock	1	family:spell-instruction(tap;tap X target nonland permanents)	Tap X target nonland permanents.

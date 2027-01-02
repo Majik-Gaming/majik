@@ -27,7 +27,7 @@ internal static partial class CountNoun
     internal const string GreatestMana = "the greatest mana value among ";
     private const string TotalMana = "the total mana value of ";
     private const string Number = "the number of ";
-    private const string Life = "your life total";
+    internal const string LifeTotalWords = "your life total";
     private const string And = " and ";
     private const string AndOr = " and/or ";
     private const string YouControl = " you control";
@@ -39,6 +39,11 @@ internal static partial class CountNoun
     private static readonly ObjectFilter AttackingCreature = ObjectFilter.Is(CardType.Creature) & ObjectFilter.Attacking;
     internal static Quantity CurrentAttackers { get; } = Quantity.Count(Selector.Permanents(AttackingCreature));
     private static readonly ObjectFilter OtherCreature = ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other;
+    private static readonly Quantity ControlledTokens = Quantity.Count(Selector.Permanents(ObjectFilter.Token & ObjectFilter.YouControl));
+    private static readonly Quantity TappedArtifactsOrCreatures = Quantity.Count(Selector.Permanents(
+        (ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)) & ObjectFilter.Tapped & ObjectFilter.YouControl));
+    private static readonly Quantity ControlledWolvesOrWerewolves = Quantity.Count(Selector.Permanents(ObjectFilter.Is(CardType.Creature)
+        & (Subtype("Wolf") | Subtype("Werewolf")) & ObjectFilter.YouControl));
 
     private static readonly Quantity Domain = Quantity.BasicLandTypesAmong(
         Selector.Permanents(ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl));
@@ -91,7 +96,7 @@ internal static partial class CountNoun
     // CR 105.2, 107.1b, 202.3: read the number itself; the consumer applies the sign of a bonus.
     internal static Quantity? LiveValue(string words, Majik.Core.CardData.CardEntity? card = null)
     {
-        if (words == Life) return Quantity.YourLife;
+        if (words == LifeTotalWords) return Quantity.YourLife;
         if (words.StartsWith(Number, StringComparison.Ordinal))
             return Read(words[Number.Length..], plural: true, andOr: words.Contains(AndOr, StringComparison.Ordinal), card: card);
         if (words.StartsWith(GreatestMana, StringComparison.Ordinal)
@@ -104,6 +109,15 @@ internal static partial class CountNoun
     }
 
     internal static string PartyWords(bool plural) => plural ? "creatures in your party" : "creature in your party";
+
+    internal static Quantity? ReadTokenCount(string noun, bool plural) => (noun, plural) switch
+    {
+        ("attacking creatures", true) or ("attacking creature", false) => CurrentAttackers,
+        ("tokens you control", true) or ("token you control", false) => ControlledTokens,
+        ("tapped artifacts and/or creatures you control", true) => TappedArtifactsOrCreatures,
+        ("creature you control that's a Wolf or a Werewolf", false) => ControlledWolvesOrWerewolves,
+        _ => null,
+    };
 
     private static string ColorWords(bool plural) => plural ? "colors among " : "color among ";
 
@@ -212,6 +226,12 @@ internal static partial class CountNoun
     /// <summary>The words of <paramref name="quantity"/>, or null when it is not one these words say.</summary>
     internal static string? Print(Quantity quantity, bool plural, bool asItResolves = false, bool andOr = false)
     {
+        if (asItResolves)
+        {
+            if (quantity == ControlledTokens) return plural ? "tokens you control" : "token you control";
+            if (quantity == TappedArtifactsOrCreatures && plural) return $"tapped artifacts {(andOr ? "and/or" : "and")} creatures you control";
+            if (quantity == ControlledWolvesOrWerewolves && !plural) return "creature you control that's a Wolf or a Werewolf";
+        }
         if (quantity == Domain) return DomainWords(plural);
         if (quantity == Quantity.YourParty) return PartyWords(plural);
         if (quantity is Quantity.Sum(

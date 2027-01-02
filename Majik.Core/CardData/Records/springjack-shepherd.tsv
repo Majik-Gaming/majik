@@ -1,0 +1,4 @@
+card	line	proved by	text
+Springjack Shepherd	hash	4b24ba3b688f9229	
+Springjack Shepherd	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Kithkin Wizard 1/2
+Springjack Shepherd	1	family:triggered(watched-event;Chroma — When ~ enters^ create a 0/1 white Goat creature token for each white mana symbol in the mana costs of permanents you control.)	Chroma — When this creature enters, create a 0/1 white Goat creature token for each white mana symbol in the mana costs of permanents you control.

@@ -58,6 +58,13 @@ internal sealed class ChooseTargets : ICastStage
     public DryStep<CastProposal> DryRun(CastProposal proposal, CastDryContext context)
     {
         var (card, definition) = (proposal.Card, proposal.Definition);
+        if (ComparisonCastX.Applies(definition))
+        {
+            var options = ComparisonCastX.Payable(proposal, context);
+            return options.IsEmpty
+                ? new DryStep<CastProposal>(proposal, $"Cannot cast {card.Name}: no value of X has legal targets and a payable cost (CR 601.2b–c).")
+                : proposal with { X = options[0].Min };
+        }
         // The dry run retains a minimum positive X for pricing. It is not
         // the choice that will be announced for the target (CR 601.2b–c).
         var knownX = proposal.FixedX ?? (proposal.Alternative as IAlternativeCostWithX)?.X

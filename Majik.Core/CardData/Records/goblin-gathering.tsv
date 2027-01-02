@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Gathering	hash	cd032e3c6ba18f86	
+Goblin Gathering	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Goblin Gathering	1	family:spell-instruction(variable-token-batch;create a number of 1/1 red Goblin creature tokens equal to two plus the number of cards named Goblin Gathering in your graveyard)	Create a number of 1/1 red Goblin creature tokens equal to two plus the number of cards named Goblin Gathering in your graveyard.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hollowhenge Overlord	hash	719174a40318ee65	
+Hollowhenge Overlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Wolf 4/4
+Hollowhenge Overlord	1	family:flash(this)	Flash
+Hollowhenge Overlord	2	family:triggered(watched-event;At the beginning of your upkeep^ for each creature you control that's a Wolf or a Werewolf^ create a 2/2 green Wolf creature token.)	At the beginning of your upkeep, for each creature you control that's a Wolf or a Werewolf, create a 2/2 green Wolf creature token.

@@ -121,7 +121,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         @"^When(?:ever)?\s+(?:~|this\s+[a-z]+(?:\s+[a-z]+)?)\s+enters\b", RegexOptions.IgnoreCase | RegexOptions.Multiline);
 
     private static readonly Regex KickedEntry = new(EntersSelf +
-        @", if it was kicked(?: twice| with its (?:\{[^}]+\})+ kicker)?,", EntersSelf.Options);
+        @", if (?:it|he|she) was kicked(?: twice| with its (?:\{[^}]+\})+ kicker)?,", EntersSelf.Options);
     private static readonly Regex EntryTapsGroup = new(EntersSelf + @"[^\r\n]*\btap (?:all|each) ", EntersSelf.Options);
     private static readonly Regex EntryTapsHost = new(EntersSelf + @",(?: if [^,\r\n]+,)? tap enchanted (?:creature|permanent)(?:\.|, then )", EntersSelf.Options);
     private static readonly Regex EntrySuspects = new(EntersSelf
@@ -351,6 +351,10 @@ public sealed class EntersTriggerLookBackInventoryTests
         // CR 608.2h, 700.5. The 2/2 still dies with two other black symbols after the source leaves.
         if (oracle.Contains("gets -X/-X until end of turn, where X is your devotion to black", StringComparison.Ordinal))
             board = [.. board, "Walking Corpse", "Walking Corpse"];
+        // CR 608.2h, 700.5. A token-making trigger still has black devotion to count after its source leaves.
+        if (entryEffects.Any(effect => effect is EffectDef.CreateCreatureTokens
+            { Count: QuantityDef.DevotionCount { Color: Majik.Core.ValueObjects.ManaColor.Black } }))
+            board = [.. board, "Walking Corpse"];
         // CR 603.4. The condition is true when the source arrives and remains true after it leaves.
         if (gainControl && oracle.Contains("if you control two or more Gates", StringComparison.Ordinal))
             board = [.. board, "Boros Guildgate", "Izzet Guildgate"];

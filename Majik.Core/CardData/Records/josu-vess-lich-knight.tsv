@@ -1,0 +1,6 @@
+card	line	proved by	text
+Josu Vess, Lich Knight	hash	e238de6166dde2f5	
+Josu Vess, Lich Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Legendary Creature — Zombie Knight 4/5
+Josu Vess, Lich Knight	1	family:kicker-keyword({5}{B})	Kicker {5}{B}
+Josu Vess, Lich Knight	2	family:combat-keyword(menace)	Menace
+Josu Vess, Lich Knight	3	family:triggered(watched-event;When ~ enters^ if he was kicked^ create eight 2/2 black Zombie Knight creature tokens with menace.)	When Josu Vess enters, if he was kicked, create eight 2/2 black Zombie Knight creature tokens with menace.

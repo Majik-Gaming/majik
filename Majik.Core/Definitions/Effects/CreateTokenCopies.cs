@@ -15,6 +15,7 @@ public abstract partial record EffectDef
     internal sealed record CreateTokenCopies(CopiedObject Of, QuantityDef Count, CopyExceptionsDef? Except = null) : EffectDef
     {
         internal CopyCreator? Creator { get; init; }
+        internal bool EntersTapped { get; init; }
 
         /// <summary>The delayed instruction about exactly the tokens this one created (CR 603.7c), a replacement's
         /// included. It is read for tokens "you" create only.</summary>
@@ -27,6 +28,10 @@ public abstract partial record EffectDef
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => view.TokenCopies(this);
         internal override (CreateTokenCopies Copies, bool Exiles)? DescribeTokenCopies() => (this, false);
+
+        internal override double? KickedEntryWorth(Game.GameContext game, Permanent entrant) =>
+            Of is CopiedObject.ThisObject && EntersTapped
+                ? Players.Agents.TokenCopyPolicy.Worth(this, game, static _ => [], entrant) : null;
 
         internal override string? SelfWords => Of.SelfWords;
 
@@ -46,6 +51,7 @@ public abstract partial record EffectDef
         private string Properties(DefinitionSourceWriter writer)
         {
             var properties = new List<string>(2);
+            if (EntersTapped) properties.Add("EntersTapped = true");
             if (Creator is not null) properties.Add($"Creator = {Creator.SourceIn(writer)}");
             if (Fate is not null) properties.Add($"Fate = {Fate.Source}");
             return properties.Count == 0 ? "" : $" {{ {string.Join(", ", properties)} }}";
@@ -60,7 +66,7 @@ public abstract partial record EffectDef
             if (Creator is null or { Kind: CopyCreatorKind.You })
             {
                 var created = await TokenFactory.CreateCopiesAsync(original, context.Controller, context.Resolution,
-                    count: count, except: Except?.ToExceptions(), sourceObject: referred).ConfigureAwait(false);
+                    count: count, except: Except?.ToExceptions(), entersTapped: EntersTapped, sourceObject: referred).ConfigureAwait(false);
                 if (Fate is { } fate && created.Count > 0)
                     fate.Schedule(context.Resolution, context.SourceCard
                         ?? throw new InvalidOperationException("A delayed token instruction requires its creating source."),

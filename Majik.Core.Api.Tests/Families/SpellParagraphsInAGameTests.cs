@@ -121,6 +121,11 @@ public sealed partial class SpellParagraphsInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryPrintedLineHasItsEffect_InPrintedOrder(string name, int seats)
     {
+        if (name == KickedSpellGame.Stall)
+        {
+            await new KickedSpellGame().Play(name, Variant.Plain, seats);
+            return;
+        }
         if (BorrowsThenCastsFromHand(name))
         {
             await PlayBorrowThenCast(name, seats);
@@ -607,6 +612,7 @@ public sealed partial class SpellParagraphsInAGameTests
     /// prints play it whole in their own sweeps.</summary>
     internal static Task Plays(string name, Variant variant)
     {
+        if (name == KickedSpellGame.Stall) return new KickedSpellGame().PlayCard(name, variant);
         // CR 707.10, 115.1: a third seat can be a legal opponent of both the caster and the copy's controller.
         var first = Lines(name)[0].Text;
         var seats = variant == Variant.Copy
@@ -685,6 +691,11 @@ public sealed partial class SpellParagraphsInAGameTests
     /// <summary>CR 701.6a, 400.7: countered, the spell does none of its lines; the same card cast again does them all once.</summary>
     internal static async Task CounteredThenCastAgain(string name)
     {
+        if (name == KickedSpellGame.Stall)
+        {
+            await new KickedSpellGame().CounteredThenCastAgain(name);
+            return;
+        }
         var row = Row(name);
         using var game = Table.New(Variant.Plain, ScenarioKit.Library);
         var you = game.Alice;
@@ -767,6 +778,12 @@ public sealed partial class SpellParagraphsInAGameTests
     private static async Task<Arranged> Arrange(
         TestGame game, CardEntity row, string instruction, Player you, IReadOnlyList<Player>? casters = null)
     {
+        if (row.Name == KickedSpellGame.Stall)
+        {
+            var foe = game.Players.First(player => player != you);
+            var victim = (Permanent)game.Place(foe, "Hill Giant");
+            return new([victim], null, () => victim.IsTapped && victim.Counters.Count(Majik.Core.Counters.CounterType.Stun) == 0);
+        }
         if (PermanentRiderObservation.Read(instruction) is { Tapped: true, Counter: { } counter, Counters: > 0 } bound)
         {
             var foe = game.Players.First(player => player != you);

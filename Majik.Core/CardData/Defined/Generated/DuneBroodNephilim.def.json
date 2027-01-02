@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "DuneBroodNephilim", "name": "Dune-Brood Nephilim",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{R}{G}{W}", "types": ["Creature"], "subtypes": ["Nephilim"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens",
+        "count": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Land"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "multiplier": 1
+        },
+        "power": 1, "toughness": 1, "colors": [], "subtypes": ["Sand"], "keywords": [],
+        "countWording": "ForEachAfter"
+      }
+    }]
+  }]}
+}

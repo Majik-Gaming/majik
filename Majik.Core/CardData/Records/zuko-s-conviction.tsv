@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zuko's Conviction	hash	12328382fbbfbfda	
+Zuko's Conviction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Zuko's Conviction	1	family:kicker-keyword({4})	Kicker {4}
+Zuko's Conviction	2	family:spell-instruction(kicked;return target creature card from your graveyard to your hand. If this spell was kicked%2C instead put that card onto the battlefield tapped)	Return target creature card from your graveyard to your hand. If this spell was kicked, instead put that card onto the battlefield tapped.

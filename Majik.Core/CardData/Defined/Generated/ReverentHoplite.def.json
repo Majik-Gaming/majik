@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ReverentHoplite", "name": "Reverent Hoplite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens",
+        "count": {"$type": "DevotionCount", "color": "White"},
+        "power": 1, "toughness": 1, "colors": ["White"], "subtypes": ["Human", "Soldier"], "keywords": [],
+        "countWording": "EqualTo"
+      }
+    }]
+  }]}
+}

@@ -412,11 +412,12 @@ public static class TargetCollection
             };
             if (index == 1 && requests.Count == 2 && req.Effect is Definitions.EffectDef.RestrictCombat)
                 promptReq = promptReq with { EarlierPicks = collected[0] };
-            if (requests.Count == 2 && req.Effect is Definitions.EffectDef.Instructions)
+            if (requests.Count == 2 && req.Effect is Definitions.EffectDef.Instructions joined)
                 promptReq = promptReq with
                 {
                     EarlierPicks = index == 1 ? collected[0] : [],
-                    LaterDistinct = index == 0 && requests[1] is { DistinctFromRequest: 0 } next
+                    LaterRelated = index == 0 && requests[1] is { } next
+                        && (next.DistinctFromRequest == 0 || Players.Agents.JoinedTargetWorth.DamageFromFirstTarget(joined))
                         ? next.WithCandidates(Candidates(next.Spec, ctx, who, current)) : null,
                 };
             if (fightPartners is not null && req.Effect is Definitions.EffectDef.Fight scoredFight)
@@ -668,11 +669,12 @@ public static class TargetCollection
     /// of <paramref name="source"/>'s ability as it would be prompted now, for
     /// a player weighing whether to activate it.</summary>
     internal static TargetRequest PreviewActivation(
-        TargetRequest req, GameContext ctx, Player chooser, object source, Func<object, bool>? payable, int x)
+        TargetRequest req, GameContext ctx, Player chooser, object source, Func<object, bool>? payable, int x,
+        IReadOnlyList<object>? candidates = null)
     {
         ctx = ctx.AsSeenBy(chooser);
         var who = new TargetChooser(chooser, source, X: x) { SourceObject = (source as Card)?.Ref };
-        var live = Affordable(Candidates(req.Spec, ctx, who, current: null), payable);
+        var live = candidates ?? Affordable(Candidates(req.Spec, ctx, who, current: null), payable);
         return Prompted(req, live, OwnPoolEmpty(req), source, who);
     }
 

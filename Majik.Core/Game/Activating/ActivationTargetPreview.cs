@@ -28,18 +28,40 @@ public static class ActivationTargetPreview
         var proposal = new ActivationProposal { Activator = ctx.Self, What = what, Payer = payer, Costs = what.Costs };
         var mana = new ManaAvailability(payer);
         var payable = ActivationTotal.PayableTargets(proposal, mana);
-        // A mana-value ceiling grows monotonically with X. Its largest payable value shows every reachable target.
-        var x = 0;
-        if (request.Spec.Filter is AnnouncedXSelector
-            { Comparison: { Measure: XMeasuredBy.ManaValue, AtLeast: false, Strict: false } })
+        if (Casting.ComparisonCastX.CountsX(request) && Costs.VariableXCostExpansion.HasVariableX(what.Costs))
         {
-            var ceiling = payable is null
-                ? ActivationTotal.AffordableXCeiling(proposal, ctx, mana, checkTargets: false)
-                : ActivationTotal.SuggestedX(proposal, ctx, mana);
-            if (ceiling is null) return request.WithCandidates([]);
-            x = ceiling.Value;
+            var pool = TargetXOptions.Candidates(request, ctx, new TargetChooser(ctx.Self, ability.Source));
+            var smallest = Math.Max(1, what.MinimumX);
+            var canChoose = smallest <= pool.Count || !request.CountIsX;
+            var reachable = canChoose && mana.CanProceed(ActivationTotal.AffordabilityAtX(proposal, ctx, mana, smallest));
+            return TargetCollection.PreviewActivation(request, ctx, ctx.Self, ability.Source, null, x: 0,
+                reachable ? pool : []);
         }
-        return TargetCollection.PreviewActivation(request, ctx, ctx.Self, ability.Source, payable, x);
+        if (request.XComparison is not { } comparison || !Costs.VariableXCostExpansion.HasVariableX(what.Costs))
+            return TargetCollection.PreviewActivation(request, ctx, ctx.Self, ability.Source, payable, x: 0);
+
+        var chooser = new TargetChooser(ctx.Self, ability.Source);
+        var answers = new Dictionary<int, bool>();
+        var candidates = TargetXOptions.Candidates(request, ctx, chooser).Where(Reachable).ToArray();
+        return TargetCollection.PreviewActivation(request, ctx, ctx.Self, ability.Source, null, x: 0, candidates);
+
+        bool Reachable(object target)
+        {
+            if (comparison.MeasureOf(target) is not int value) return false;
+            var (first, last) = comparison.Bounds(value);
+            first = Math.Max(first, what.MinimumX);
+            if (first > last) return false;
+            var x = (int)first;
+            if (payable is not null)
+            {
+                var costs = Costs.VariableXCostExpansion.Expand(what.Costs, x);
+                var total = ActivationTotal.Of(what, costs, ctx.Self, [[target]]);
+                return ActivationTotal.IsPayable(total, costs, payer, mana, ability.Source as Cards.ICard);
+            }
+            if (!answers.TryGetValue(x, out var affordable))
+                answers[x] = affordable = mana.CanProceed(ActivationTotal.AffordabilityAtX(proposal, ctx, mana, x, checkTargets: false));
+            return affordable;
+        }
     }
 
     /// <summary>The largest X <paramref name="ability"/> could be activated with now (CR 107.3, 602.2b), as the engine would

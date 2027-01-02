@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flurry of Wings	hash	a533a51693381f7a	
+Flurry of Wings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W}{U} Instant
+Flurry of Wings	1	family:spell-instruction(variable-token-batch;create X 1/1 white Bird Soldier creature tokens with flying%2C where X is the number of attacking creatures)	Create X 1/1 white Bird Soldier creature tokens with flying, where X is the number of attacking creatures.

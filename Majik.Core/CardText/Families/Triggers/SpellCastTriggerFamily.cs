@@ -36,6 +36,8 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
         var text = phrase.Text.AsSpan();
         var saysWhen = text.StartsWith(When, StringComparison.Ordinal);
         if (!saysWhen && !text.StartsWith(Whenever, StringComparison.Ordinal)) return null;
+        if (text.SequenceEqual("Whenever you cast a kicked spell"))
+            return new(TriggerPlayer.You, null) { KickedOnly = true };
         var bodyAt = saysWhen ? When.Length : Whenever.Length;
         if (saysWhen && !text[bodyAt..].StartsWith(Yours, StringComparison.Ordinal)
             && !text[bodyAt..].StartsWith(Opponents, StringComparison.Ordinal)
@@ -49,7 +51,7 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
             // CR 202.3, 601.2i. The test stands after "spell"; no line adds an ordinal or a target test to it.
             var test = ReadManaValue(text[(bound + WithManaValue.Length)..].ToString(), phrase);
             var untested = text[..(bound + Suffix.Length)].ToString();
-            return !ordinal && test is not null && Read(phrase with { Text = untested }, grammar) is { Nth: null } cast
+            return !ordinal && test is not null && Read(phrase with { Text = untested }, grammar) is { Nth: null, KickedOnly: false } cast
                 && cast.TargetsAtCast is TriggerDef.SpellCast.AnnouncedTargetTest.None
                     ? cast with { ManaValue = test } : null;
         }
@@ -248,6 +250,7 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
         }
         var nth = cast.Nth is { } n ? $", {n}" : "";
         var made = $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {filter}{nth})";
+        if (cast.KickedOnly) return made + " { KickedOnly = true }";
         if (cast.ManaValue is not { } test) return made + (cast.SaysWhen ? " { SaysWhen = true }" : "");
         return SourceOf(test, writer) is { } bound ? $"{made} {{ ManaValue = {bound} }}" : null;
     }
@@ -260,6 +263,7 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
             TriggerPlayer.APlayer => AnyPlayer,
             _ => Yours,
         };
+        if (node.KickedOnly) return caster + "a kicked spell";
         if (node.Nth is { } nth)
         {
             var kind = node.Spell is { } filter ? " " + PrintKind(filter) : "";

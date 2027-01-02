@@ -53,6 +53,7 @@ internal static partial class TriggeredIfWitness
         bool ArtifactCreature = false, bool Nontoken = false, bool Black = false, string? Name = null);
 
     internal const string Kicked = "it was kicked";
+    internal const string CastWasKicked = "that spell was kicked";
 
     internal static bool IsKicked(string? condition) => condition == Kicked
         || condition == Kicked + " twice"
@@ -62,7 +63,8 @@ internal static partial class TriggeredIfWitness
 
     public static bool Knows(string condition) =>
         NoManaSpentConditionGame.IsWording(condition) ||
-        IsKicked(condition) || condition is EntrantNamesConditionGame.Text or JoinedConditionGame.Desert or OpponentLostLifeConditionGame.Text ||
+        IsKicked(condition) || condition is CastWasKicked or EntrantNamesConditionGame.Text
+            or JoinedConditionGame.Desert or OpponentLostLifeConditionGame.Text ||
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest or NoTappedLands
         || NeedsSourceOnBattlefield(condition)
         || condition is GainedLife or LostLife or GainedAndLostLife or GainedOrLostLife or OlderSource or NoGrowthCounter or NoChargeCounters
@@ -203,6 +205,7 @@ internal static partial class TriggeredIfWitness
     public static void Arrange(TestGame game, Player you, TriggeredWords words, Permanent? source = null)
     {
         var condition = words.If!;
+        if (condition == CastWasKicked) return; // The cast game announces and pays for kicker.
         if (IsTurnFact(condition) && words.Trigger.Contains("attacks", StringComparison.Ordinal))
         {
             game.Script(you).QueuePriorityAt(StepStateType.BeginningOfCombat, _ =>
@@ -274,6 +277,12 @@ internal static partial class TriggeredIfWitness
     /// them, for a source that would count if "another" were not said.</summary>
     public static void Check(TriggeredAbilityDef frame, string condition)
     {
+        if (condition == CastWasKicked)
+        {
+            // The cast game also plays the same spell with no kicker.
+            Assert.IsType<ConditionDef.TriggeringSpellWasKicked>(frame.If);
+            return;
+        }
         if (condition == NoOtherCreatures)
         {
             Assert.Equal(ConditionPhrases.Condition(condition, card: null), frame.If);

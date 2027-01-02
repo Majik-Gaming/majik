@@ -33,6 +33,18 @@ internal static class SpellParagraphs
             && first.Spell.Kicked is null && second.Spell.Kicked is null
             && choice.Usually == first.Spell.Effect && second.Spell.Targets == first.Spell.Targets)
             return second.Spell;
+        // A targetless draw or scry printed after a kicked paragraph resolves in both forms (CR 608.2c, 702.33g).
+        if (paragraphs is [var front, var tail] && front.Spell.Kicked is { Kicked: null } kicked
+            && tail.Spell is { Kicked: null, Targets.Count: 0, Effect: var finish }
+            && finish is EffectDef.Draw { Count: QuantityDef.Fixed }
+                or EffectDef.LibraryLook { Operation: LibraryOperation.Scry, Count: QuantityDef.Fixed })
+        {
+            EffectDef Append(EffectDef before) => new EffectDef.Instructions(Seq.Of(before, finish))
+                { Joins = Seq.Of(EffectDef.StepJoin.Paragraph) };
+            return new SpellDef(front.Spell.Targets, Append(front.Spell.Effect),
+                new SpellDef(kicked.Targets, Append(kicked.Effect)), front.Spell.Wording);
+        }
+
         // A complete bound paragraph may be followed by a fixed draw or scry. Its pronoun is internal to that
         // paragraph and both paragraphs still depend on the spell's one announced target (CR 601.2c, 608.2b–c).
         if (paragraphs is [var opening, var follow]

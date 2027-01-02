@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "Prohibit", "name": "Prohibit",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{2}"}],
+    "spell": {
+      "effect": {"$type": "Conditional",
+        "condition": {"$type": "TargetIs", "slot": 0,
+          "what": {"$type": "SpellManaValue", "value": 2, "atLeast": false}
+        },
+        "then": {"$type": "CounterSpell", "slot": 0}
+      },
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }],
+      "kicked": {
+        "effect": {"$type": "Conditional",
+          "condition": {"$type": "TargetIs", "slot": 0,
+            "what": {"$type": "SpellManaValue", "value": 4, "atLeast": false}
+          },
+          "then": {"$type": "CounterSpell", "slot": 0}
+        },
+        "targets": [{
+          "description": "target spell",
+          "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+        }]
+      },
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

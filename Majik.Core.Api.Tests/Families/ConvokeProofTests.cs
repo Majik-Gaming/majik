@@ -8,6 +8,7 @@ using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
@@ -450,13 +451,14 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
         game.Place(table.Foe, "Memnite");
         game.Place(table.Foe, "Grizzly Bears", ZoneType.Graveyard);
         game.Place(caster, "Grizzly Bears", ZoneType.Graveyard);
+        var countedReturn = CountedGraveyardReturn(row);
         AimAtAnAttacker(game, table, row);
         game.AddMana(caster, rest.ToBraceString());
         var taps = game.Record<PermanentTappedEvent>();
         var casts = game.Record<SpellCastEvent>();
         var before = Snapshot.Of(game);
         var script = game.Script(caster);
-        var agent = new CastingAgent(script, payer);
+        var agent = new CastingAgent(script, payer, countedReturn && omitLine ? 0 : 1);
         game.SetAgent(caster, agent);
         (await game.CastAsync(caster, card)).Should().BeTrue($"{name} must cast with {rest.ToBraceString()} and {payer?.Name ?? "no convoker"}");
         game.SetAgent(caster, script);
@@ -483,6 +485,13 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
         }
         casts.Should().ContainSingle(cast => cast.Spell.Card == card);
         casts.Should().ContainSingle("a spell copy is not cast (CR 707.10)");
+    }
+
+    internal static bool CountedGraveyardReturn(CardEntity row)
+    {
+        var family = FamilyRegistry.Reader<GraveyardReturnSpellFamily>();
+        return PrintedLines.Of(row).Any(line => family.Read(row, line.RecordText) is { } reading
+            && family.DefineSpell(reading) is { Targets: [{ CountIsX: true }] });
     }
 
     // CR 508.1k, 601.2c: a spell aimed at an attacking or blocking creature is cast while one attacks its caster.
@@ -523,7 +532,7 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
         return cost.WithPlainPips(cost.PlainGeneric, 0, 0, 0, 0, cost.Green - 1);
     }
 
-    private sealed class CastingAgent(ScriptedAgent script, Permanent? payer) : StubAgent, IPlayerAgent
+    private sealed class CastingAgent(ScriptedAgent script, Permanent? payer, int x = 1) : StubAgent, IPlayerAgent
     {
         public int ConvokePrompts { get; private set; }
 
@@ -541,7 +550,7 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
         public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext context, TargetRequest request, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<object>>([.. request.LegalCandidates.Take(request.MinTargets)]);
 
-        public Task<int> ChooseXAsync(GameContext context, ICard source, CancellationToken ct) => Task.FromResult(1);
+        public Task<int> ChooseXAsync(GameContext context, ICard source, CancellationToken ct) => Task.FromResult(x);
 
         public Task<int> ChooseModeAsync(GameContext context, IReadOnlyList<string> modes, IReadOnlyList<BotIntent>? intents, CancellationToken ct) =>
             Task.FromResult(0);

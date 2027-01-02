@@ -96,7 +96,7 @@ internal sealed partial class GainControlRow : TriggerInstructionRow
             who = new Affected.ThisObject(words);
         else if (grammar.Read<Affected.ThisObject>(NodeKind.Filter, phrase with { Text = words }) is { } source)
             who = source;
-        else if (ReadTarget(phrase with { Text = words }, grammar) is { } spec
+        else if (grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = words }) is { } spec
             && OrderedSteps.IsSinglePermanent(spec))
         {
             permanent = spec;
@@ -109,10 +109,6 @@ internal sealed partial class GainControlRow : TriggerInstructionRow
         if (permanent is not null) grammar.DeclareTarget(permanent);
         return new(who) { Duration = duration, Recipient = player.Who };
     }
-
-    private static TargetSpec? ReadTarget(Phrase target, IGrammar grammar) =>
-        grammar.Read<TargetSpec>(NodeKind.Filter, target)
-        ?? TargetPhraseFamily.ReadPermanentWithAnnouncedManaValue(target, grammar);
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
         effect is EffectDef.GainControl control && MatchesExposed(control)

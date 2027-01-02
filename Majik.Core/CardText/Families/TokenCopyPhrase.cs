@@ -12,6 +12,7 @@ internal static class TokenCopyPhrase
     internal const string Start = "create a token that's a copy of ";
     private const string One = "a token that's a copy of ";
     private const string Two = "two tokens that are copies of ";
+    private const string TwoTapped = "two tapped tokens that are copies of ";
     private const string Except = ", except ";
     private const string It = "it";
 
@@ -23,7 +24,8 @@ internal static class TokenCopyPhrase
 
     internal static bool Candidate(string words) =>
         words.Contains("a token that's a copy of ", StringComparison.Ordinal)
-        || words.Contains("two tokens that are copies of ", StringComparison.Ordinal);
+        || words.Contains(Two, StringComparison.Ordinal)
+        || words.Contains(TwoTapped, StringComparison.Ordinal);
 
     internal static EffectDef.CreateTokenCopies? ReadTriggered(Phrase phrase, IGrammar grammar) =>
         Read(phrase, grammar, references: true);
@@ -77,10 +79,11 @@ internal static class TokenCopyPhrase
         var create = kind is null or CopyCreatorKind.You ? "create " : "creates ";
         if (!words.AsSpan(verb).StartsWith(create, StringComparison.Ordinal)) return null;
         var text = words[(verb + create.Length)..];
+        var twoTapped = references && text.StartsWith(TwoTapped, StringComparison.Ordinal);
         var count = text.StartsWith(One, StringComparison.Ordinal) ? 1
-            : references && text.StartsWith(Two, StringComparison.Ordinal) ? 2 : 0;
+            : twoTapped || references && text.StartsWith(Two, StringComparison.Ordinal) ? 2 : 0;
         if (count == 0) return null;
-        var rest = text[(count == 1 ? One.Length : Two.Length)..];
+        var rest = text[(count == 1 ? One.Length : twoTapped ? TwoTapped.Length : Two.Length)..];
         CopyExceptionsDef? except = null;
         var at = rest.IndexOf(Except, StringComparison.Ordinal);
         if (at >= 0)
@@ -112,7 +115,8 @@ internal static class TokenCopyPhrase
             copied = new CopiedObject.ThisObject(rest);
         else return null;
 
-        if (kind == CopyCreatorKind.NamedOriginalController && subject != rest + "'s controller"
+        if (twoTapped && (kind is not null || except is not null || copied is not CopiedObject.ThisObject)
+            || kind == CopyCreatorKind.NamedOriginalController && subject != rest + "'s controller"
             || !ItsIsTheOriginal(kind, copied, exiledSlot is not null)) return null;
         // In the printed order, so target-player and target-permanent slots work even when they are different targets.
         var creatorSlot = playerTarget is null ? (int?)null : grammar.DeclareTarget(playerTarget);
@@ -120,6 +124,7 @@ internal static class TokenCopyPhrase
             new QuantityDef.Fixed(count), except)
         {
             Creator = kind is { } named ? new CopyCreator(named, creatorSlot) : null,
+            EntersTapped = twoTapped,
         };
     }
 
@@ -180,7 +185,9 @@ internal static class TokenCopyPhrase
             _ => null,
         };
         if (start is null) return null;
-        var words = start + (count.Value == 1 ? One : Two) + copied;
+        if (copy.EntersTapped && copy is not { Of: CopiedObject.ThisObject, Creator: null, Except: null } || copy.EntersTapped && count.Value != 2)
+            return null;
+        var words = start + (count.Value == 1 ? One : copy.EntersTapped ? TwoTapped : Two) + copied;
         if (copy.Except is not { } except) return words;
         if (except.Name is not null || CopyExceptionPhrase.Write(except, "") is not { } stated) return null;
         // Where "it" has just named the original, the exception is of "the token" (Miirym's words).

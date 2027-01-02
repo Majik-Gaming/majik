@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CrashTheParty", "name": "Crash the Party",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens",
+      "count": {"$type": "Scaled",
+        "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "IsTappedNow", "ControlledByYou"
+          ]}
+        }}},
+        "multiplier": 1
+      },
+      "power": 4, "toughness": 4, "colors": ["Green"], "subtypes": ["Rhino", "Warrior"], "keywords": [],
+      "countWording": "ForEachAfter", "entersTapped": true
+    }}
+  }]}
+}

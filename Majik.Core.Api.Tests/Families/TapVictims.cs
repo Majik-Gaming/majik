@@ -11,7 +11,9 @@ namespace Majik.Core.Api.Tests.Families;
 /// what they may name, how many, and what is left alone (CR 115.1, 701.26).</summary>
 internal sealed partial record TapWordsRead(bool Untaps, int Count, bool Other, IReadOnlyList<string> Nouns, string Side)
 {
-    [GeneratedRegex(@"^(?:you may )?(?<verb>tap|untap) (?<count>another |one or two |two |two other |up to one |up to one other |up to two |up to two other |up to three |up to four |up to five |up to six |up to seven )?target "
+    internal bool CountIsX { get; init; }
+
+    [GeneratedRegex(@"^(?:you may )?(?<verb>tap|untap) (?<count>another |one or two |two |two other |up to one |up to one other |up to two |up to two other |up to three |up to four |up to five |up to six |up to seven |X |up to X )?target "
         + @"(?<noun>.+?)(?<rider> you control| an opponent controls| your opponents control| you don't control| without flying)?$", RegexOptions.IgnoreCase)]
     private static partial Regex Shape();
 
@@ -20,13 +22,14 @@ internal sealed partial record TapWordsRead(bool Untaps, int Count, bool Other, 
         var match = Shape().Match(words);
         Assert.True(match.Success, $"'{words}' is no instruction these games know.");
         var count = match.Groups["count"].Value;
+        var countIsX = count.EndsWith("X ", StringComparison.Ordinal);
         var nouns = match.Groups["noun"].Value.Split([", or ", ", ", " or ", " and/or "], StringSplitOptions.None)
-            .Select(noun => noun.TrimEnd('s') == "nonland permanent" ? "creature" : noun.TrimEnd('s')).ToArray();
+            .Select(noun => noun.TrimEnd('s')).ToArray();
         return new TapWordsRead(match.Groups["verb"].Value.Equals("untap", StringComparison.OrdinalIgnoreCase),
-            count.Contains("seven", StringComparison.Ordinal) ? 7 : count.Contains("six", StringComparison.Ordinal) ? 6
+            countIsX ? BoardSpellGame.X : count.Contains("seven", StringComparison.Ordinal) ? 7 : count.Contains("six", StringComparison.Ordinal) ? 6
                 : count.Contains("five", StringComparison.Ordinal) ? 5 : count.Contains("four", StringComparison.Ordinal) ? 4 : count.Contains("three", StringComparison.Ordinal) ? 3
                 : count.Contains("two", StringComparison.Ordinal) ? 2 : 1,
-            count.Contains("other", StringComparison.Ordinal), nouns, match.Groups["rider"].Value.Trim());
+            count.Contains("other", StringComparison.Ordinal), nouns, match.Groups["rider"].Value.Trim()) { CountIsX = countIsX };
     }
 
     /// <summary>The side the words' victims are on: the other player's for "tap" unless the words say otherwise.</summary>
@@ -36,7 +39,13 @@ internal sealed partial record TapWordsRead(bool Untaps, int Count, bool Other, 
     /// <summary>Permanents of <paramref name="seat"/> the words name, one of each noun in turn, in the state the words change.</summary>
     internal Permanent[] Put(TestGame game, Player seat, int count) => [.. Enumerable.Range(0, count).Select(i =>
     {
-        var made = TapNouns.Fodder(game, seat, Nouns[i % Nouns.Count], i + 10);
+        var noun = Nouns[i % Nouns.Count];
+        var made = noun switch
+        {
+            "nonland permanent" => TapNouns.Fodder(game, seat, "creature", i + 10),
+            "noncreature artifact" => (Permanent)game.Place(seat, "Darksteel Relic"),
+            _ => TapNouns.Fodder(game, seat, noun, i + 10),
+        };
         made.ClearSummoningSickness();
         if (Untaps) made.Tap();
         return made;

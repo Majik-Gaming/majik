@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GreatDesertProspector", "name": "Great Desert Prospector",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreatePredefinedTokens",
+        "count": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou", "NotTheSource"
+            ]}
+          }}},
+          "multiplier": 1
+        },
+        "token": "Powerstone", "tapped": true, "countWording": "ForEachAfter"
+      }
+    }]
+  }]}
+}
