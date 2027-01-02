@@ -11,12 +11,19 @@ namespace Majik.Core.Players.Agents;
 
 internal static class SacrificeTokenGain
 {
+    // CR 601.2h, 602.2b, 608.2h: project the receipt from the permanent the bot would actually pay.
+    internal static int? Paid(EffectDef effect, Player controller, Permanent fodder) =>
+        effect is EffectDef.CreateCreatureTokens batch && batch.Count.ForecastOnPayment(fodder) is { } count
+            ? (int)TokenTriggerValue.CountedPoints(batch, controller, count, leaving: fodder)
+            : null;
+
     // CR 602.2b, 608.2h. The cost is gone when the effect counts the controller's group.
     internal static int? Counted(EffectDef effect, IActivatedAbility ability, Player controller,
         IReadOnlyList<Permanent> choices, int chosenCount)
     {
-        if (effect is not EffectDef.CreateCreatureTokens { HasInstructionValue: true } batch
-            || (batch.Count is QuantityDef.Scaled scaled ? scaled.Inner : batch.Count) is not QuantityDef.InView
+        if (effect is not EffectDef.CreateCreatureTokens { HasInstructionValue: true } batch) return null;
+        if (chosenCount == 1 && Paid(batch, controller, choices[0]) is { } points) return points;
+        if ((batch.Count is QuantityDef.Scaled scaled ? scaled.Inner : batch.Count) is not QuantityDef.InView
                 { Expression: Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } group } }) return null;
         var unavailable = choices.Take(chosenCount).Concat(TargetPoolDefaults.SacrificedByCosts(ability)).ToHashSet();
         var scope = new LiveScope(ability.Source as Permanent, controller, controller.Game?.Services.Effects);

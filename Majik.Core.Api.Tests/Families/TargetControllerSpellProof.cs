@@ -41,7 +41,13 @@ public sealed class TargetControllerSpellProof : WholeLineProof<TargetController
         var you = scene.You;
         game.SetTurn(you);
         var words = (string)scene.Facts["printed"]!;
-        await TargetControllerSpellGame.Board(game, TargetControllerSpellGame.BoardExtra(words));
+        var stackTarget = TargetControllerSpellGame.IsCounter(words);
+        if (stackTarget)
+        {
+            await TargetSpellBatchGame.CastTarget(game, game.Bob, 3);
+            game.Script(you).QueueTargets([game.Services.Stack.GetAll().Single()]);
+        }
+        else await TargetControllerSpellGame.Board(game, TargetControllerSpellGame.BoardExtra(words));
         await TargetControllerSpellGame.DeclareAttackers(game, you, game.Bob, words);
         // Named apart from any card: a name in the records is refused or played by them.
         var definition = CardDefinition.Instant(Fixture, "{0}");
@@ -49,7 +55,7 @@ public sealed class TargetControllerSpellProof : WholeLineProof<TargetController
         if (!omitLine) definition.Spell(targets => targets.Target(spell.Targets[0]), spell.Effect);
         var card = game.Place(you, DefinitionBuild.Build(definition.Build(), you), ZoneType.Hand);
         Permanent? picked = null;
-        game.Script(you).OtherTargets = request =>
+        if (!stackTarget) game.Script(you).OtherTargets = request =>
         {
             picked = TargetControllerSpellGame.Pick([.. request.LegalCandidates.OfType<Permanent>()], you);
             return [picked];
@@ -74,11 +80,17 @@ public sealed class TargetControllerSpellProof : WholeLineProof<TargetController
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
+        var words = Words(node);
+        if (TargetControllerSpellGame.IsCounter(words))
+        {
+            scene.Game.Bob.Zones.Graveyard.GetCards().Should().Contain(card => card.Name == "Stonecoil Serpent");
+            TargetControllerSpellGame.Paid(scene.Game, (TargetControllerSpellGame.Before)scene.Facts[Before]!,
+                TargetControllerSpellGame.Owed(words), scene.You, 3);
+            return;
+        }
         var picked = scene.Facts.GetValueOrDefault(Picked) as Permanent;
         picked.Should().NotBeNull("a target is asked for");
-        var words = Words(node);
-        picked!.Zone.Should().Be(words.StartsWith("destroy", StringComparison.OrdinalIgnoreCase)
-            ? ZoneType.Graveyard : ZoneType.Exile);
+        picked!.Zone.Should().Be(TargetControllerSpellGame.Destination(words));
         TargetControllerSpellGame.Paid(scene.Game, (TargetControllerSpellGame.Before)scene.Facts[Before]!,
             TargetControllerSpellGame.Owed(words), (Player)scene.Facts[Controller]!, (int)scene.Facts[Counted]!);
     }

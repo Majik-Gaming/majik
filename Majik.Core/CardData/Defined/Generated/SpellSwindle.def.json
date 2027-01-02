@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SpellSwindle", "name": "Spell Swindle",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "CounterSpell", "slot": 0},
+        "rider": {"$type": "CreatePredefinedTokens",
+          "count": {"$type": "TargetSpellManaValue", "slot": 0},
+          "token": "Treasure"
+        },
+        "forCaster": true
+      },
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "AetherMutation", "name": "Aether Mutation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "CreateCreatureTokens",
+          "count": {"$type": "TargetPermanentManaValue", "slot": 0, "noun": "Creature"},
+          "power": 1, "toughness": 1, "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+        },
+        "forCaster": true
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

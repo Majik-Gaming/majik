@@ -127,7 +127,7 @@ internal abstract partial class BoardSpellGame : SpellRowGame
         if (spell is not null)
             definition.Spell(targets => { foreach (var target in spell.Targets) targets.Target(target); }, spell.Effect);
         Card? sacrifice = null;
-        if (words.Contains("the sacrificed creature's power", StringComparison.Ordinal))
+        if (ObjectAmountWords.NamesSacrificedCreature(words))
         {
             var costs = CastCostRows.ReadRequired("sacrifice a creature");
             definition.WithAbility(new CastWayDef(costs));
@@ -408,7 +408,7 @@ internal abstract partial class BoardSpellGame : SpellRowGame
         Card? SupplyCosts()
         {
             var sacrificed = ScenarioKit.SupplyPrintedCastCosts(game, caster, row);
-            if (words.Contains("the sacrificed creature's power", StringComparison.Ordinal))
+            if (ObjectAmountWords.NamesSacrificedCreature(words))
                 ObjectAmountWitness.MeasurePayment(game, sacrificed);
             return sacrificed;
         }

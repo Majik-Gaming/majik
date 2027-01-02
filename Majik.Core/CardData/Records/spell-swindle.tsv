@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spell Swindle	hash	224731bf20824048	
+Spell Swindle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Instant
+Spell Swindle	1	family:target-controller-spell(predefined-tokens;counter target spell. Create X Treasure tokens%2C where X is that spell's mana value)	Counter target spell. Create X Treasure tokens, where X is that spell's mana value.

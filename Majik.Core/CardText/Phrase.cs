@@ -40,6 +40,9 @@ public readonly record struct Phrase(string Text, CardEntity? Card = null, Defin
     // A preceding instruction names this one legal permanent target (CR 608.2b, 608.2h).
     internal int? ReferencedTarget { get; init; }
 
+    // The preceding instruction names a spell, whose announced X contributes to mana value (CR 202.3e).
+    internal bool ReferencesSpellTarget { get; init; }
+
     // A single creature was specified as a cost of this activation or spell (CR 601.2h, 602.2b).
     internal bool ReadsPaidCreature { get; init; }
 

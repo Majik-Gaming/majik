@@ -1219,7 +1219,6 @@ public static partial class PartialTemplateBinds
         @"Spectral Shift",
         @"Spell Contortion",
         @"Spell Snuff",
-        @"Spell Swindle",
         @"Spellshift",
         @"Sphinx's Insight",
         @"Spider-Sense",

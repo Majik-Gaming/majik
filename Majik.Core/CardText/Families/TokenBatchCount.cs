@@ -65,7 +65,7 @@ internal static class TokenBatchCount
                 text = body;
                 return new(QuantityDef.AnnouncedX, ExplicitYou: explicitYou);
             }
-            if (CountedSentence.ReadWhereX(phrase with { Text = body }, grammar) is not { } defined
+            if (CountedSentence.ReadWhereX(phrase with { Text = body }, grammar, bindsObjectAmount: true) is not { } defined
                 || !CanRead(defined.Amount, phrase)) return null;
             text = defined.Head;
             return new(defined.Amount, ExplicitYou: explicitYou);
@@ -73,7 +73,7 @@ internal static class TokenBatchCount
 
         if (!before && operand.StartsWith(NumberOf, StringComparison.Ordinal))
         {
-            if (CountedSentence.ReadEqualTo(phrase with { Text = body }, grammar, unit: null) is not { } equal
+            if (CountedSentence.ReadEqualTo(phrase with { Text = body }, grammar, unit: null, bindsObjectAmount: true) is not { } equal
                 || !CanRead(equal.Amount, phrase) || !CanWrite(equal.Amount, CountedTokenWording.EqualTo)) return null;
             text = equal.Body[..Create.Length] + "X " + equal.Body[(Create.Length + NumberOf.Length)..];
             return new(equal.Amount, CountedTokenWording.EqualTo, explicitYou);
@@ -91,7 +91,13 @@ internal static class TokenBatchCount
         return new(each.Amount, before ? CountedTokenWording.ForEachBefore : CountedTokenWording.ForEachAfter, explicitYou);
     }
 
-    internal static string? CountedWords(QuantityDef count) => CountQuantityFamily.CountedWords(count);
+    internal static string? CountedWords(QuantityDef count) => count switch
+    {
+        QuantityDef.SacrificedPower or QuantityDef.SacrificedManaValue { Creature: true }
+            or QuantityDef.TargetPermanentManaValue or QuantityDef.TargetSpellManaValue
+            => ObjectAmountWords.Print(count),
+        _ => CountQuantityFamily.CountedWords(count),
+    };
 
     private static bool CanRead(QuantityDef count, Phrase phrase) =>
         (!count.NeedsCastValues || phrase.ReadsTokenSpellPayment)

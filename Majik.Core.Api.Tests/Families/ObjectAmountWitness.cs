@@ -8,7 +8,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Different body and mana values tell the projections apart in the printed-line games.</summary>
 internal static class ObjectAmountWitness
 {
-    private static readonly PerGame<int> Payment = new();
+    private static readonly PerGame<(int Power, int ManaValue)> Payment = new();
 
     internal static void SeparateBody(TestGame game, Permanent creature)
     {
@@ -27,15 +27,18 @@ internal static class ObjectAmountWitness
         var creature = (Permanent)payment!;
         SeparateBody(game, creature);
         var power = Math.Max(0, creature.GetEffectivePower());
-        Payment[game] = power;
+        Payment[game] = (power, creature.GetEffectiveManaValue());
         return power;
     }
 
     /// <summary>The power measured before the cost was paid. A reading that lost its sacrifice fails here as an assertion.</summary>
-    internal static int PaidPower(TestGame game)
+    internal static int PaidPower(TestGame game) => Paid(game).Power;
+
+    internal static int PaidManaValue(TestGame game) => Paid(game).ManaValue;
+
+    private static (int Power, int ManaValue) Paid(TestGame game)
     {
-        Assert.True(Payment.TryGetValue(game, out var power),
-            "No creature was sacrificed, though the line reads the sacrificed creature's power.");
-        return power;
+        Assert.True(Payment.TryGetValue(game, out var amount), "No creature was measured as it was sacrificed.");
+        return amount;
     }
 }

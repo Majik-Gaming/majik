@@ -1,0 +1,10 @@
+# Token batches sized by the characteristics of an object.
+Access Denied
+Aether Mutation
+Artifact Mutation
+Aura Mutation
+Carrion
+Death Mutation
+Deliver from Chaos
+Ghoulcaller Gisa
+Spell Swindle

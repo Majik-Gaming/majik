@@ -13,7 +13,11 @@ public abstract partial record QuantityDef
 
         public bool SaysThatPermanent { get; init; }
 
-        internal override string PrintedObjectAmount => SaysThatPermanent ? ObjectAmountWords.PermanentManaValue : ObjectAmountWords.ItsManaValue;
+        public TargetNoun Noun { get; init; }
+
+        internal override string PrintedObjectAmount => Noun != TargetNoun.Its
+            ? $"that {Noun.ToString().ToLowerInvariant()}'s mana value"
+            : SaysThatPermanent ? ObjectAmountWords.PermanentManaValue : ObjectAmountWords.ItsManaValue;
 
         internal override int? ForecastOnTarget(Permanent target) => target.GetEffectiveManaValue();
 
@@ -29,6 +33,6 @@ public abstract partial record QuantityDef
 
         internal override string SourceIn(DefinitionSourceWriter writer) =>
             $"new QuantityDef.TargetPermanentManaValue({DefinitionLiterals.Number(Slot)})"
-            + (SaysThatPermanent ? " { SaysThatPermanent = true }" : "");
+            + (Noun != TargetNoun.Its ? $" {{ Noun = TargetNoun.{Noun} }}" : SaysThatPermanent ? " { SaysThatPermanent = true }" : "");
     }
 }

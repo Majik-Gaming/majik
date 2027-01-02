@@ -12,6 +12,8 @@ public abstract partial record QuantityDef
     {
         internal override bool ReadsTargetSlot => true;
 
+        internal override string PrintedObjectAmount => ObjectAmountWords.SpellManaValue;
+
         internal override string? ResolutionManaWords(int basis, int targetSlot) =>
             basis == 0 && Slot == targetSlot ? CounterManaWords.Where + CounterManaWords.ManaValue : null;
 

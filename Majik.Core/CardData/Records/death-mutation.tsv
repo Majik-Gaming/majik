@@ -1,0 +1,4 @@
+card	line	proved by	text
+Death Mutation	hash	bbcdd36c4ec75b1e	
+Death Mutation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{B}{G} Sorcery
+Death Mutation	1	family:target-controller-spell(creature-tokens;destroy target nonblack creature. It can't be regenerated. Create X 1/1 green Saproling creature tokens%2C where X is that creature's mana value)	Destroy target nonblack creature. It can't be regenerated. Create X 1/1 green Saproling creature tokens, where X is that creature's mana value.

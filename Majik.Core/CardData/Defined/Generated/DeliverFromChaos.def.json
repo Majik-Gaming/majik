@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "DeliverFromChaos", "name": "Deliver from Chaos",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "CreateCreatureTokens",
+          "count": {"$type": "TargetPermanentManaValue", "slot": 0, "saysThatPermanent": true},
+          "power": 1, "toughness": 1, "colors": [], "subtypes": ["Borg"], "keywords": [],
+          "extraTypes": ["Artifact"]
+        },
+        "forCaster": true
+      },
+      "targets": [{
+        "description": "target artifact or creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

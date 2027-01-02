@@ -42,8 +42,12 @@ internal sealed partial class CountedWords
     private int _offset;
     private Player? _attackingSeat;
 
+    internal bool ReadsPaidCreature => _special is "the sacrificed creature's power" or "the sacrificed creature's mana value";
+
     internal static CountedWords? ForTokens(string words)
     {
+        if (words is "the sacrificed creature's power" or "the sacrificed creature's mana value")
+            return new("", Match.Empty, words);
         var offset = 0;
         if (words.StartsWith("two plus ", StringComparison.Ordinal))
         {
@@ -202,7 +206,7 @@ internal sealed partial class CountedWords
             group.Arrange(game);
             return;
         }
-        if (ReadsSourceBody || ReadsEntrant || TargetsCreature) return;
+        if (ReadsSourceBody || ReadsEntrant || TargetsCreature || ReadsPaidCreature) return;
         if (_special == "opponents you have") return;
         if (_special == "your life total") return;
         if (_special == "opponents you attacked this turn")
@@ -394,6 +398,8 @@ internal sealed partial class CountedWords
     /// <summary>The number counted for <paramref name="you"/> as the board stands.</summary>
     internal int Count(TestGame game, Player you, ICard? source = null, IReadOnlySet<Permanent>? excluded = null)
     {
+        if (_special == "the sacrificed creature's power") return ObjectAmountWitness.PaidPower(game);
+        if (_special == "the sacrificed creature's mana value") return ObjectAmountWitness.PaidManaValue(game);
         if (_special == YourLifeLost) return you.LifeLostThisTurn;
         if (_special == TotalLifeLost) return game.Game.PlayersAsSetUp.Sum(seat => seat.LifeLostThisTurn);
         var permanents = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>().ToList();

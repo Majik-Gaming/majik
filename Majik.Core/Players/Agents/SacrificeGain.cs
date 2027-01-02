@@ -360,6 +360,8 @@ public static class SacrificeGain
         if (face.Spell is not { } spell)
             return card is Permanent permanent ? SacrificeTradePolicy.Value(permanent) : null;
 
+        if (SacrificeTokenGain.Paid(spell.Effect, self, fodder) is { } tokens) return tokens;
+
         // Added mana is worth the card it can pay for, on the scale of CardValue. A bot casts such a spell only for a
         // follow-up (CastJudge.AddsManaForNothing), so here it is weighed against what it sacrifices.
         if (spell.Effect is EffectDef.AddFixedMana added)

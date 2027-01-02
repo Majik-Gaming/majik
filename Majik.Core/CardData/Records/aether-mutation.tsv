@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aether Mutation	hash	d8ebd509419aad39	
+Aether Mutation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{U} Sorcery
+Aether Mutation	1	family:target-controller-spell(creature-tokens;return target creature to its owner's hand. Create X 1/1 green Saproling creature tokens%2C where X is that creature's mana value)	Return target creature to its owner's hand. Create X 1/1 green Saproling creature tokens, where X is that creature's mana value.

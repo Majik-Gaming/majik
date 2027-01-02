@@ -23,11 +23,15 @@ internal static class ObjectAmountWords
     internal const string BodyDifference = "the difference between that creature's power and its toughness";
     private const string CreatureToughness = "that creature's toughness";
     internal const string PermanentManaValue = "that permanent's mana value";
-    private const string SpellManaValue = "that spell's mana value";
+    internal const string SpellManaValue = "that spell's mana value";
     private const string CastManaSpentWords = "the amount of mana spent to cast that spell";
     private const string SacrificedArtifactValue = "the sacrificed artifact's mana value";
+    internal const string SacrificedCreatureManaValue = "the sacrificed creature's mana value";
     internal const string SacrificedCreaturePower = "the sacrificed creature's power";
     internal const string SacrificedCreatureToughness = "the sacrificed creature's toughness";
+
+    internal static bool NamesSacrificedCreature(string instruction) =>
+        instruction.Contains("the sacrificed creature's ", StringComparison.Ordinal);
 
     private static readonly QuantityDef.TriggeringCreaturePower TriggeringPower = new();
 
@@ -64,8 +68,16 @@ internal static class ObjectAmountWords
     {
         var words = phrase.Text;
         if (phrase.ReferencedTarget is int slot)
-            return words switch
+            return phrase.ReferencesSpellTarget
+                ? words == SpellManaValue ? new QuantityDef.TargetSpellManaValue(slot) : null
+                : words switch
             {
+                "that artifact's mana value" when phrase.ReadsTokenBatchAmount =>
+                    new QuantityDef.TargetPermanentManaValue(slot) { Noun = TargetNoun.Artifact },
+                "that creature's mana value" when phrase.ReadsTokenBatchAmount =>
+                    new QuantityDef.TargetPermanentManaValue(slot) { Noun = TargetNoun.Creature },
+                "that enchantment's mana value" when phrase.ReadsTokenBatchAmount =>
+                    new QuantityDef.TargetPermanentManaValue(slot) { Noun = TargetNoun.Enchantment },
                 BodySum => new QuantityDef.BodyArithmetic(new QuantityDef.TargetPower(slot),
                     new QuantityDef.TargetPower(slot) { Toughness = true }, Difference: false),
                 ItsPower => new QuantityDef.TargetPower(slot),
@@ -76,6 +88,7 @@ internal static class ObjectAmountWords
             };
         if (phrase.ReadsPaidCreature)
         {
+            if (words == SacrificedCreatureManaValue) return new QuantityDef.SacrificedManaValue { Creature = true };
             if (words == SacrificedCreaturePower) return new QuantityDef.SacrificedPower();
             if (words == SacrificedCreatureToughness) return new QuantityDef.SacrificedToughness();
             if (words == ItsToughness && phrase.Referent == Referent.None)

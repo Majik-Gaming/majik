@@ -36,9 +36,14 @@ internal static class TargetControllerSpellGame
     internal sealed record Debt(int Life, string CountedLife, bool ForCaster, bool LosesCount, int Damage, int Tokens, string Token,
         string Size, string Colors, string Keyword, bool? SearchesTapped)
     {
+        internal bool CountedTokens { get; init; }
+
+        internal int TokensOwed(int counted) => CountedTokens ? counted : Tokens;
+
         internal int AmountOf(Permanent permanent)
         {
             var creature = permanent as Creature;
+            if (CountedTokens) return CurrentCharacteristics.ManaValue(permanent);
             var amount = CountedLife switch
             {
                 "its power" => Math.Max(0, creature!.GetEffectivePower()),
@@ -50,14 +55,15 @@ internal static class TargetControllerSpellGame
             return LosesCount ? -amount : amount;
         }
 
-        internal int LifeChange(int counted) => Life - Damage + counted;
+        internal int LifeChange(int counted) => Life - Damage + (CountedTokens ? 0 : counted);
     }
 
     internal static Debt Owed(string words)
     {
         var sentence = words.TrimEnd('.');
         var forCaster = sentence.Contains(". you gain ", StringComparison.OrdinalIgnoreCase)
-            || sentence.Contains(". you lose ", StringComparison.OrdinalIgnoreCase);
+            || sentence.Contains(". you lose ", StringComparison.OrdinalIgnoreCase)
+            || sentence.Contains(". create X ", StringComparison.OrdinalIgnoreCase);
         sentence = sentence[(sentence.LastIndexOf(". ", StringComparison.Ordinal) + 2)..];
         static int Count(string word) => word is "a" or "an" ? 1 : word == "two" ? 2
             : throw new InvalidOperationException($"The games do not count \"{word}\".");
@@ -65,7 +71,8 @@ internal static class TargetControllerSpellGame
             ? int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
 
         var made = Regex.Match(sentence,
-            @"creates (?<count>a|an|two) (?:(?<size>\d+/\d+) (?<colors>colorless|(?:white|blue|black|red|green)(?: and (?:white|blue|black|red|green))?) )?(?<token>[A-Z][A-Za-z ]*?) (?:creature )?tokens?(?: with (?<keyword>\w+))?$");
+            @"[Cc]reates? (?<count>a|an|two|X) (?:(?<size>\d+/\d+) (?<colors>colorless|(?:white|blue|black|red|green)(?: and (?:white|blue|black|red|green))?) )?(?<token>[A-Z][A-Za-z ]*?) (?:artifact )?(?:creature )?tokens?(?: with (?<keyword>\w+))?(?:, where X is that (?:artifact|creature|enchantment|permanent|spell)'s mana value)?$");
+        var countedTokens = made.Groups["count"].Value == "X";
         var searches = sentence.Contains("may search their library for a basic land card", StringComparison.Ordinal);
         var debt = new Debt(
             Number(Regex.Match(sentence, @"gains (\d+) life")) - Number(Regex.Match(sentence, @"loses (\d+) life")),
@@ -75,12 +82,15 @@ internal static class TargetControllerSpellGame
             sentence.Contains("lose life equal to ", StringComparison.OrdinalIgnoreCase)
                 || sentence.Contains("loses life equal to ", StringComparison.OrdinalIgnoreCase),
             Number(Regex.Match(sentence, @"deals (\d+) damage to that")),
-            made.Success ? Count(made.Groups["count"].Value) : 0,
+            made.Success && !countedTokens ? Count(made.Groups["count"].Value) : 0,
             made.Groups["token"].Value, made.Groups["size"].Value,
             made.Groups["colors"].Value == "colorless" ? "" : made.Groups["colors"].Value,
             made.Groups["keyword"].Value,
-            searches ? sentence.Contains("onto the battlefield tapped", StringComparison.Ordinal) : null);
-        (debt is { Life: 0, CountedLife: "", Damage: 0, Tokens: 0, SearchesTapped: null }).Should()
+            searches ? sentence.Contains("onto the battlefield tapped", StringComparison.Ordinal) : null)
+        {
+            CountedTokens = countedTokens,
+        };
+        (debt is { Life: 0, CountedLife: "", Damage: 0, Tokens: 0, CountedTokens: false, SearchesTapped: null }).Should()
             .BeFalse($"the games read \"{sentence}\"");
         return debt;
     }
@@ -134,10 +144,11 @@ internal static class TargetControllerSpellGame
             var owed = ReferenceEquals(player, recipient);
             before.Gained(player).Should().Be(owed ? debt.LifeChange(counted) : 0, $"{player.Name}'s life");
             var entered = before.NewFor(player);
-            entered.Should().HaveCount(owed ? debt.Tokens + (debt.SearchesTapped is null ? 0 : 1) : 0,
+            var tokens = debt.TokensOwed(counted);
+            entered.Should().HaveCount(owed ? tokens + (debt.SearchesTapped is null ? 0 : 1) : 0,
                 $"{player.Name}'s new permanents");
             if (!owed) continue;
-            foreach (var token in entered.Where(_ => debt.Tokens > 0))
+            foreach (var token in entered.Where(_ => tokens > 0))
             {
                 token.IsToken.Should().BeTrue();
                 token.Owner.Should().BeSameAs(player, "its creator owns it (CR 111.2)");
@@ -188,7 +199,9 @@ internal static class TargetControllerSpellGame
 
     internal static string ParagraphOf(CardEntity row) => row.OracleText!.Split('\n')
         .Select(line => Regex.Replace(line, @" \([^)]*\)", ""))
-        .Single(line => (line.StartsWith("Destroy target ", StringComparison.Ordinal)
+        .Single(line => line.Contains(". Create X ", StringComparison.Ordinal)
+            && line.Contains("'s mana value", StringComparison.Ordinal)
+            || (line.StartsWith("Destroy target ", StringComparison.Ordinal)
             || line.StartsWith("Exile target ", StringComparison.Ordinal))
             && (line.Contains("controller", StringComparison.Ordinal) || line.Contains(". You gain life equal to ", StringComparison.Ordinal)
                 || line.Contains(". You lose life equal to ", StringComparison.Ordinal)));
@@ -207,6 +220,11 @@ internal static class TargetControllerSpellGame
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var paragraph = ParagraphOf(row);
+        if (IsCounter(paragraph))
+        {
+            await TargetSpellBatchGame.Plays(row, paragraph, variant);
+            return;
+        }
         var debt = Owed(paragraph);
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);
@@ -256,7 +274,6 @@ internal static class TargetControllerSpellGame
         payment?.Zone.Should().Be(ZoneType.Graveyard);
         var target = chosen()!;
         var controller = target.Controller!;
-        var destroys = paragraph.StartsWith("Destroy", StringComparison.Ordinal);
         var damage = game.Record<DamageDealtEvent>();
 
         if (target is Creature && debt.CountedLife is "its power" or "its toughness")
@@ -275,12 +292,18 @@ internal static class TargetControllerSpellGame
         }
 
         (target.Zone == ZoneType.Battlefield).Should().BeFalse($"{name} removed its target");
-        if (!target.IsToken) target.Zone.Should().Be(destroys ? ZoneType.Graveyard : ZoneType.Exile);
+        if (!target.IsToken) target.Zone.Should().Be(Destination(paragraph));
         spell.Zone.Should().Be(ZoneType.Graveyard, "a finished instant or sorcery goes to its owner's graveyard (CR 608.2n)");
         if (debt.Damage > 0 && variant != Variant.Copy)
             damage.Should().ContainSingle(e => ReferenceEquals(e.TargetPlayer, controller))
                 .Which.SourceCard.Should().BeSameAs(spell, "the spell deals the damage (CR 120.7)");
     }
+
+    internal static bool IsCounter(string paragraph) => paragraph.StartsWith("counter ", StringComparison.OrdinalIgnoreCase);
+
+    internal static ZoneType Destination(string paragraph) =>
+        paragraph.StartsWith("destroy ", StringComparison.OrdinalIgnoreCase) ? ZoneType.Graveyard
+        : paragraph.StartsWith("return ", StringComparison.OrdinalIgnoreCase) ? ZoneType.Hand : ZoneType.Exile;
 
     internal const string Demonstrated = "Excavation Technique";
 
@@ -350,11 +373,12 @@ internal static class TargetControllerSpellGame
             var copyRecipient = debt.ForCaster ? copier : theirs;
             var originalOwed = ReferenceEquals(player, originalRecipient);
             var copyOwed = ReferenceEquals(player, copyRecipient);
-            var paid = originalOwed || copyOwed;
+            var search = debt.SearchesTapped is null ? 0 : 1;
             before.Gained(player).Should().Be((originalOwed ? debt.LifeChange(counted) : 0)
                 + (copyOwed ? debt.LifeChange(copyAmount) : 0), $"{player.Name}'s life");
             before.NewFor(player).Should().HaveCount(
-                paid ? debt.Tokens + (debt.SearchesTapped is null ? 0 : 1) : 0, $"{player.Name}'s new permanents");
+                (originalOwed ? debt.TokensOwed(counted) + search : 0)
+                + (copyOwed ? debt.TokensOwed(copyAmount) + search : 0), $"{player.Name}'s new permanents");
         }
     }
 
@@ -366,6 +390,11 @@ internal static class TargetControllerSpellGame
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         using var game = Table.New(Variant.Plain, ScenarioKit.Library);
         var (you, foe) = (game.Alice, game.Bob);
+        if (IsCounter(ParagraphOf(row)))
+        {
+            await TargetSpellBatchGame.TargetCountered(game, row);
+            return;
+        }
         game.SetTurn(you);
         await Board(game, BoardExtra(ParagraphOf(row)));
         await DeclareAttackers(game, you, foe, ParagraphOf(row));

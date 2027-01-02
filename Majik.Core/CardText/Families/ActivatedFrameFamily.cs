@@ -112,7 +112,8 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
             {
                 Text = instruction,
                 AnnouncesTargetComparisonX = costs.Any(SimpleActivationFamily.PaysTokenBatchX),
-                ReadsPaidCreature = instruction.Contains(" life equal to ", StringComparison.Ordinal)
+                ReadsPaidCreature = (instruction.Contains(" life equal to ", StringComparison.Ordinal)
+                    || TokenBatchCount.Starts(instruction) && ObjectAmountWords.NamesSacrificedCreature(instruction))
                     && ObjectAmountCosts.PaysOneCreature(costs),
             }, grammar);
         if (effect is null) return null;
