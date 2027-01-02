@@ -20,13 +20,13 @@ internal static class ConditionalTargetPolicy
     }
 
     /// <summary>The candidates <paramref name="instruction"/> would act on as the board is now; null when it checks nothing.</summary>
-    internal static List<object>? Passing(GameContext game, EffectDef? instruction, IEnumerable<object> candidates) => instruction switch
+    internal static List<object>? Passing(GameContext game, EffectDef? instruction, IEnumerable<object> candidates)
     {
-        EffectDef.Conditional { Condition: ConditionDef.TargetIs test } => Passing(game, test, candidates),
-        EffectDef.Destroy { Who: Affected.Target, OnlyWithManaValue: { Value.Printed: { } value } only } =>
-            [.. candidates.Where(candidate => candidate is Permanent permanent && only.Admits(permanent.GetEffectiveManaValue(), value))],
-        _ => null,
-    };
+        if (instruction is EffectDef.Conditional { Condition: ConditionDef.TargetIs test }) return Passing(game, test, candidates);
+        return instruction is EffectDef.Destroy { Who: Affected.Target, OnlyWithManaValue: { Value.Printed: { } value } only }
+            ? [.. candidates.Where(candidate => candidate is Permanent permanent && only.Admits(permanent.GetEffectiveManaValue(), value))]
+            : null;
+    }
 
     /// <summary>The candidates <paramref name="test"/> admits as the board is now.</summary>
     internal static List<object> Passing(GameContext game, ConditionDef.TargetIs test, IEnumerable<object> candidates)

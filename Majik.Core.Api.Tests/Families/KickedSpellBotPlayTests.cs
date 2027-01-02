@@ -1,4 +1,5 @@
 using Majik.Bot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
@@ -13,6 +14,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>What both bots do in one turn, at two and at four seats, with a spell whose kicker changes what it says: they pay
 /// where the kicked words do more on that board, aim at what the announced form can really hit, and keep a spell that would do
 /// nothing (CR 601.2b-c, 608.2c).</summary>
+[OwnCardRows("whether both bots pay the kicker on that board, and what they aim at")]
 public sealed class KickedSpellBotPlayTests
 {
     private const string Held = "";

@@ -123,17 +123,14 @@ internal static class KickedSpellWorth
         int TargetValue(EffectDef step, object candidate)
         {
             var value = JoinedTargetWorth.Score(step, game, candidate);
-            return step switch
-            {
-                // A card returned to the battlefield is not paid for again, a point for each mana.
-                EffectDef.ReturnFromGraveyard { To: ReturnTo.Battlefield } when value > 0 && candidate is ICard back =>
-                    value + SacrificeTradePolicy.CardValue(back) / 2,
-                // Alone, against a form that takes the card for good: its owner still has it (CR 400.3). A token is gone (CR 111.7).
-                EffectDef.ReturnToOwnersHand when step == effect && value > 0 && candidate is Permanent { IsToken: false } => (value + 1) / 2,
-                EffectDef.GrantKeywords when value > 0 && candidate is Permanent saved
-                    && TurnChangePolicy.SavesNow(step, saved, game) => SacrificeTradePolicy.Value(saved),
-                _ => value,
-            };
+            if (value <= 0) return value;
+            // A card returned to the battlefield is not paid for again, a point for each mana.
+            if (step is EffectDef.ReturnFromGraveyard { To: ReturnTo.Battlefield } && candidate is ICard back)
+                return value + SacrificeTradePolicy.CardValue(back) / 2;
+            // Alone, against a form that takes the card for good: its owner still has it (CR 400.3). A token is gone (CR 111.7).
+            if (step is EffectDef.ReturnToOwnersHand && step == effect && candidate is Permanent { IsToken: false }) return (value + 1) / 2;
+            return step is EffectDef.GrantKeywords && candidate is Permanent saved && TurnChangePolicy.SavesNow(step, saved, game)
+                ? SacrificeTradePolicy.Value(saved) : value;
         }
 
         double? Sum(IEnumerable<EffectDef> parts, ModeJudge.View view)
