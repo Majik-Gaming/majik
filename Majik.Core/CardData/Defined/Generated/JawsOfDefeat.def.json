@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "JawsOfDefeat", "name": "Jaws of Defeat",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Creature"}},
+      "effect": {"$type": "LoseLife", "who": "Target",
+        "amount": {"$type": "BodyArithmetic", "power": "TriggeringCreaturePower",
+          "toughness": {"$type": "TriggeringCreatureToughness", "saysIts": true},
+          "difference": true
+        }
+      },
+      "targets": [{"description": "target opponent"}]
+    }]
+  }]}
+}

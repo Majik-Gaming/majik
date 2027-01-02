@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tidy Conclusion	hash	fc1e40b13cbcd1b7	
+Tidy Conclusion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Instant
+Tidy Conclusion	1	CountedAmountReleaseSpellTests.LifeSpellsCountAtResolutionAndAfterAnEarlierInstruction, family:ordered-steps-spell(destroy target creature. You gain 1 life for each artifact you control)	Destroy target creature. You gain 1 life for each artifact you control.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Karn, Gilded Guardian	hash	886700985a2827b6	
+Karn, Gilded Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2/W}{2/U}{2/B}{2/R}{2/G} Legendary Artifact Creature — Golem 5/5
+Karn, Gilded Guardian	1	family:combat-keyword(vigilance;trample)	Vigilance, trample
+Karn, Gilded Guardian	2	family:triggered(enters;When ~ enters^ draw a card for each color among other artifacts you control.)	When Karn enters, draw a card for each color among other artifacts you control.
