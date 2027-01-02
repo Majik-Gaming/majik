@@ -324,6 +324,37 @@ public sealed class KickedReferencesInAGameTests
         Assert.Same(creatures == 0 ? null : artifact, result!.Value.Aim);
     }
 
+    // CR 115.1, 608.2c: the mana value is no part of the target. The spell is cast at anything and looks at it as it resolves.
+    [Theory]
+    [InlineData("Overload", false)]
+    [InlineData("Overload", true)]
+    [InlineData("Prohibit", false)]
+    [InlineData("Prohibit", true)]
+    public async Task ATooExpensiveObjectIsALegalTargetAndStays(string name, bool kicked)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        {
+            using var game = seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
+            var (you, foe) = (game.Alice, game.Players[^1]);
+            var big = game.Place(foe, name == "Overload" ? "Wurmcoil Engine" : "Craw Wurm", name == "Overload" ? ZoneType.Battlefield : ZoneType.Hand);
+            if (name == "Prohibit") game.PushSpell(foe, big);
+            var target = name == "Overload" ? (object)big : game.Services.Stack.Top!;
+            var spell = (Card)game.Place(you, name, ZoneType.Hand);
+            var kicker = PrintedCastCosts.Kicker(spell)!;
+            game.SetTurn(you);
+            game.AddMana(you, spell.ManaCost!);
+            if (kicked) game.AddMana(you, kicker.KickerCost.ToBraceString());
+            game.Script(you).QueueTargets([target]);
+
+            Assert.True(await game.ActAsync(you, new PriorityAction.CastSpell(spell, [], AdditionalCosts: kicked ? [kicker] : [])));
+            Assert.Contains(target, Assert.Single(game.Script(you).TargetRequestsSeen).LegalCandidates);
+            await game.ResolveAsync();
+
+            Assert.Equal(ZoneType.Graveyard, spell.Zone);
+            Assert.Equal(ZoneType.Battlefield, big.Zone);
+        }
+    }
+
     private static Card PlaceSpell(TestGame game, string name)
     {
         var printed = EmbeddedCardRepository.Shared.GetByName(name)!;

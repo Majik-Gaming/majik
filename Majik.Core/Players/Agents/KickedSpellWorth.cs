@@ -128,8 +128,8 @@ internal static class KickedSpellWorth
                 // A card returned to the battlefield is not paid for again, a point for each mana.
                 EffectDef.ReturnFromGraveyard { To: ReturnTo.Battlefield } when value > 0 && candidate is ICard back =>
                     value + SacrificeTradePolicy.CardValue(back) / 2,
-                // Its owner still has the card (CR 400.3). A token is gone (CR 111.7).
-                EffectDef.ReturnToOwnersHand when value > 0 && candidate is Permanent { IsToken: false } => (value + 1) / 2,
+                // Alone, against a form that takes the card for good: its owner still has it (CR 400.3). A token is gone (CR 111.7).
+                EffectDef.ReturnToOwnersHand when step == effect && value > 0 && candidate is Permanent { IsToken: false } => (value + 1) / 2,
                 EffectDef.GrantKeywords when value > 0 && candidate is Permanent saved
                     && TurnChangePolicy.SavesNow(step, saved, game) => SacrificeTradePolicy.Value(saved),
                 _ => value,
