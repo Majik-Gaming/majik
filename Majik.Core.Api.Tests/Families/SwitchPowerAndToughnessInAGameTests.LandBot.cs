@@ -14,7 +14,7 @@ public sealed partial class SwitchPowerAndToughnessInAGameTests
     [Theory, InlineData(false), InlineData(true)]
     public async Task BotsUseTheFreeSwitchOnceToIncreaseUnblockedDamage(bool client)
     {
-        using var game = Table.New(Variant.Plain, ScenarioKit.Library);
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: 4);
         var you = game.Alice;
         game.SetTurn(you);
         var land = (Permanent)game.Place(you, "Wandering Fumarole");

@@ -68,7 +68,7 @@ public sealed class LandAnimationQuotedActivationInAGameTests
 
         Assert.True(CurrentCharacteristics.HasType(land, CardType.Land));
         Assert.True(CurrentCharacteristics.HasType(land, CardType.Creature));
-        Assert.True(land.HasSubtype(CardSubtype.Elemental));
+        Assert.True(CurrentCharacteristics.HasSubtype(land, CardSubtype.Elemental));
         Assert.Equal(new[] { ManaColor.Blue, ManaColor.Red }, CurrentCharacteristics.Colors(land).OrderBy(color => color));
         Assert.Equal((1, 4), (land.GetEffectivePower(), land.GetEffectiveToughness()));
         var swap = Assert.Single(land.Abilities.OfType<ActivatedAbility>(), ability => ability.Label == Switch);
