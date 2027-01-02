@@ -1,5 +1,6 @@
 Battlegate Mimic
 Belligerent Yearling
+Bramblefort Fink
 Chariot of the Sun
 Crater Elemental
 Curious Colossus
@@ -11,8 +12,10 @@ Iron Man, Futurist Paragon
 Island of Wak-Wak
 Lizard, Connors's Curse
 Mirkwood Meditator
+Mirror Entity
 Nightsky Mimic
 PuPu UFO
+Reptil, Dinomorpher
 Restless Vinestalk
 Riptide Mangler
 Riverfall Mimic
@@ -26,4 +29,5 @@ Turtle-Duck
 Vhati il-Dal
 Wall of Tombstones
 Warkite Marauder
+Wings of Velis Vel
 Woodlurker Mimic

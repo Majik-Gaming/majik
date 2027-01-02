@@ -55,6 +55,25 @@ public sealed class BaseSizeBotInAGameTests
         }
     }
 
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(true, 4)]
+    [InlineData(false, 2)]
+    [InlineData(false, 4)]
+    public async Task TheBotKeepsTheIslandUntappedWhenTheOnlyFlyerAlreadyHasZeroPower(bool client, int seats)
+    {
+        using var game = Table(client, seats);
+        var you = game.Alice;
+        var island = (Permanent)game.Place(you, "Island of Wak-Wak");
+        game.Place(you, "Grizzly Bears");
+        var flyer = (Permanent)game.Place(game.Players[^1], "Ornithopter");
+
+        await game.RunTurnAsync(game.Players[^1]);
+
+        Assert.Equal(0, flyer.GetEffectivePower());
+        Assert.False(island.IsTapped);
+    }
+
     private static TestGame Table(bool client, int seats)
     {
         static TestSeat Seat() => new(Deck: [.. Enumerable.Repeat("Island", 10)]);

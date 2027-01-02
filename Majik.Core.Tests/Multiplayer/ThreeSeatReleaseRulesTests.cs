@@ -1,5 +1,6 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -10,6 +11,30 @@ namespace Majik.Core.Tests.Multiplayer;
 
 public sealed class ThreeSeatReleaseRulesTests
 {
+    [Fact]
+    [ThreeSeatProof("Curious Colossus", 1, OpponentWordings.TargetOpponent)]
+    public async Task TheColossusChangesOnlyCreaturesControlledByTheChosenOpponent()
+    {
+        using var game = new TestGame(carol: new());
+        var bobs = (Permanent)game.Place(game.Bob, "Air Elemental");
+        var carols = (Permanent)game.Place(game.Carol, "Air Elemental");
+        var carolsOther = (Permanent)game.Place(game.Carol, "Grizzly Bears");
+        game.Script(game.Alice).QueueTargets([game.Carol]);
+        await game.EnterAsync(game.Alice, "Curious Colossus");
+        await game.ResolveAsync();
+
+        // CR 608.2h and 611.2c: determine the affected group at resolution.
+        foreach (var changed in new[] { carols, carolsOther })
+        {
+            Assert.Equal((1, 1), (changed.GetEffectivePower(), changed.GetEffectiveToughness()));
+            Assert.True(CurrentCharacteristics.HasSubtype(changed, CardSubtype.Coward));
+        }
+        Assert.True(CurrentCharacteristics.HasSubtype(carols, CardSubtype.Elemental));
+        Assert.False(carols.HasEffectiveKeyword("Flying"));
+        Assert.Equal((4, 4), (bobs.GetEffectivePower(), bobs.GetEffectiveToughness()));
+        Assert.True(bobs.HasEffectiveKeyword("Flying"));
+    }
+
     [Fact]
     [ThreeSeatProof("Farsight Adept", 1, OpponentWordings.TargetOpponent)]
     public async Task TheAdeptAndItsThirdSeatTargetDrawInTurnOrder()

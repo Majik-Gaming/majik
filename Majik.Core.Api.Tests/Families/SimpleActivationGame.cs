@@ -991,6 +991,8 @@ internal sealed partial class SimpleActivationGame
         if (_instructionTarget is not ActivationTurnChangeBoard)
             _observeInstruction = _topOrder?.Watch() ?? _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
                 ?? _printed.Exiling?.Watch(_game, _you, _source);
+        if (_printed.SharedInstruction is { GivesYourCreaturesEveryType: true } types)
+            _observeInstruction = WatchGroupSize(types.Words);
         if (_printed.Detains && _instructionTarget is Permanent detained)
             _observeInstruction = _ =>
             {
@@ -1105,6 +1107,20 @@ internal sealed partial class SimpleActivationGame
 
         bool IsOffered() => OfferedPriorityActions.For(_game.Context(_you), _game.Services.Effects)
             .OfType<PriorityAction.ActivateAbility>().Any(action => ReferenceEquals(action.Ability, ability));
+    }
+
+    private Action<int> WatchGroupSize(string words)
+    {
+        var friend = (Permanent)_game.Place(_you, "Hill Giant");
+        var foe = (Permanent)_game.Place(InstructionGame.Opponent(_game, _you), "Grizzly Bears");
+        var affected = new[] { _source, friend }
+            .Select(creature => InstructionGame.WatchBaseSize(creature, words, AnnouncedX)).ToArray();
+        var spared = InstructionGame.WatchBaseSize(foe, words);
+        return times =>
+        {
+            foreach (var watch in affected) watch(times);
+            spared(0);
+        };
     }
 
     /// <summary>Costs are paid and nothing has happened yet (CR 601.2h, 602.2b).</summary>

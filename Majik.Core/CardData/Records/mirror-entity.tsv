@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mirror Entity	hash	1d4b4bde3a2e45b0	
+Mirror Entity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Shapeshifter 1/1
+Mirror Entity	1	family:changeling(changeling)	Changeling
+Mirror Entity	2	family:simple-activation(become-form;{X}: Until end of turn%2C creatures you control have base power and toughness X/X and gain all creature types.)	{X}: Until end of turn, creatures you control have base power and toughness X/X and gain all creature types.

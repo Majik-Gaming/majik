@@ -124,8 +124,11 @@ public static class TurnChangePolicy
             return GroupTapPolicy.WorthActivating(game, activation, frame, tap);
         var source = (Permanent)activation.Source;
         if (InstructionWorth.SizeSetBy(frame.Effect) is { } size && game.Self.Game is { } realGame)
-            return SizeServes(size, size.Who.Foreseen(activation, game), game,
-                frame.Timing.SorcerySpeed, InstructionWorth.SizeBasis(realGame));
+        {
+            var x = size.ReadsAnnouncedX ? ActivationTargetPreview.LargestX(activation, game, realGame.Services.Effects) : null;
+            return (!size.ReadsAnnouncedX || x > 0) && SizeServes(size, size.Who.Foreseen(activation, game), game,
+                frame.Timing.SorcerySpeed, InstructionWorth.SizeBasis(realGame), x);
+        }
         if (IsBriefForGroups(frame.Effect))
             return ((EffectDef.Instructions)frame.Effect).Steps.Any(step => step is EffectDef.Untap untap
                 ? UntapServesNow(untap, game, source)

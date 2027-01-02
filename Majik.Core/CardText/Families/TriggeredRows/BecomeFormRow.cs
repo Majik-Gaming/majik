@@ -67,6 +67,7 @@ internal sealed partial class BecomeFormRow : TriggerInstructionRow
     // CR 603.8: a state trigger fires again while its state holds, so its new form must be what ends the "if".
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
         effect is EffectDef.BecomeForm form
+        && !(trigger is TriggerDef.AttacksSelf && condition is ConditionDef.YouControlAtLeast)
         && (form is not { AddsTypes: true, Subject: Affected.ControlledByTarget } || trigger is TriggerDef.EntersSelf)
         && (trigger is not TriggerDef.ControlState
             || condition is ConditionDef.SourceCardType { Type: CardType.Enchantment }

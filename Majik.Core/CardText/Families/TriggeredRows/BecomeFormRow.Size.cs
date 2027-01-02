@@ -26,6 +26,10 @@ internal sealed partial class BecomeFormRow
     private const string AndSetSize = ", and has base ";
     private const string Bound = " for as long as ";
     private const string Unblockable = " and can't be blocked this turn";
+    private const string GainAllCreatureTypes = " and gain all creature types";
+    private const string GainsAllCreatureTypes = ", gains all creature types, and gains ";
+    private const string YourCreatures = "creatures you control";
+    private const string OpponentsCreatures = "creatures your opponents control";
 
     // The old temporary type form still has its own proof partition. Fixed sizing and explicitly based forms
     // share this clause across a spell, trigger, activation and the steps of a spell (CR 608.2c, 613.4b).
@@ -86,6 +90,10 @@ internal sealed partial class BecomeFormRow
         }
         var loss = match.Groups["lose"].Success;
         var tail = match.Groups["rest"].Value;
+        var gainsTypes = tail.StartsWith(GainsAllCreatureTypes, StringComparison.Ordinal);
+        var groupGainsTypes = tail == GainAllCreatureTypes;
+        if (gainsTypes) tail = " and gains " + tail[GainsAllCreatureTypes.Length..];
+        if (groupGainsTypes) tail = "";
         var lossAfterSize = tail.StartsWith(TrailingLoss, StringComparison.Ordinal);
         if (lossAfterSize) tail = tail[TrailingLoss.Length..];
         var addsTypes = tail == AddsTypes;
@@ -112,6 +120,10 @@ internal sealed partial class BecomeFormRow
             return null;
         var shape = match.Groups["form"].Value;
         var choose = match.Groups["choice"].Success;
+        if (gainsTypes && (who is not Affected.Target || keywords.Count != 1)
+            || groupGainsTypes && (who is not Affected.Each || subject != YourCreatures)
+            || (gainsTypes || groupGainsTypes) && (!durationFirst || nextTurn || shape.Length > 0 || loss
+                || p is null || p != t)) return null;
         if (choose && (who is not Affected.Target || !durationFirst || nextTurn || shape.Length != 0
             || p is not QuantityDef.Fixed || loss || lossAfterSize || keywords.Count != 0)) return null;
         if (shape.Length > 0 && (p is null || t is null)) return null;
@@ -129,6 +141,7 @@ internal sealed partial class BecomeFormRow
             LosesAbilities = loss || lossAfterSize,
             LossAfterSize = lossAfterSize,
             AddsTypes = addsTypes || addedShape is not null,
+            GainsAllCreatureTypes = gainsTypes || groupGainsTypes,
             Keywords = keywords,
             KeywordsWithoutGains = bareGrant,
             RepeatsDuration = repeat,
@@ -169,7 +182,7 @@ internal sealed partial class BecomeFormRow
             return TapEffectFamily.ReadGroup(phrase with { Text = "tap " + group }, session)?.Who;
         }
         return EffectPhrases.Subject(session, phrase, noun)
-            ?? (words == "creatures your opponents control"
+            ?? (words is YourCreatures or OpponentsCreatures
                 ? AffectedGroupFamily.ReadSweepGroup("all " + words, phrase.Card) : null);
     }
 
@@ -182,9 +195,9 @@ internal sealed partial class BecomeFormRow
             if (TapEffectFamily.GroupWords(controlled, renderer.Target) is not { } words) return null;
             return words.StartsWith("tap all ", StringComparison.Ordinal) ? words[8..] : words[4..];
         }
-        if (who is Affected.Each each
-            && AffectedGroupFamily.PrintSweepGroup(each) == "all creatures your opponents control")
-            return "creatures your opponents control";
+        if (who is Affected.Each each && AffectedGroupFamily.PrintSweepGroup(each) is { } group
+            && group is "all " + YourCreatures or "all " + OpponentsCreatures)
+            return group[4..];
         return who.InstructionWords(renderer);
     }
 
@@ -285,6 +298,13 @@ internal sealed partial class BecomeFormRow
             ? (form.KeywordsWithoutGains ? And : " and gains ")
                 + EffectPhrases.KeywordList(renderer, Seq.Of(form.Keywords.Select(keyword => new AbilityDef.Keyword(keyword)).ToArray()))
             : "";
+        if (form.GainsAllCreatureTypes)
+        {
+            if (who is Affected.Each && keywords.Length == 0) keywords = GainAllCreatureTypes;
+            else if (who is Affected.Target && keywords.StartsWith(" and gains ", StringComparison.Ordinal))
+                keywords = GainsAllCreatureTypes + keywords[" and gains ".Length..];
+            else return null;
+        }
         var after = form.LossAfterSize ? TrailingLoss : form.AddsTypes ? AddsTypes : "";
         if (form.KeywordsFirst) return $"{prefix}{subject}{keywords[4..]} and {change} {size}{suffix}";
         return $"{prefix}{subject} {loss}{change} {size}{(form.RepeatsDuration ? EndsThisTurn : "")}{after}{keywords}{suffix}"

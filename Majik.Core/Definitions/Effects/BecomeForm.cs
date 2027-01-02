@@ -88,6 +88,7 @@ public abstract partial record EffectDef
         public bool LossAfterSize { get; init; }
 
         public bool AddsTypes { get; init; }
+        public bool GainsAllCreatureTypes { get; init; }
 
         public Seq<ManaColor> Colors { get; init; }
 
@@ -190,6 +191,7 @@ public abstract partial record EffectDef
             else if (Type is not null || Subtypes.Count > 0)
                 Register(TypeEffects.Becomes(source, Type, Subtypes, EndsThisTurn,
                     EndsThisTurn && !SaysBaseSize ? [.. Keywords] : null));
+            if (GainsAllCreatureTypes) Register(TypeEffects.GrantEveryCreatureTypeForTurn(source));
             if (Colors.Count > 0) Register(ColorEffects.BecomesColors(source, Colors, EndsThisTurn));
             if (LosesAbilities)
                 Register(EndsThisTurn ? AbilityEffects.LoseAllUntilEndOfTurn(source) : AbilityEffects.LoseAll(source));
@@ -285,6 +287,7 @@ public abstract partial record EffectDef
             if (LosesAbilities) set.Add("LosesAbilities = true");
             if (LossAfterSize) set.Add("LossAfterSize = true");
             if (AddsTypes) set.Add("AddsTypes = true");
+            if (GainsAllCreatureTypes) set.Add("GainsAllCreatureTypes = true");
             if (Colors.Count > 0)
                 set.Add($"Colors = Seq.Of({string.Join(", ", Colors.Select(color => $"ManaColor.{color}"))})");
             if (ArtifactCreature) set.Add("ArtifactCreature = true");
