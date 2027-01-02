@@ -957,7 +957,10 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             game.Services.Triggers.Withdraw(game.Services.Triggers.QueuedSince(mark));
             var copy = Majik.Core.Tokens.TokenFactory.CreateCopies(staged, table.You, zones: game.Services.Zones,
                 auraEntry: AttachmentFor(table.You)).Single();
+            var copied = game.Services.Triggers.PendingCount;
             game.Services.Zones.MoveCard(staged, ZoneType.Battlefield, ZoneType.Exile);
+            // The departure of the original is fixture cleanup, even if the same line watches entry and departure.
+            game.Services.Triggers.Withdraw(game.Services.Triggers.QueuedSince(copied).Where(firing => firing.Source == staged).ToArray());
             return copy;
         }
         return EnterFor(table.You);

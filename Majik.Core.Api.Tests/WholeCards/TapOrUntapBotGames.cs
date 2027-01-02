@@ -1,4 +1,5 @@
 using Majik.Bot;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
@@ -128,6 +129,103 @@ public sealed class TapOrUntapBotGames
         await game.ResolveAsync();
         Assert.Equal(1, attacker.Counters.Count(CounterType.MinusOneMinusOne));
         Assert.True(attacker.IsTapped);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnatomistReadiesABlockerThatSurvivesInsteadOfChumpBlocking(bool desktop)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        var anatomist = Put(game, you, "Vedalken Anatomist");
+        var spider = Put(game, you, "Giant Spider");
+        var attacker = Put(game, foe, "Grizzly Bears");
+        spider.Tap();
+        attacker.Tap();
+        you.SetLifeTotal(2);
+        game.SetTurn(foe, StepStateType.DeclareAttackers);
+        LiveAttack.Declare(foe, you, attacker);
+        game.AddMana(you, "CCU");
+
+        var bot = SeatBot(game, desktop);
+        var action = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.True(await game.ActAsync(you, action));
+        var ability = Assert.IsAssignableFrom<ActivatedAbility>(game.Services.Stack.Top);
+        Assert.Same(spider, Assert.Single(Assert.Single(ability.ChosenTargets!)));
+        await game.ResolveAsync();
+
+        Assert.True(anatomist.IsTapped && attacker.IsTapped);
+        Assert.False(spider.IsTapped);
+        Assert.Equal(1, spider.Counters.Count(CounterType.MinusOneMinusOne));
+        Assert.True(spider.GetEffectiveToughness() > attacker.GetEffectivePower());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TricksterSpendsASpareLandAndKeepsANeededOne(bool desktop)
+    {
+        foreach (var surplus in new[] { false, true })
+        {
+            using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+            var you = game.Alice;
+            var foe = game.Players[^1];
+            var mage = Put(game, you, "Trickster Mage");
+            var attacker = Put(game, foe, "Grizzly Bears");
+            if (surplus)
+                for (var i = 0; i < 3; i++)
+                    Put(game, you, "Island").Tap();
+            var discard = game.Place(you, "Island", ZoneType.Hand);
+            game.SetTurn(foe, StepStateType.BeginningOfCombat);
+            game.AddMana(you, "U");
+            var bot = SeatBot(game, desktop);
+
+            var action = await bot.ChoosePriorityActionAsync(game.Context(you));
+            if (surplus)
+            {
+                Assert.IsType<PriorityAction.ActivateAbility>(action);
+                Assert.True(await game.ActAsync(you, action));
+                await game.ResolveAsync();
+                Assert.Equal(ZoneType.Graveyard, discard.Zone);
+                Assert.True(mage.IsTapped && attacker.IsTapped);
+            }
+            else
+            {
+                Assert.Equal(PriorityAction.Pass, action);
+                Assert.Equal(ZoneType.Hand, discard.Zone);
+                Assert.False(mage.IsTapped || attacker.IsTapped);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TwiddleWaitsForTheChangeAlreadyOnTheStack(bool desktop)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        var attacker = Put(game, you, "Hill Giant");
+        var blocker = Put(game, foe, "Grizzly Bears");
+        foe.SetLifeTotal(3);
+        game.SetTurn(you, StepStateType.DeclareAttackers);
+        LiveAttack.Declare(you, foe, attacker);
+        attacker.Tap();
+        var first = game.Place(you, "Twiddle", ZoneType.Hand);
+        game.AddMana(you, "UU");
+        var bot = SeatBot(game, desktop);
+
+        var action = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Same(first, action.Card);
+        Assert.True(await game.ActAsync(you, action));
+        var second = game.Place(you, "Twiddle", ZoneType.Hand);
+        Assert.Equal(PriorityAction.Pass, await bot.ChoosePriorityActionAsync(game.Context(you)));
+        await game.ResolveAsync();
+        Assert.True(blocker.IsTapped);
+        Assert.Equal(ZoneType.Hand, second.Zone);
     }
 
     [Theory]

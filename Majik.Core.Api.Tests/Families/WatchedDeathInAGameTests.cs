@@ -608,8 +608,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 && SelfBecomesTargetEventGame.SubtypesOf(product.Head) is { Length: > 0 } kinds)
                 fixture.WithSubtypes(kinds);
             if (frame is not null) fixture.WithAbility(frame);
+            var half = sourceLeaves && product.Event is SelfEntryOrLeaveEventGame ? 1 : 0;
             var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice),
-                product.Event.StartsIn(0));
+                product.Event.StartsIn(half));
             return PlayProductLine(game, game.Alice, source, product, sourceLeaves);
         }
         if ((doubled || sourceLeaves) && TriggeredLineFamily.Frame(printed) is { } expected
@@ -823,7 +824,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             && instruction != UpToGoadInstructionGame.PlayerGroup && controlCondition is null && damageCondition is null && !returnToHand
             && frame.When is not TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers }
             && frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
-                or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget or TriggerDef.PlayerDiscards { AcrossPlayers: true }
+                 or TriggerDef.LeavesSelf or TriggerDef.EntersOrLeavesSelf or TriggerDef.BecomesTarget
+                 or TriggerDef.PlayerDiscards { AcrossPlayers: true }
                 or TriggerDef.ObjectLeaves { GraveyardOf: not null }
                 or TriggerDef.DamageReceivedSelf or TriggerDef.WatchedDamage or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep
                 or TriggerDef.CastOrAttacksSelf or TriggerDef.ActionCompleted or TriggerDef.DungeonCompleted or TriggerDef.BecomesTapped { Untapped: true }
@@ -837,7 +839,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     || frame.When is TriggerDef.LifeGain && frame.Effect is EffectDef.LoseLife))
             && on is not (WatchedCombatDamageRow or GroupCombatDamageRow or AttachedCombatDamageRow or AttachedDamageRow)
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.BecomeForm or EffectDef.DealDamageTogether
-                or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd } or EffectDef.DoubleSourcePower)
+                 or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd } or EffectDef.DoubleSourcePower
+                 or EffectDef.TapOrUntap)
             && !(frame.When is TriggerDef.AttacksSelf or TriggerDef.CombatDamageSelf && frame.Effect is EffectDef.ExileTopForPlay)
             && !(frame.When is TriggerDef.CombatDamageSelf && words.TrimEnd('.') == DestroyTargetInstructionGame.DamagedPlayersArtifact)
             && frame is not { When: TriggerDef.YourCreatureSubtypeHitsAPlayer,
@@ -866,7 +869,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (frame.If is not null && controlCondition is null && damageCondition is null) return null;
             words = words.Replace("~", "this creature", StringComparison.Ordinal);
         }
-        if (frame.When is TriggerDef.ActionCompleted
+        if (frame.When is TriggerDef.ActionCompleted or TriggerDef.EntersOrLeavesSelf
             || frame.When is TriggerDef.BecomesTarget && words.StartsWith("~ deals ", StringComparison.Ordinal))
             words = words.Replace("~", "this creature", StringComparison.Ordinal);
         if (frame.If is ConditionDef.SourceInZone { Zone: ZoneType.Graveyard })
@@ -932,7 +935,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     || noun.EndsWith("'s toughness", StringComparison.Ordinal));
         if (sourceBody && source.IsPresentOnBattlefield) ObjectAmountWitness.SeparateBody(game, source);
         if (tapped) source.Tap();
-        if (words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal))
+        if (then is not TapOrUntapInstructionGame && words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal))
             for (var pick = 0; pick < (on is WatchedCombatDamageEventGame
                 || on is WatchedEntryEventGame && then is GainControlInstructionGame ? 2 : 1); pick++)
                 game.Script(you).QueueYesNo(true);
@@ -1005,6 +1008,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         else if (on is WatchedDepartureEventGame departure)
             await departure.Cause(game, you, source, head, Watch,
                 beforeResolution: sourceLeaves ? () => game.Leave(source, ZoneType.Exile) : null, checkOwnDeath: !sourceLeaves);
+        else if (sourceLeaves && on is SelfEntryOrLeaveEventGame)
+            await on.CauseHalf(1, game, you, source, head, Watch);
         else if (enter is null)
             await on.Cause(game, you, source, head, Watch);
         else

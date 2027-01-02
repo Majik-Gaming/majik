@@ -453,7 +453,8 @@ public sealed partial class StaticGrantLinesInAGameTests
             ? (Permanent)game.Place(you, "Metallic Sliver")
             : null;
         var namesDefender = quote.Contains("tap target creature defending player controls", StringComparison.Ordinal);
-        var tapped = namesDefender || quote.Contains("tap target creature an opponent controls", StringComparison.Ordinal)
+        var tapOrUntap = quote.Contains("you may tap or untap target permanent", StringComparison.Ordinal);
+        var tapped = namesDefender || tapOrUntap || quote.Contains("tap target creature an opponent controls", StringComparison.Ordinal)
             ? (Permanent)game.Place(foe, "Metallic Sliver")
             : null;
         var otherDefenderCreature = namesDefender ? (Permanent)game.Place(foe, "Grizzly Bears") : null;
@@ -494,6 +495,7 @@ public sealed partial class StaticGrantLinesInAGameTests
                 LiveAttack.Declare(you, foe, bearer, other);
             }
             if (tapped is not null) game.Script(you).QueueTargets([tapped]);
+            if (tapOrUntap) game.Script(you).QueueChoice(options => options.Where(option => Equals(option, "Tap")).ToArray());
             game.Services.EventBus.Publish(new CreatureAttacksEvent((Creature)bearer, foe));
         }
         else if (Starts(SelfTargetedHead))

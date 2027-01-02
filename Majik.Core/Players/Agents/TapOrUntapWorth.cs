@@ -30,10 +30,10 @@ internal static class TapOrUntapWorth
         return false;
     }
 
-    internal static int Value(GameContext game, Permanent target, Permanent? spent = null, IReadOnlyList<ICost>? costs = null)
+    internal static int Value(GameContext game, Permanent target, Permanent? spent = null, IReadOnlyList<ICost>? costs = null, int shrink = 0)
     {
         if (!target.IsPresentOnBattlefield || target.Controller is not { IsInGame: true } controller
-            || target == spent) return 0;
+            || target == spent || shrink > 0 && SacrificeGain.ShrinksToDeath(target, shrink)) return 0;
         if (target.IsTapped)
         {
             if (controller != game.Self || SacrificeSituation.IsDoomed(target)) return 0;
@@ -42,7 +42,7 @@ internal static class TapOrUntapWorth
             if (stun == 0)
             {
                 var power = UntapWorth.AttackersItCouldBlock(game, target)
-                    .Select(attacker => BlockingValue(target, attacker)).DefaultIfEmpty().Max();
+                    .Select(attacker => BlockingValue(target, attacker, shrink)).DefaultIfEmpty().Max();
                 if (power > 0) return power;
             }
             var useful = UntapWorth.For(game, target, costs ?? [], permanent => permanent == spent);
@@ -81,16 +81,19 @@ internal static class TapOrUntapWorth
         }
     }
 
-    internal static int BlockingValue(Permanent blocker, Permanent attacker)
+    internal static int BlockingValue(Permanent blocker, Permanent attacker, int shrink = 0)
     {
         var power = attacker.CombatDamagePower();
         if (power <= 0) return 0;
-        var trades = blocker.CombatDamagePower() >= attacker.GetEffectiveToughness();
-        return 2 + power + (trades ? 2 : 0);
+        var kills = blocker.CombatDamagePower() - shrink >= attacker.GetEffectiveToughness() - attacker.MarkedDamage;
+        var survives = blocker.GetEffectiveToughness() - blocker.MarkedDamage - shrink > power;
+        var lethal = power >= blocker.Controller?.LifeTotal;
+        return 2 + power + (kills ? 2 : 0) + (survives ? 3 : -3) + (lethal ? 8 : 0);
     }
 
-    internal static bool Pending(GameContext game, Permanent target)
+    internal static HashSet<Permanent>? PendingTargets(GameContext game)
     {
+        HashSet<Permanent>? pending = null;
         foreach (var entry in game.Stack.ObjectsTopFirst)
         {
             if (entry.Controller != game.Self || entry.IsResolving) continue;
@@ -103,30 +106,30 @@ internal static class TapOrUntapWorth
             };
             if (effect is null || targets is null) continue;
             for (var slot = 0; slot < targets.Count; slot++)
-                if ((Affects(effect, slot) || effect is EffectDef.Tap or EffectDef.Untap && effect.JoinedTargetSlot == slot)
-                    && targets[slot].Contains(target)) return true;
+                if (Affects(effect, slot) || effect is EffectDef.Tap or EffectDef.Untap && effect.JoinedTargetSlot == slot)
+                    foreach (var candidate in targets[slot])
+                        if (candidate is Permanent target) (pending ??= []).Add(target);
         }
-        return false;
+        return pending;
     }
 
     internal static int Aim(GameContext game, EffectDef effect, Permanent target, int slot,
         Permanent? spent = null, IReadOnlyList<ICost>? costs = null)
     {
-        var change = Value(game, target, spent, costs);
-        if (effect is not EffectDef.Sequence sequence) return change;
+        if (effect is not EffectDef.Sequence sequence) return Value(game, target, spent, costs);
         foreach (var step in sequence.Steps)
         {
             if (step is not EffectDef.PutCounters { Who: Affected.Target who } counters || who.Slot != slot) continue;
             var placement = CounterPlacementWorth.Project(target, game.Self, counters);
-            if (placement == 0 && counters.Counter == CounterType.MinusOneMinusOne
-                && target.Controller is { } foe && ContextOpponents.AreOpposed(game.Self, foe)
-                && game.Combat?.AttackOf(target)?.Target.DefendingPlayer == game.Self.Id
-                && target.CombatDamagePower() > 0
+            var shrink = counters.Counter == CounterType.MinusOneMinusOne
                 && Services.CountersService.CanPut(new CounterAddIntent(target, counters.Counter, counters.Count)
-                    { PutBy = game.Self, ByEffect = true }))
-                placement = counters.Count;
-            return change + placement;
+                    { PutBy = game.Self, ByEffect = true }) ? counters.Count : 0;
+            if (placement == 0 && shrink > 0
+                && target.Controller is { } foe && ContextOpponents.AreOpposed(game.Self, foe)
+                && game.Combat?.AttackOf(target)?.Target.DefendingPlayer == game.Self.Id)
+                placement = Math.Min(shrink, Math.Max(0, target.CombatDamagePower()));
+            return Value(game, target, spent, costs, shrink) + placement;
         }
-        return change;
+        return Value(game, target, spent, costs);
     }
 }
