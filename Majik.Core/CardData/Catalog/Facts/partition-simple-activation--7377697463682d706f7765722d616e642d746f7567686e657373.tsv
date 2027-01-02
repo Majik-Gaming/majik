@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	switch-power-and-toughness	Baseline	passed	SimpleActivationProofTests.SwitchesPowerAndToughness	-
+simple-activation	switch-power-and-toughness	ControlChange	passed	SimpleActivationProofTests.SwitchesUnderAnotherController	-
+simple-activation	switch-power-and-toughness	LastKnownInformation	passed	SimpleActivationProofTests.SwitchUsesTheOriginalObjectAfterTheSourceLeaves	-
+simple-activation	switch-power-and-toughness	ThreeSeats	passed	SimpleActivationProofTests.SwitchesAtThreeSeats	-
+simple-activation	switch-power-and-toughness	Replacement	passed	SimpleActivationProofTests.SwitchesWithAGraveyardReplacementInPlay	-
+simple-activation	switch-power-and-toughness	Copy	passed	SimpleActivationProofTests.SwitchesAsACopy	-

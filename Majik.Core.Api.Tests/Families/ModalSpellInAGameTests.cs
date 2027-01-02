@@ -192,6 +192,9 @@ public sealed partial class ModalSpellInAGameTests
             var helps = mode.Effect.DescribeRecipientChange() is { Helps: true };
             var pick = (mode.Text.StartsWith("Untap ", StringComparison.Ordinal)
                 ? pool.FirstOrDefault(c => c is Permanent { IsTapped: true }) : null)
+                ?? (mode.Text.StartsWith("Switch ", StringComparison.Ordinal)
+                    ? pool.OfType<Permanent>().FirstOrDefault(body => !used.Contains(body)
+                        && body.GetEffectivePower() != body.GetEffectiveToughness()) : null)
                 // "... if it's blue": any permanent may be aimed at, so the proof takes one of that color (CR 608.2c).
                 ?? (mode.Text.Split(" if it's ") is [_, var color]
                     ? pool.FirstOrDefault(c => c is Permanent body && !OwnedBy(c, game.Alice)

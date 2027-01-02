@@ -301,6 +301,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
+        if (SwitchPowerAndToughnessInAGameTests.IsSwitchThenDraw(printed))
+        {
+            foreach (var seats in new[] { 2, 4 })
+                await SwitchPowerAndToughnessInAGameTests.PlaySwitchThenDraw(name, seats, losesTarget: false);
+            return;
+        }
         if (printed == CountedTapThenScry)
         {
             foreach (var seats in new[] { 2, 4 })

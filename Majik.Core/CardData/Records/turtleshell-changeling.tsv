@@ -1,0 +1,5 @@
+card	line	proved by	text
+Turtleshell Changeling	hash	f6143912b25d4a75	
+Turtleshell Changeling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Shapeshifter 1/4
+Turtleshell Changeling	1	family:changeling(changeling)	Changeling
+Turtleshell Changeling	2	family:simple-activation(switch-power-and-toughness;{1}{U}: Switch this creature's power and toughness until end of turn.)	{1}{U}: Switch this creature's power and toughness until end of turn.

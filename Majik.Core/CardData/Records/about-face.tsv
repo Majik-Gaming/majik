@@ -1,0 +1,4 @@
+card	line	proved by	text
+About Face	hash	830a5c34c5d538de	
+About Face	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+About Face	1	family:spell-instruction(switch-power-and-toughness;switch target creature's power and toughness until end of turn)	Switch target creature's power and toughness until end of turn.

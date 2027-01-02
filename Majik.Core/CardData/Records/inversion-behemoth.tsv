@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inversion Behemoth	hash	ac1f604ea06e128e	
+Inversion Behemoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{C}{C} Creature — Eldrazi 2/9
+Inversion Behemoth	1	family:triggered(watched-event;At the beginning of combat on your turn^ switch the power and toughness of each of any number of target creatures until end of turn.)	At the beginning of combat on your turn, switch the power and toughness of each of any number of target creatures until end of turn.

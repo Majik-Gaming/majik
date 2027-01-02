@@ -869,7 +869,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             && on is not (WatchedCombatDamageRow or GroupCombatDamageRow or AttachedCombatDamageRow or AttachedDamageRow)
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.BecomeForm or EffectDef.DealDamageTogether
                 or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd } or EffectDef.DoubleSourcePower
-                or EffectDef.MayPay { Price: CostDef.ReturnPermanents }
+                or EffectDef.SwitchPowerAndToughness or EffectDef.MayPay { Price: CostDef.ReturnPermanents }
                 or EffectDef.ReturnChosenToOwnersHand { Who: Drawers.TriggeringPlayer })
             && frame.Effect is not EffectDef.Instructions { Steps: [EffectDef.Untap, EffectDef.BecomeForm] }
             && frame.Effect is not EffectDef.InsteadIf { Usually: EffectDef.BecomeForm, Instead: EffectDef.BecomeForm }
@@ -902,9 +902,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (frame.If is not null && controlCondition is null && damageCondition is null) return null;
             words = words.Replace("~", "this creature", StringComparison.Ordinal);
         }
-        if (frame.When is TriggerDef.ActionCompleted
-            || frame.When is TriggerDef.BecomesTarget && words.StartsWith("~ deals ", StringComparison.Ordinal)
-            || frame.Effect is EffectDef.MayPay { Price: CostDef.ReturnPermanents, Then: EffectDef.RestrictCombat })
+        if (frame.Effect is EffectDef.SwitchPowerAndToughness
+                or EffectDef.MayPay { Price: CostDef.ReturnPermanents, Then: EffectDef.RestrictCombat }
+            || frame.When is TriggerDef.ActionCompleted
+            || frame.When is TriggerDef.BecomesTarget && words.StartsWith("~ deals ", StringComparison.Ordinal))
             words = words.Replace("~", "this creature", StringComparison.Ordinal);
         if (frame.If is ConditionDef.SourceInZone { Zone: ZoneType.Graveyard })
         {
@@ -971,7 +972,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (tapped) source.Tap();
         if (words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal))
             for (var pick = 0; pick < (on is WatchedCombatDamageEventGame
-                || on is WatchedEntryEventGame && then is (BecomeFormInstructionGame or GainControlInstructionGame) ? 2 : 1); pick++)
+                || on is WatchedEntryEventGame && then is (BecomeFormInstructionGame or GainControlInstructionGame)
+                || on is (WatchedEntryEventGame or YourCastEventGame) && then is SwitchPowerAndToughnessInstructionGame ? 2 : 1); pick++)
                 game.Script(you).QueueYesNo(true);
         then.ArrangeFor(on, game, you, source, head, words);
         Action<int> Watch() => Observe(allowDeparture: true);

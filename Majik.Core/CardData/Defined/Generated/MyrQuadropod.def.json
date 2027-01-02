@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MyrQuadropod", "name": "Myr Quadropod",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Myr"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}],
+      "effect": {"$type": "SwitchPowerAndToughness",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

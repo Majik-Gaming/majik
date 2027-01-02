@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mannichi, the Fevered Dream	hash	1e079df9b27bc644	
+Mannichi, the Fevered Dream	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Spirit 1/2
+Mannichi, the Fevered Dream	1	family:simple-activation(switch-power-and-toughness;{1}{R}: Switch each creature's power and toughness until end of turn.)	{1}{R}: Switch each creature's power and toughness until end of turn.

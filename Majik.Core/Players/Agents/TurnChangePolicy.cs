@@ -411,7 +411,7 @@ public static class TurnChangePolicy
         static bool ChangesCombat(EffectDef instruction) =>
             ChangesTheTurn(instruction) || IsBrief(instruction, aimed: true)
             || QuotedGrantWorth.Lending(instruction) is not null || AnnouncedTokenPolicy.Protection(instruction) is not null
-            || InstructionWorth.SizeSetBy(instruction) is not null;
+            || InstructionWorth.SizeSetBy(instruction) is not null || SwitchPowerAndToughnessPolicy.Find(instruction) is not null;
     }
 
     /// <summary>Whether the change in <paramref name="request"/> is useful now on <paramref name="candidate"/>,

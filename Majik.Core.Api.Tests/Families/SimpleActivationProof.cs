@@ -105,7 +105,9 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                     : line.Contains("gains control of this artifact", StringComparison.Ordinal)
                         ? CardDefinition.Artifact(name, "{1}")
                     // The fixture must survive the spare -1/-1 counters stocked to pay a counter-removal cost.
-                    : CardDefinition.Creature(name, fixtureMana, 2, line.Contains("-1/-1 counter", StringComparison.Ordinal) ? 7 : 2);
+                    : CardDefinition.Creature(name, fixtureMana, 2, FixtureToughness());
+        int FixtureToughness() => line.Contains("-1/-1 counter", StringComparison.Ordinal) ? 7
+            : PartitionOf(original) == SwitchPowerAndToughnessRow.Partition ? 3 : 2;
         foreach (var (word, type) in new[] { ("this artifact", CardType.Artifact), ("this enchantment", CardType.Enchantment),
             ("this land", CardType.Land), ("other enchantments", CardType.Enchantment) })
             if (line.Contains(word, StringComparison.OrdinalIgnoreCase)) builder.WithType(type);
@@ -258,6 +260,12 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                     ? "target creature" : "target artifact";
                 yield return With(costs + effect[..target.Index] + altered + effect[(target.Index + target.Length)..]);
             }
+        }
+        else if (partition == SwitchPowerAndToughnessRow.Partition)
+        {
+            var subject = instruction.Contains("each creature's", StringComparison.Ordinal) ? "this creature" : "each creature";
+            var ending = restriction < 0 ? "" : effect[restriction..];
+            yield return With($"{costs}: Switch {subject}'s power and toughness until end of turn.{ending}");
         }
         else if (instruction.TrimEnd('.') == PrintedActivation.ReturnForIndestructible)
         {

@@ -1,0 +1,23 @@
+# Spells and abilities switch the current power and toughness through cleanup.
+About Face
+Aeromoeba
+Aquamoeba
+Calcite Snapper
+Crag Puca
+Crookclaw Transmuter
+Dwarven Thaumaturgist
+Flatman
+Fluxcharger
+Inside Out
+Inversion Behemoth
+Mannichi, the Fevered Dream
+Merfolk Thaumaturgist
+Myr Quadropod
+Phantasmal Fiend
+Transmutation
+Turtleshell Changeling
+Twisted Image
+Twisted Reflection
+Valakut Fireboar
+Wandering Fumarole
+Windreaver

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CalciteSnapper", "name": "Calcite Snapper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Turtle"], "power": 1, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Shroud"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "SwitchPowerAndToughness",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "optional": true, "word": "Landfall"
+      }
+    ]
+  }]}
+}
