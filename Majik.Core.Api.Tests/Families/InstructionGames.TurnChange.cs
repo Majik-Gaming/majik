@@ -20,13 +20,13 @@ internal sealed partial record InstructionGame
 
     internal bool ChangesThisTurn => ColorChangeWitness.Read(Words) is null && IsTurnChange(Words);
 
-    internal static InstructionGame? ReadActivation(string words) => Read(words)
+    internal static InstructionGame? ReadActivation(string words) => Read(words) ?? (SetsBaseSize(words) ? new InstructionGame(words) : null)
         ?? (IsSourceUntap(words) || IsBecomingEnchantment(words) || IsTurnChange(words) || AttachDestination(words) is not null
             || FixedGroupDamageWords.Read(words) is not null || DeclarationWitness.Reads(words)
             || MillInstructionGame.Read(words) is { Subject: "target player" or "target opponent" or "each opponent" }
             ? new InstructionGame(words) : null);
 
-    private static bool IsTurnChange(string words) => ChosenProtectionWords().IsMatch(words) ? false
+    private static bool IsTurnChange(string words) => ChosenProtectionWords().IsMatch(words) || SetsBaseSize(words) ? false
         : CountedBoostWords.Of(words) is not null || words.EndsWith(Unblockable, StringComparison.Ordinal)
         || (words.StartsWith(DurationFirst, StringComparison.Ordinal) || words.EndsWith(DurationLast, StringComparison.Ordinal))
             && (words.Contains(" get", StringComparison.Ordinal) || words.Contains(" gain", StringComparison.Ordinal));

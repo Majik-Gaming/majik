@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flatline	hash	83e850753ab91ced	
+Flatline	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Flatline	1	family:spell-instruction(become-form;creatures your opponents control have base power and toughness 0/1 until end of turn)	Creatures your opponents control have base power and toughness 0/1 until end of turn.

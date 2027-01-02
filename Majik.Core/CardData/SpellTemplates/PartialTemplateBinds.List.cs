@@ -656,7 +656,6 @@ public static partial class PartialTemplateBinds
         @"Hurl into History",
         @"Hymn of the Faller",
         @"Hypothesizzle",
-        @"I Am Iron Man",
         @"Ice Out",
         @"Icefall",
         @"Icy Blast",
@@ -828,7 +827,6 @@ public static partial class PartialTemplateBinds
         @"Mind Roots",
         @"Mind Sludge",
         @"Mind Spiral",
-        @"Mind Transfer Protocol",
         @"Mindculling",
         @"Mindswipe",
         @"Mire's Malice",
@@ -1235,7 +1233,6 @@ public static partial class PartialTemplateBinds
         @"Smash to Dust",
         @"Smashing Success",
         @"Smite the Deathless",
-        @"Snakeform",
         @"Snarl Song",
         @"Social Snub",
         @"Sokka's Haiku",
@@ -1306,7 +1303,6 @@ public static partial class PartialTemplateBinds
         @"Sudden Reclamation",
         @"Sudden Storm",
         @"Suffer the Past",
-        @"Suit Up",
         @"Summary Judgment",
         @"Sun's Bounty",
         @"Sunder the Gateway",
@@ -1545,7 +1541,6 @@ public static partial class PartialTemplateBinds
         @"You're Ambushed on the Road",
         @"You're Not Alone",
         @"Zealous Display",
-        @"Zhalfirin Shapecraft",
     ];
 
     /// <summary>(b) Implemented cards whose factory declares no spell definition, so only
