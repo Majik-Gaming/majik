@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SerpentineAmbush", "name": "Serpentine Ambush",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "BecomeForm", "colors": ["Blue"], "duration": "UntilEndOfTurnDuration",
+        "durationFirst": true, "power": 5, "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "subtypes": ["Serpent"], "toughness": 5
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}
