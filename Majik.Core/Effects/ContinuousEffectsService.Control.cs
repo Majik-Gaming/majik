@@ -43,7 +43,8 @@ public sealed partial class ContinuousEffectsService
     private static bool ExileForLostController(Permanent target, Player recipient)
     {
         // CR 800.4c. The default controller has left; ownership never determines who gets control.
-        if (!recipient.HasLost || target.Controller is not { HasLost: false } || ReferenceEquals(target.Owner, recipient)
+        if (!recipient.HasLost || target.HeldBy is not Zone { Type: ZoneType.Battlefield }
+            || target.Controller is not { HasLost: false } || ReferenceEquals(target.Owner, recipient)
             || target.Owner?.Game?.Services.Zones is not { } zones) return false;
         zones.MoveCard(target, ZoneType.Battlefield, ZoneType.Exile);
         return true;
@@ -98,8 +99,7 @@ public sealed partial class ContinuousEffectsService
             Zone.HandOverTogether(transfers);
             if (transfers.Count > 0) service.Invalidate();
             for (var i = 0; i < transfers.Count; i++) transfers[i].Card.FinishControl(former[i], handedOver: true);
-            foreach (var (card, recipient) in recipients)
-                if (card.Zone == ZoneType.Battlefield) ExileForLostController(card, recipient);
+            foreach (var (card, recipient) in recipients) ExileForLostController(card, recipient);
         }
     }
 }
